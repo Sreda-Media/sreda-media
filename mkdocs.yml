@@ -2,6 +2,18 @@ site_name: Sreda Media
 site_description: "Документация медиа-клуба колледжа: продукт, архитектура, архитектурные решения и эксплуатация."
 site_url: https://sreda-media.github.io/sreda-media/
 docs_dir: docs
+exclude_docs: |
+  DEPLOYMENT.md
+  BACKUP-KEY-ROTATION.md
+  SECRET-ROTATION.md
+  monitoring.md
+  DEV-OBSERVABILITY.md
+  DEVOPS-STATUS.md
+  slo.md
+  resource-budget.md
+  vercel-preview-research.md
+  dhr-transfer.md
+  incidents/
 repo_url: https://github.com/Sreda-Media/sreda-media
 edit_uri: edit/main/docs/
 
@@ -47,20 +59,9 @@ nav:
       - PRD: prd.md
       - Архитектура: architecture.md
       - Дорожная карта: roadmap.md
-  - Эксплуатация:
-      - Развёртывание: DEPLOYMENT.md
+  - Разработка:
       - Runbook: runbook.md
-      - Шаблон инцидента: incidents/template.md
-      - Ротация ключа бэкапов: BACKUP-KEY-ROTATION.md
-      - Мониторинг: monitoring.md
-      - Локальная наблюдаемость: DEV-OBSERVABILITY.md
       - Локальный PostgreSQL: DEV-API.md
-      - DevOps — текущий статус: DEVOPS-STATUS.md
-      - Ротация секретов: SECRET-ROTATION.md
-      - SLO и восстановление: slo.md
-      - Ресурсный бюджет: resource-budget.md
-      - Vercel preview: vercel-preview-research.md
-      - Передача DHR: dhr-transfer.md
   - ADR:
       - 0001 Статический сайт на Astro: adr/0001-static-site-astro.md
       - 0002 Markdown и директивы: adr/0002-markdown-and-directives.md
