@@ -78,6 +78,7 @@ nav:
       - 0013 Фоновые задачи: adr/0013-background-runtime.md
       - 0014 Контракт контента: adr/0014-cross-stack-content-contract.md
       - 0015 Runtime и операции: adr/0015-runtime-and-data-operations.md
+      - 0016 Превью и хостинг на VPS + Caddy: adr/0016-preview-and-hosting-on-vps-caddy.md 
       - Шаблон ADR: adr-template.md
   - Спецификации:
       - Рубрики сайта: specs/site-04-rubrics.md
