@@ -37,8 +37,9 @@ jobs:
         id: sign
         continue-on-error: true
         run: |
-          if [ -d dist ]; then
-            ./scripts/sign-artifact.sh dist | tee -a "$GITHUB_STEP_SUMMARY"
+          site_dist="${SITE_DIST:-apps/site/dist}"
+          if [ -d "$site_dist" ]; then
+            ./scripts/sign-artifact.sh "$site_dist" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "signature.status=skipped_no_artifact" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
             echo "artifact.sha256=none" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"

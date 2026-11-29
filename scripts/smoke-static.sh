@@ -15,17 +15,24 @@ base=${base%/}
 marker=${SREDA_SMOKE_MARKER:-}
 missing=${SREDA_SMOKE_MISSING_PATH:-/__sreda-smoke-missing__}
 tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
+code_file=$(mktemp)
+trap 'rm -f "$tmp" "$code_file"' EXIT
 
-main_code=$(curl -sS --connect-timeout 5 --max-time 10 \
-    -o "$tmp" -w '%{http_code}' "$base/" || true)
+if ! curl -sS --connect-timeout 5 --max-time 10 \
+    -o "$tmp" -w '%{http_code}' "$base/" > "$code_file"; then
+    fail "curl главной завершился ошибкой"
+fi
+main_code=$(cat "$code_file")
 [ "$main_code" = "200" ] || fail "главная отдаёт $main_code, ожидался 200"
 if [ -n "$marker" ]; then
     grep -qF "$marker" "$tmp" || fail "на главной нет маркера: $marker"
 fi
 
-missing_code=$(curl -sS --connect-timeout 5 --max-time 10 \
-    -o /dev/null -w '%{http_code}' "$base$missing" || true)
+if ! curl -sS --connect-timeout 5 --max-time 10 \
+    -o /dev/null -w '%{http_code}' "$base$missing" > "$code_file"; then
+    fail "curl отсутствующей страницы завершился ошибкой"
+fi
+missing_code=$(cat "$code_file")
 [ "$missing_code" = "404" ] || fail "несуществующая страница отдаёт $missing_code, ожидался 404"
 
 log "главная=$main_code, отсутствующая=$missing_code, маркер=${marker:-не проверялся}"
