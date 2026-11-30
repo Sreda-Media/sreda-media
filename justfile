@@ -270,3 +270,7 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Read-only аудит хвостов CI из issue #72.
+check-ci-hygiene:
+    python3 scripts/check_ci_hygiene.py
