@@ -315,7 +315,7 @@ Uptime (Uptime Kuma), Grafana + Alloy + Loki, GlitchTip (ADR 0005, ADR 0006).
 | 0002 | Markdown + директивы, не MDX | Accepted |
 | 0003 | Git — источник правды | Superseded (→ 0008) |
 | 0004 | Микро-CMS: контент-план и редакция | Accepted |
-| 0005 | Наблюдаемость: uptime, Grafana + Alloy + Loki, GlitchTip; без обязательных OTel tracing и Prometheus | Accepted |
+| 0005 | Наблюдаемость: uptime, Grafana + Alloy + Loki, GlitchTip; без обязательного Prometheus; OpenTelemetry tracing не запрещён, вынесен за обязательный минимум 0.2 (запланирован на 3-й DevOps-эпик) | Accepted |
 | 0006 | Хостинг: VPS + Caddy | Accepted |
 | 0007 | Монорепозиторий | Accepted |
 | 0008 | БД CMS — источник правды, сборка из API | Accepted |
@@ -341,7 +341,7 @@ Uptime (Uptime Kuma), Grafana + Alloy + Loki, GlitchTip (ADR 0005, ADR 0006).
 - Свои логины и пароли.
 - Галерея — позже, до неё подборки делаются серией картинок.
 - Мобильное приложение.
-- Prometheus, OpenTelemetry tracing, Redis (ADR 0005, ADR 0008); Grafana Tempo/Faro и Umami — вне обязательного объёма, при подтверждённой потребности и отдельном решении.
+- Prometheus и Umami — вне обязательного объёма, при подтверждённой потребности и отдельном решении. Redis и OpenTelemetry tracing (в т.ч. Grafana Tempo/Faro) не запрещены — они не обязательны на этапе MVP/0.2, при этом OpenTelemetry tracing запланирован на 3-й DevOps-эпик для аудируемости editorial workflow, обработки медиа и форматирования, а Redis допускается при обоснованной потребности (ADR 0005, ADR 0013).
 
 ## 11. Метрики успеха
 
