@@ -270,3 +270,7 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Read-only проверка шаблона Uptime Kuma (issue #69), без включения мониторов.
+check-uptime-kuma:
+    python3 scripts/check_uptime_kuma.py
