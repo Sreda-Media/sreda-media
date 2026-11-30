@@ -1,9 +1,10 @@
 from django.db import IntegrityError
+from psycopg.errors import UniqueViolation
 
-from apps.core.exceptions import UserEmailAlreadyExistsError, UserNotFoundError
+from apps.users.exceptions import RoleAssignmentForbiddenError, UsernameAlreadyExistsError, UserNotFoundError
 from apps.users.models import CustomUser
 from apps.users.schemas import (
-    Role,
+    RequestedRole,
     UserCreateSchema,
     UserFilterQuerySchema,
 )
@@ -35,20 +36,28 @@ class UserService:
                 password=payload.password,
                 role=payload.role,
             )
-        except IntegrityError:
-            raise UserEmailAlreadyExistsError(
-                f"Email {payload.email} already taken",
-            ) from None
+        except IntegrityError as exc:
+            cause = exc.__cause__
+            # Migration 0002 renamed the table, preserving its original constraint name.
+            if (
+                isinstance(cause, UniqueViolation)
+                and cause.diag.table_name == CustomUser._meta.db_table
+                and cause.diag.constraint_name == "users_customuser_username_key"
+            ):
+                raise UsernameAlreadyExistsError from None
+            raise
 
     async def get_by_id(self, user_id: int) -> CustomUser:
         """Найти пользователя по первичному ключу или бросить доменную ошибку."""
         try:
             return await CustomUser.objects.aget(pk=user_id)
         except CustomUser.DoesNotExist:
-            raise UserNotFoundError(f"User with id={user_id} not found") from None
+            raise UserNotFoundError from None
 
-    async def update_role(self, user_id: int, new_role: Role) -> CustomUser:
+    async def update_role(self, user_id: int, new_role: RequestedRole) -> CustomUser:
         """Сменить роль пользователя."""
+        if new_role == "superroot":
+            raise RoleAssignmentForbiddenError
         user = await self.get_by_id(user_id)
         user.role = new_role
         await user.asave(update_fields=["role"])

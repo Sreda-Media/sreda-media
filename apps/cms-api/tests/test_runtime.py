@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from ipaddress import ip_address
 from pathlib import Path
 
 import pytest
@@ -48,6 +49,9 @@ def test_dotenv_and_precedence(tmp_path, monkeypatch):
         ("DJANGO_DEBUG", "true"),
         ("DJANGO_ALLOWED_HOSTS", "host,*"),
         ("DJANGO_ALLOWED_HOSTS", ""),
+        ("DJANGO_TRUSTED_REQUEST_ID_PROXY_IP", "192.0.2.1/24"),
+        ("DJANGO_TRUSTED_REQUEST_ID_PROXY_IP", "192.0.2.1,192.0.2.2"),
+        ("DJANGO_TRUSTED_REQUEST_ID_PROXY_IP", "fe80::1%scope"),
         ("RELEASE", "  "),
         ("POSTGRES_PASSWORD", "  "),
         ("POSTGRES_HOST", " "),
@@ -58,6 +62,15 @@ def test_dotenv_and_precedence(tmp_path, monkeypatch):
 def test_invalid_production(field, value):
     with pytest.raises(ValidationError, match=field):
         AppSettings(_env_file=None, **(PRODUCTION | {field: value}))
+
+
+@pytest.mark.parametrize("value", [None, "", "192.0.2.1", "2001:db8::1"])
+def test_trusted_request_id_proxy_ip(value, monkeypatch):
+    field = "DJANGO_TRUSTED_REQUEST_ID_PROXY_IP"
+    monkeypatch.delenv(field, raising=False)
+    env = PRODUCTION if value is None else PRODUCTION | {field: value}
+    settings = AppSettings(_env_file=None, **env)
+    assert settings.trusted_request_id_proxy_ip == (ip_address(value) if value else None)
 
 
 @pytest.mark.parametrize("field", sorted(PRODUCTION))
@@ -80,7 +93,10 @@ def test_dmr_requires_nonempty_codecs(field):
         AppSettings(_env_file=None, **(PRODUCTION | {field: ()}))
 
 
-@pytest.mark.parametrize("invalid_field", [None, "DJANGO_DEBUG", "LOG_LEVEL", "POSTGRES_PASSWORD"])
+@pytest.mark.parametrize(
+    "invalid_field",
+    [None, "DJANGO_DEBUG", "LOG_LEVEL", "POSTGRES_PASSWORD", "DJANGO_TRUSTED_REQUEST_ID_PROXY_IP", "SENTRY_DSN"],
+)
 def test_entrypoint(invalid_field):
     env = os.environ | PRODUCTION
     if invalid_field == "POSTGRES_PASSWORD":

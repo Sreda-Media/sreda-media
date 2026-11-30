@@ -6,7 +6,6 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 IMAGE = re.compile(r"^\s*image:\s*([^\s#]+)")
-GLITCHTIP_EXEMPT = "${GLITCHTIP_IMAGE:-glitchtip/glitchtip:latest}"
 
 
 def fail_all(errors):
@@ -29,8 +28,6 @@ def main():
                 continue
             checked += 1
             image = match.group(1).strip("\"'")
-            if image == GLITCHTIP_EXEMPT:
-                continue
             if "@sha256:" in image:
                 continue
             if ":" not in image or image.rsplit(":", 1)[1] == "latest":

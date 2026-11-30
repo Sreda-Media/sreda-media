@@ -34,7 +34,7 @@ services:
     command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
     volumes:
       - ./alloy-config.dev.alloy:/etc/alloy/config.alloy:ro
-      - ../../docs/examples/logs:/var/log/sreda-dev:ro
+      - ${SREDA_DEV_LOG_DIR:-../../docs/examples/logs}:/var/log/sreda-dev:ro
       - alloy-dev-data:/var/lib/alloy/data
     ports:
       - "127.0.0.1:13345:12345"

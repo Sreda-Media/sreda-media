@@ -8,10 +8,12 @@ from structlog.typing import EventDict
 from .runtime import AppSettings
 
 
-def add_correlation_id(_logger: object, _method: str, event: EventDict) -> EventDict:
-    correlation_id = structlog.contextvars.get_contextvars().get("correlation_id")
-    if correlation_id is not None:
-        event["correlation_id"] = correlation_id
+def add_request_identifiers(_logger: object, _method: str, event: EventDict) -> EventDict:
+    context = structlog.contextvars.get_contextvars()
+    for key in ("request_id", "correlation_id", "trace_id"):
+        value = context.get(key)
+        if value is not None:
+            event[key] = value
     return event
 
 
@@ -41,7 +43,7 @@ def configure_logging(settings: AppSettings) -> BoundLogger:
     """Bind the application event fields once during Django bootstrap."""
     structlog.configure(
         processors=[
-            add_correlation_id,
+            add_request_identifiers,
             structlog.processors.TimeStamper(fmt="iso", utc=True),
             structlog.processors.JSONRenderer(ensure_ascii=False),
         ],

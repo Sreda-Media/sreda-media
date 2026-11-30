@@ -10,7 +10,7 @@ Role = Literal["member", "admin"]
 
 #: Роли, которые клиент может прислать в теле запроса.
 #: Шире, чем :data:`Role`: значение ``superroot`` валидно как payload,
-#: но запрещено бизнес-правилом (см. ``UserDetailController.patch``).
+#: но запрещено бизнес-правилом (см. ``UserService.update_role``).
 RequestedRole = Literal["member", "admin", "superroot"]
 
 

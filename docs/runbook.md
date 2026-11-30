@@ -108,6 +108,46 @@ label на `enabled="true"` и задать `GRAFANA_TELEGRAM_CHAT_ID`
 
 При настройке мониторинга обязательны: дедупликация уведомлений, защита от alert storm, проверка восстановления после недоступности, документирование ограничения при падении VPS и фактические расходы (память/CPU/диск/стоимость).
 
+
+<a id="cms-glitchtip"></a>
+### Приёмка GlitchTip для CMS
+
+Для приёмки нужен хост с Linux-контейнерами, Docker Compose, Python/uv и отдельной тестовой БД CMS с правом создания баз pytest. Команды выполняются из корня репозитория в Bash. Для теста скопируйте `apps/cms-api/.env.example` в локальный `apps/cms-api/.env` и задайте параметры тестовой PostgreSQL. У CMS и GlitchTip разные базы и учётные записи.
+
+Подготовьте временные настройки и запустите GlitchTip вместе с локальным Alloy/Loki. GlitchTip доступен только через loopback. [ADR 0018](adr/0018-cms-error-reporting.md)
+
+```bash
+export GLITCHTIP_PORT=18000
+export GLITCHTIP_DOMAIN=http://127.0.0.1:18000
+export GLITCHTIP_SECRET_KEY="$(openssl rand -hex 32)"
+export GLITCHTIP_DB_PASSWORD="$(openssl rand -hex 24)"
+export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+export SREDA_DEV_LOG_DIR="$(mktemp -d)"
+chmod 755 "$SREDA_DEV_LOG_DIR"
+export CMS_GLITCHTIP_SMOKE_LOG="$SREDA_DEV_LOG_DIR/cms.jsonl"
+touch "$CMS_GLITCHTIP_SMOKE_LOG"
+chmod 644 "$CMS_GLITCHTIP_SMOKE_LOG"
+
+docker compose -p cms-tracker-smoke -f deploy/observability/docker-compose.yml --profile errors up -d glitchtip
+docker compose -p cms-tracker-logs -f deploy/dev/docker-compose.yml up -d alloy
+```
+
+Когда UI ответит, зарегистрируйте первого пользователя, создайте организацию и проект `cms-api-smoke`, скопируйте его DSN. Сохраните DSN в окружении только для конкретной проверки.
+
+```bash
+read -rs CMS_GLITCHTIP_SMOKE_DSN
+export CMS_GLITCHTIP_SMOKE_DSN
+export RELEASE="cms-smoke-$(date -u +%Y%m%dT%H%M%SZ)"
+(cd apps/cms-api && uv run pytest -q -s tests/test_error_reporting.py::test_glitchtip_smoke)
+```
+
+- В GlitchTip откройте одну проблему с двумя событиями `RuntimeError` из этого релиза. Для каждого события сверьте тег `request_id` с двумя ID из вывода теста. Убедитесь, что в JSON события есть координаты кадров и отсутствует строка `private-tracker-canary`.
+- В Loki на `127.0.0.1:13100` найдите по одной записи на ID запросом LogQL `{job="dev-examples"} | json | event="request_finished" | request_id="<id>"`. Проверьте `status_code=500` и отсутствие контрольной строки, в том числе в локальном JSONL.
+- Для ресурсных замеров запишите `docker stats --no-stream` для GlitchTip, его PostgreSQL, Alloy и Loki в простое и во время серии повторных запусков smoke. Снимите размер БД GlitchTip до и после серии командой `docker compose -p cms-tracker-smoke -f deploy/observability/docker-compose.yml exec -T glitchtip-db psql -U glitchtip -d glitchtip -c "select pg_database_size(current_database());"`. К отчёту приложите образ с digest, окно наблюдения, CPU, пиковую RAM, рост диска и наличие рестартов или OOM. [Ресурсный gate](adr/0005-observability-glitchtip.md)
+- Остановите GlitchTip командой `docker compose -p cms-tracker-smoke -f deploy/observability/docker-compose.yml stop glitchtip` и повторите тот же тест. Ожидаются новые записи в Loki, два обезличенных HTTP 500 и HTTP 200 от обеих проб. Время доставки при штатном завершении теста ограничено таймаутом SDK.
+- Завершите изолированную проверку командами `docker compose -p cms-tracker-smoke -f deploy/observability/docker-compose.yml down` и `docker compose -p cms-tracker-logs -f deploy/dev/docker-compose.yml down`. Перед включением DSN на целевом хосте выполните ресурсный gate на его фактическом стеке. Для отката очистите `SENTRY_DSN` и перезапустите CMS.
+
+
 ## 8. Резервное копирование и восстановление (этап 0.2)
 
 Бэкап операционных событий PostgreSQL и пользовательских данных Grafana:
