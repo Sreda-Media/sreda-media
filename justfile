@@ -270,3 +270,13 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Restic-бэкапы и изолированная репетиция (issue #70); вне verify/CI.
+restic-backup:
+    bash scripts/restic-backup.sh
+
+restic-restore:
+    bash scripts/restic-restore.sh
+
+restic-drill:
+    bash scripts/restic-drill.sh
