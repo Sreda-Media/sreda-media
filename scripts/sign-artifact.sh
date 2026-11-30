@@ -7,6 +7,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARTIFACT="${1:-dist}"
 [ -d "$ARTIFACT" ] || { printf '[sign] ОШИБКА: нет каталога %s\n' "$ARTIFACT" >&2; exit 1; }
+# site-build передаёт относительный путь (apps/site/dist); зафиксируем.
+ARTIFACT="$(cd "$ARTIFACT" && pwd)"
 [ -f "$ARTIFACT/index.html" ] || { printf '[sign] ОШИБКА: нет index.html\n' >&2; exit 1; }
 [ -f "$ARTIFACT/404.html" ] || { printf '[sign] ОШИБКА: нет 404.html (issue #7)\n' >&2; exit 1; }
 
