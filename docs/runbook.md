@@ -114,7 +114,7 @@ label на `enabled="true"` и задать `GRAFANA_TELEGRAM_CHAT_ID`
 
 Для приёмки нужен хост с Linux-контейнерами, Docker Compose, Python/uv и отдельной тестовой БД CMS с правом создания баз pytest. Команды выполняются из корня репозитория в Bash. Для теста скопируйте `apps/cms-api/.env.example` в локальный `apps/cms-api/.env` и задайте параметры тестовой PostgreSQL. У CMS и GlitchTip разные базы и учётные записи.
 
-Подготовьте временные настройки и запустите GlitchTip вместе с локальным Alloy/Loki. GlitchTip доступен только через loopback. [ADR 0018](adr/0018-cms-error-reporting.md)
+Подготовьте временные настройки и запустите GlitchTip вместе с локальным Alloy/Loki. GlitchTip доступен только через loopback. [ADR 0020](adr/0020-cms-error-reporting.md)
 
 ```bash
 export GLITCHTIP_PORT=18000

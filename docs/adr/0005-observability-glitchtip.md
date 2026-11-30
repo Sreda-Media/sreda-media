@@ -59,7 +59,7 @@ Kafka **не входит** в целевой стек. При текущем о
 - В Telegram отправляется краткая причина, компонент, release и correlation ID; не полный event, stack trace или ссылка с bearer secret.
 - Тестовыми синтетическими canary secrets проверяются stdout, reverse proxy logs, Loki, breadcrumbs и GlitchTip event. Если очистка не доказана, экспорт этого вида контекста отключается.
 
-Подключение CMS и условия приёмки описаны в [ADR 0018](0018-cms-error-reporting.md).
+Подключение CMS и условия приёмки описаны в [ADR 0020](0020-cms-error-reporting.md).
 
 #### 3. Health и прогресс
 

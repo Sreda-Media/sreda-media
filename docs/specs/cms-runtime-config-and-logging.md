@@ -28,9 +28,9 @@ CMS загружает типизированные настройки при з
 
 Middleware привязывает идентификаторы к `structlog.contextvars` до обработчика и восстанавливает прежний контекст в `finally`. На каждый сформированный ответ пишется одна JSON-строка `request_finished` с `request_id`, UTC `timestamp`, `component=cms-api`, `operation=http_request`, `environment`, `release`, `status_code`, `elapsed_ms` и `outcome`. Для 2xx–3xx `outcome` равен `success`, для 4xx — `client_error`, для 5xx — `server_error`. Данные запроса и текст исключений исключены из HTTP-логов. В Loki идентификаторы доступны для поиска по JSON-полям. Архивные записи до смены контракта ищутся по прежнему полю `correlation_id`. [Примеры JSONL](../examples/logs/cms-request-finished.jsonl)
 
-Для ответов Problem Details событие включает `problem_type` (полный URN) и `level`. Отказ CSRF также добавляет `security_event=true`. Для 500 с доступным traceback поле `error_frames` содержит только имена функций и номера строк. Клиентский `request_id`, заголовок ответа и запись журнала совпадают. [Таблица типов и уровней](../adr/0017-api-problem-details.md)
+Для ответов Problem Details событие включает `problem_type` (полный URN) и `level`. Отказ CSRF также добавляет `security_event=true`. Для 500 с доступным traceback поле `error_frames` содержит только имена функций и номера строк. Клиентский `request_id`, заголовок ответа и запись журнала совпадают. [Таблица типов и уровней](../adr/0019-api-problem-details.md)
 
-При заданном `SENTRY_DSN` неожиданные исключения HTTP 500 также поступают в GlitchTip. Событие трекера использует тот же `request_id`, а публичный ответ и запись stdout следуют существующему контракту. [ADR 0018](../adr/0018-cms-error-reporting.md)
+При заданном `SENTRY_DSN` неожиданные исключения HTTP 500 также поступают в GlitchTip. Событие трекера использует тот же `request_id`, а публичный ответ и запись stdout следуют существующему контракту. [ADR 0020](../adr/0020-cms-error-reporting.md)
 
 ## Критерии приёмки
 
