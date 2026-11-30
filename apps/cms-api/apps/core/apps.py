@@ -1,13 +1,16 @@
+from atexit import register
 from collections.abc import Callable
 
 import structlog
 from dishka import make_async_container
 from django.apps import AppConfig
 from django.conf import settings as django_settings
+from django.core.signals import got_request_exception
 from django.utils.decorators import async_only_middleware
 from dmr_dishka import container_middleware, setup_dishka
 from structlog.stdlib import BoundLogger
 
+from config.error_reporting import configure_error_reporting, remember_django_exception
 from config.http_logging import RequestLog
 from config.observability import configure_logging
 from config.runtime import AppSettings, get_settings
@@ -36,7 +39,11 @@ class CoreConfig(AppConfig):
         settings = get_settings()
         logger = configure_logging(settings)
         http_logger = structlog.stdlib.get_logger("cms.http").bind(**structlog.get_context(logger))
-        self.request_log = RequestLog(http_logger)
+        got_request_exception.connect(remember_django_exception, dispatch_uid="cms.remember_exception")
+        error_client = configure_error_reporting(settings)
+        if error_client is not None:
+            register(error_client.close)
+        self.request_log = RequestLog(http_logger, settings.trusted_request_id_proxy_ip, error_client=error_client)
         container = make_async_container(
             AppProvider(),
             HealthProvider(),

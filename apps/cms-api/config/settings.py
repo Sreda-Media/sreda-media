@@ -52,8 +52,11 @@ INSTALLED_APPS = [
 if os.environ.get("DJANGO_QUALITY_GATE") == "1":
     INSTALLED_APPS.append("django_migration_linter")
 
+CSRF_FAILURE_VIEW = "config.api_problems.api_csrf_failure"
+
 MIDDLEWARE = [
     "config.http_logging.request_logging",
+    "config.api_problems.ApiProblemMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # WhiteNoise раздаёт статику из STATIC_ROOT под любым ASGI/WSGI-сервером
     # (uvicorn/daphne/gunicorn), а не только под runserver. Должен идти сразу после SecurityMiddleware.

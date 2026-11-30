@@ -78,8 +78,11 @@ nav:
       - 0013 Фоновые задачи: adr/0013-background-runtime.md
       - 0014 Контракт контента: adr/0014-cross-stack-content-contract.md
       - 0015 Runtime и операции: adr/0015-runtime-and-data-operations.md
-      - 0016 Превью и хостинг на VPS + Caddy: adr/0016-preview-and-hosting-on-vps-caddy.md 
+      - 0016 Превью и хостинг на VPS + Caddy: adr/0016-preview-and-hosting-on-vps-caddy.md
       - 0017 IaC (Compose + Caddy) вместо PaaS: adr/0017-iac-compose-caddy-over-paas.md
+      - 0018 Доменные и прикладные ошибки CMS: adr/0018-domain-and-application-errors.md
+      - 0019 Ошибки HTTP API (Problem Details): adr/0019-api-problem-details.md
+      - 0020 Сбор исключений CMS в GlitchTip: adr/0020-cms-error-reporting.md
       - Шаблон ADR: adr-template.md
   - Спецификации:
       - Рубрики сайта: specs/site-04-rubrics.md

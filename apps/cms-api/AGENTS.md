@@ -138,7 +138,7 @@ TS-клиента). Костя переносит рецепты в общий j
   Гейт для него — `uv sync --frozen`, затем `just ci` из `apps/cms-api`.
 - Генерация TS-клиента из OpenAPI (`openapi-typescript`) — отдельная задача;
   `--contract` пока только сверяет схему с `openapi.json`.
-- `build_404/500/csrf_handler` остаются отдельной работой. HTTP-логи и
+- Контракт ошибок API описан в [ADR 0019](../../docs/adr/0019-api-problem-details.md). HTTP-логи и
   runtime-конфигурация описаны в [спецификации #27](../../docs/specs/cms-runtime-config-and-logging.md).
 - `/healthz` и `/readyz` реализованы (#28); PostgreSQL, `connect_timeout` /
   `statement_timeout` и prod-профиль конфигурации — #41/#26/#14.

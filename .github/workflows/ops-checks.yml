@@ -1,0 +1,33 @@
+name: Ops checks
+
+# Репозиторные политики инфраструктуры: всегда в обязательном статусе ci.
+# Те же рецепты доступны локально через `just verify`.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  ops-checks:
+    name: Ops checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - name: Setup just
+        uses: ./.github/actions/setup-just # zizmor: ignore[self-repository]
+      - name: Image pins
+        run: just check-image-pins
+      - name: Host config
+        run: just check-host-config
+      - name: Runbook commands
+        run: just check-runbook
+      - name: Uptime Kuma config
+        run: just check-uptime
+      - name: Ops policy
+        run: just check-ops-policy

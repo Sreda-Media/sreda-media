@@ -59,6 +59,8 @@ Kafka **не входит** в целевой стек. При текущем о
 - В Telegram отправляется краткая причина, компонент, release и correlation ID; не полный event, stack trace или ссылка с bearer secret.
 - Тестовыми синтетическими canary secrets проверяются stdout, reverse proxy logs, Loki, breadcrumbs и GlitchTip event. Если очистка не доказана, экспорт этого вида контекста отключается.
 
+Подключение CMS и условия приёмки описаны в [ADR 0020](0020-cms-error-reporting.md).
+
 #### 3. Health и прогресс
 
 DMR/Django обслуживает `/healthz` без БД и `/readyz` с timeout-проверкой PostgreSQL и фактически используемого media storage. Публичный ответ — только статус и безопасный код, без DSN/пути/исключения. На 0.2 ещё нет обязательной проверки несуществующего media storage.

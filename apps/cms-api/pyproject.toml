@@ -16,6 +16,7 @@ dependencies = [
     "pydantic-settings>=2.16.0",
     "psycopg[binary]>=3.2",
     "structlog>=26.1.0",
+    "sentry-sdk>=2.70,<3",
 ]
 
 # Ставится из корня: `uv sync --all-packages`. В CI — `uv sync --frozen`.

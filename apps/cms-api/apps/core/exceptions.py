@@ -1,15 +1,6 @@
-from typing import final
-
-
 class DomainError(Exception):
-    """Базовая ошибка доменной логики."""
+    """Нарушение бизнес-инварианта."""
 
 
-@final
-class UserEmailAlreadyExistsError(DomainError):
-    """Пользователь с таким email уже существует."""
-
-
-@final
-class UserNotFoundError(DomainError):
-    """Пользователь не найден в базе данных."""
+class ApplicationError(Exception):
+    """Сценарий не может завершиться при текущем состоянии ресурсов."""

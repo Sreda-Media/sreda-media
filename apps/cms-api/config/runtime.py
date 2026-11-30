@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from inspect import isclass
+from ipaddress import IPv4Address, IPv6Address
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
@@ -21,6 +22,7 @@ from dmr.renderers import Renderer
 from dmr.settings import default_parser, default_renderer
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sentry_sdk.utils import BadDsn, Dsn
 
 _ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 
@@ -44,8 +46,12 @@ class AppSettings(BaseSettings):
     secret_key: SecretStr = Field(validation_alias="DJANGO_SECRET_KEY")
     allowed_hosts: Annotated[tuple[str, ...], NoDecode] = Field(validation_alias="DJANGO_ALLOWED_HOSTS", min_length=1)
     release: str = Field(default="", validation_alias="RELEASE")
+    sentry_dsn: SecretStr = Field(default=SecretStr(""), validation_alias="SENTRY_DSN")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO", validation_alias="LOG_LEVEL"
+    )
+    trusted_request_id_proxy_ip: IPv4Address | IPv6Address | None = Field(
+        default=None, validation_alias="DJANGO_TRUSTED_REQUEST_ID_PROXY_IP"
     )
     #: Часовой пояс БД/приложения. Вынесен в конфиг, чтобы окружение без tzdata
     #: (например, локальный pgserver) могло задать GMT, не меняя код.
@@ -82,12 +88,33 @@ class AppSettings(BaseSettings):
         default=(default_renderer,), min_length=1, validation_alias="DMR_RENDERERS"
     )
 
+    @field_validator("sentry_dsn")
+    @classmethod
+    def validate_sentry_dsn(cls, value: SecretStr) -> SecretStr:
+        dsn = value.get_secret_value().strip()
+        if dsn:
+            try:
+                Dsn(dsn)
+            except BadDsn, ValueError:
+                raise ValueError("требуется корректный DSN GlitchTip") from None
+        return SecretStr(dsn)
+
     @field_validator("allowed_hosts", mode="before")
     @classmethod
     def parse_hosts(cls, value: object) -> object:
         """`DJANGO_ALLOWED_HOSTS` приходит строкой через запятую."""
         if isinstance(value, str):
             return tuple(host.strip() for host in value.split(",") if host.strip())
+        return value
+
+    @field_validator("trusted_request_id_proxy_ip", mode="before")
+    @classmethod
+    def parse_proxy_ip(cls, value: object) -> object:
+        if isinstance(value, str):
+            value = value.strip()
+            if "%" in value:
+                raise ValueError("требуется один адрес IPv4 или IPv6")
+            return value or None
         return value
 
     @field_validator("secret_key", "postgres_password")

@@ -10,8 +10,11 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import time
 from http import HTTPStatus
+from io import StringIO
 from unittest.mock import patch
 
 import pytest
@@ -69,7 +72,9 @@ async def test_ac3_readyz_db_failure(dmr_async_client, db, monkeypatch):
     monkeypatch.setattr(DatabaseProbe, "_ping", _fail)
 
     health = await dmr_async_client.get("/healthz")
-    ready = await dmr_async_client.get("/readyz")
+    output = StringIO()
+    with patch.object(logging.getLogger("cms").handlers[0], "stream", output):
+        ready = await dmr_async_client.get("/readyz")
 
     assert health.status_code == HTTPStatus.OK
     assert ready.status_code == HTTPStatus.SERVICE_UNAVAILABLE
@@ -78,6 +83,13 @@ async def test_ac3_readyz_db_failure(dmr_async_client, db, monkeypatch):
     assert "secret-host" not in body
     assert "secret-db" not in body
     assert "Traceback" not in body
+    event = json.loads(output.getvalue())
+    assert event["event"] == "request_finished"
+    assert event["status_code"] == HTTPStatus.SERVICE_UNAVAILABLE
+    assert event["outcome"] == "server_error"
+    assert event["request_id"] == ready["X-Request-Id"]
+    assert "correlation_id" not in event
+    assert "X-Correlation-Id" not in ready.headers
 
 
 async def test_ac4_readyz_timeout(dmr_async_client, db, monkeypatch):

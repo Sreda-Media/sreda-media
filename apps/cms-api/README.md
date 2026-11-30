@@ -48,8 +48,13 @@ uv run manage.py runserver
 `just deploy-strict` использует синтетический `.env.deploy-check` для локального
 gate и CI. Доступность зависимостей после запуска проверяет `/readyz`.
 
-CMS возвращает `X-Correlation-ID` в HTTP-ответе. Найди этот UUID в поле
-`correlation_id` события `request_finished` в stdout процесса.
+CMS возвращает `X-Request-Id` в HTTP-ответе. Найди этот UUID в поле
+`request_id` события `request_finished` в stdout процесса. Валидный
+`X-Correlation-Id` возвращается клиенту и связывает события по `correlation_id`.
+Из валидного `traceparent` версии `00` в лог попадает только `trace_id`.
+Для доверия входному `X-Request-Id` укажи IP непосредственного прокси в
+`DJANGO_TRUSTED_REQUEST_ID_PROXY_IP`. Прокси должен назначать новый UUID
+каждой попытке к Django. При пустой настройке CMS генерирует UUIDv7.
 `LOG_LEVEL` управляет остальными прикладными сообщениями (по умолчанию INFO).
 [Спецификация и пример события](../../docs/specs/cms-runtime-config-and-logging.md).
 
@@ -116,3 +121,7 @@ curl -i http://127.0.0.1:8000/readyz   # 200 ... | 503 {"detail":[...]}
   CMS workflow выполняет `uv sync --frozen` и `just ci` с PostgreSQL.
 - `/healthz` и `/readyz` реализованы (#28). Таймауты PostgreSQL и общий бюджет
   readiness задаются через окружение (#41).
+
+## Ошибки версионированного API
+
+Для ошибок `/api/v1/` клиент читает `application/problem+json`. Используйте `type` для выбора действия, `errors[].loc` для привязки к полю формы и `request_id` для поиска запроса в журнале. Входная валидация возвращает 422, повреждённый JSON — 400. Прежний массив DMR `detail[]` заменён строкой `detail`. [ADR 0019](../../docs/adr/0019-api-problem-details.md)

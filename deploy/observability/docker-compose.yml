@@ -121,16 +121,21 @@ services:
     profiles: ["errors"]
     restart: unless-stopped
     environment:
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: glitchtip
       POSTGRES_USER: glitchtip
       POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-change-me}
     volumes:
       - glitchtip-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "glitchtip", "-U", "glitchtip"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     logging: *default-logging
 
   glitchtip:
-    # Перед включением заменить latest на проверенный релиз и зафиксировать digest.
-    image: ${GLITCHTIP_IMAGE:-glitchtip/glitchtip:latest}
+    image: glitchtip/glitchtip:7.0.0@sha256:c245745b4179667da3aebd73fb8d4f1fd918f7d68ba07d1fd73ea688933b6e01
     profiles: ["errors"]
     restart: unless-stopped
     environment:
@@ -145,12 +150,14 @@ services:
       GLITCHTIP_ENABLE_MCP: "false"
       ENABLE_USER_REGISTRATION: "false"
       GLITCHTIP_RETENTION_DAYS: "14"
+      GLITCHTIP_EVENT_HOT_DAYS: "14"
     volumes:
       - glitchtip-uploads:/files
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${GLITCHTIP_PORT:-8000}:8000"
     depends_on:
-      - glitchtip-db
+      glitchtip-db:
+        condition: service_healthy
     logging: *default-logging
 
 volumes:

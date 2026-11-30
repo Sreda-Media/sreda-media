@@ -1,11 +1,9 @@
 from http import HTTPStatus
-from typing import final, override
+from typing import final
 
 from django.http import HttpResponse
 from dmr import (
-    APIError,
     Body,
-    Controller,
     CookieSpec,
     Headers,
     HeaderSpec,
@@ -17,13 +15,8 @@ from dmr import (
     modify,
     validate,
 )
-from dmr.endpoint import Endpoint
-from dmr.errors import ErrorType
-from dmr.plugins.pydantic import PydanticFastSerializer
-from dmr.serializer import BaseSerializer
 from dmr_dishka import FromDishka, inject
 
-from apps.core.exceptions import UserEmailAlreadyExistsError, UserNotFoundError
 from apps.users.schemas import (
     ClientHeadersSchema,
     UserCreateSchema,
@@ -34,10 +27,11 @@ from apps.users.schemas import (
     UserUpdateRoleSchema,
 )
 from apps.users.services import UserService
+from config.api_controller import COMMON_PROBLEMS, ApiController, problem_spec
 
 
 @final
-class UserCollectionController(Controller[PydanticFastSerializer]):
+class UserCollectionController(ApiController):
     """Контроллер для списка и создания пользователей."""
 
     # 1. Пример RAW ENDPOINT с Query, Headers и @modify
@@ -70,11 +64,8 @@ class UserCollectionController(Controller[PydanticFastSerializer]):
                 "last_registered_role": CookieSpec(max_age=3600, required=True),
             },
         ),
-        # Регистрируем 409 Conflict в контракте, чтобы валидатор ответов пропустил ошибку
-        ResponseSpec(
-            Controller.error_model,
-            status_code=HTTPStatus.CONFLICT,
-        ),
+        *COMMON_PROBLEMS,
+        problem_spec(HTTPStatus.CONFLICT),
     )
     @inject
     async def post(
@@ -103,50 +94,11 @@ class UserCollectionController(Controller[PydanticFastSerializer]):
             cookies=cookies,
         )
 
-    # 3. Перехват доменных ошибок на уровне всего контроллера
-    @override
-    async def handle_async_error(
-        self,
-        endpoint: Endpoint,
-        controller: Controller[PydanticFastSerializer],
-        exc: Exception,
-    ) -> HttpResponse:
-        """Преобразовать доменные ошибки создания в HTTP-ответ."""
-        if isinstance(exc, UserEmailAlreadyExistsError):
-            return self.to_error(
-                self.format_error(
-                    str(exc),
-                    error_type=ErrorType.value_error,
-                ),
-                status_code=HTTPStatus.CONFLICT,
-            )
-        return await super().handle_async_error(endpoint, controller, exc)
-
-
-# Локальный обработчик ошибок для конкретного эндпоинта.
-# ВАЖНО: контроллер здесь типизирован базовым сериализатором,
-# иначе функция не совпадёт с `AsyncErrorHandler` (параметры контравариантны).
-async def handle_not_found_error(
-    endpoint: Endpoint,
-    controller: Controller[BaseSerializer],
-    exc: Exception,
-) -> HttpResponse:
-    """Преобразовать UserNotFoundError в 404, иначе пробросить дальше."""
-    if isinstance(exc, UserNotFoundError):
-        return controller.to_error(
-            controller.format_error(str(exc), error_type=ErrorType.not_found),
-            status_code=HTTPStatus.NOT_FOUND,
-        )
-    raise exc from None
-
 
 @final
-class UserDetailController(Controller[PydanticFastSerializer]):
+class UserDetailController(ApiController):
     """Контроллер для работы с конкретным пользователем по ID."""
 
-    # 1. Использование Path-компонента и локального error_handler
-    # Примечание: Компонент Path автоматически добавляет статус 404 в схему ответов!
-    @modify(error_handler=handle_not_found_error)
     @inject
     async def get(
         self,
@@ -157,13 +109,6 @@ class UserDetailController(Controller[PydanticFastSerializer]):
         user = await user_service.get_by_id(parsed_path.user_id)
         return UserResponseSchema.model_validate(user)
 
-    # 2. Обновление роли (PATCH) и прямой выброс APIError
-    @modify(
-        extra_responses=[
-            ResponseSpec(Controller.error_model, status_code=HTTPStatus.FORBIDDEN),
-        ],
-        error_handler=handle_not_found_error,
-    )
     @inject
     async def patch(
         self,
@@ -172,16 +117,6 @@ class UserDetailController(Controller[PydanticFastSerializer]):
         user_service: FromDishka[UserService],
     ) -> UserResponseSchema:
         """Изменить роль пользователя."""
-        # Демонстрация прямого выброса APIError при нарушении бизнес-правила
-        if parsed_body.role == "superroot":
-            raise APIError(
-                self.format_error(
-                    "Назначение роли 'superroot' через API запрещено",
-                    error_type=ErrorType.value_error,
-                ),
-                status_code=HTTPStatus.FORBIDDEN,
-            )
-
         user = await user_service.update_role(
             user_id=parsed_path.user_id,
             new_role=parsed_body.role,
@@ -189,7 +124,6 @@ class UserDetailController(Controller[PydanticFastSerializer]):
         return UserResponseSchema.model_validate(user)
 
     # 3. Обновление пароля (PUT)
-    @modify(error_handler=handle_not_found_error)
     @inject
     async def put(
         self,

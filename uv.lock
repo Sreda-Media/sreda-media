@@ -341,6 +341,7 @@ dependencies = [
     { name = "dmr-dishka" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
+    { name = "sentry-sdk" },
     { name = "structlog" },
     { name = "uvicorn" },
     { name = "whitenoise" },
@@ -373,6 +374,7 @@ requires-dist = [
     { name = "dmr-dishka", specifier = ">=0.1.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic-settings", specifier = ">=2.16.0" },
+    { name = "sentry-sdk", specifier = ">=2.70,<3" },
     { name = "structlog", specifier = ">=26.1.0" },
     { name = "uvicorn", specifier = ">=0.54.0" },
     { name = "whitenoise", specifier = ">=6.12.0" },
@@ -1886,6 +1888,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/fc/a1/8f7d49c28ac07ea4bf512cef8bcabce1682a6733d358fae75217c70c24df/schemathesis-4.34.1.tar.gz", hash = "sha256:66adb27fad37fb54a68b96d09c6cfae7d9a068c448a6002c844359c8970cd37e", size = 4148899, upload-time = "2026-11-23T22:30:49.525Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e0/1a/535c40485aa7678210fb677d7acc37824d73fc0b304e2902af4d4499548d/schemathesis-4.34.1-py3-none-any.whl", hash = "sha256:4a5232ac96c4683eafe8427aad638a91cb4082c4a026b9947030f090b6a1c3fd", size = 1285706, upload-time = "2026-11-23T22:30:47.061Z" },
+]
+
+[[package]]
+name = "sentry-sdk"
+version = "2.77.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "certifi" },
+    { name = "urllib3" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/22/68/d1e94ac6c96d47d7870510d1b46364cd1e9f106d22731c7064921d054460/sentry_sdk-2.77.0.tar.gz", hash = "sha256:23ae3aa73b440ad45f335a7e10218df73dce1a951d6e2743da7a03ad1f173870", size = 1098577, upload-time = "2026-11-25T13:07:42.49Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d9/70/ce31a111a455c72d3b1c0036b2a77c06e6e3c587dc2877f92d14b4d53b5c/sentry_sdk-2.77.0-py3-none-any.whl", hash = "sha256:994e09dc433129323511c424c31f6f1a3c7ae2950c7b224d3cdea85d7b20d11e", size = 560729, upload-time = "2026-11-25T13:07:41.018Z" },
 ]
 
 [[package]]
