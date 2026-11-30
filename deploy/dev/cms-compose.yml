@@ -1,0 +1,83 @@
+# Единый локальный dev-стенд CMS (issue #67).
+# Подъём: just dev-stack-up. Остановка: just dev-stack-down.
+# Секреты только из deploy/dev/.env, который НЕ коммитится.
+name: sreda-cms-dev
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sreda}
+      POSTGRES_USER: ${POSTGRES_USER:-sreda}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/dev/.env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - cms-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sreda} -d ${POSTGRES_DB:-sreda}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+
+  cms-api:
+    build:
+      context: ../
+      dockerfile: dev/Dockerfile.cms-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,testserver,cms-api}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+
+  cms-web:
+    image: node:22.23.2-bookworm
+    restart: unless-stopped
+    working_dir: /workspace
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        corepack enable pnpm
+        pnpm install --frozen-lockfile
+        pnpm --filter @sreda/cms-web dev -- --host 0.0.0.0 --port 5173
+    volumes:
+      - ../../:/workspace
+      - cms-web-node-modules:/workspace/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - cms-api
+    logging: *default-logging
+
+  dozzle:
+    image: amir20/dozzle:v8.12.0
+    restart: unless-stopped
+    environment:
+      DOZZLE_LEVEL: info
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:9999:8080"
+    depends_on:
+      - cms-api
+      - cms-web
+    logging: *default-logging
+
+volumes:
+  cms-postgres-data:
+  cms-web-node-modules:

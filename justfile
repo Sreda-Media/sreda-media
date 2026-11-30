@@ -270,3 +270,20 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Единый локальный dev-стенд CMS (issue #67). Секреты только из deploy/dev/.env.
+dev-stack-up:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    env_file="deploy/dev/.env"
+    if [ ! -f "$env_file" ]; then
+        echo "Сначала: cp deploy/dev/.env.example deploy/dev/.env" >&2
+        exit 1
+    fi
+    docker compose -f deploy/dev/cms-compose.yml up -d --wait
+
+dev-stack-down:
+    docker compose -f deploy/dev/cms-compose.yml down --remove-orphans
+
+dev-stack-logs:
+    docker compose -f deploy/dev/cms-compose.yml logs --follow
