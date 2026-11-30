@@ -43,8 +43,9 @@
 | Проверка | Где запускается | Блокирует `ci`? | Комментарий |
 | --- | --- | --- | --- |
 | `ci` | `ci.yml`, PR и `push main` | Да | Единственный обязательный статус в ruleset. |
-| `log-schema`, `workflows-lint`, `conventions`, `config-lint`, `secrets`, `tests`, `site-build`, `cms-api` | внутри `ci.yml` | Да | path-aware; пропуск допустим только если проверка не применима. |
-| `check-uptime`, `check-alerts`, `docs-build` | `just verify` | Да | Локально и внутри обязательных job'ов. |
+| `log-schema`, `workflows-lint`, `conventions`, `config-lint`, `secrets`, `ops-checks`, `tests`, `site-build`, `cms-api` | внутри `ci.yml` | Да | Базовые проверки и `ops-checks` идут всегда; компонентные — path-aware, пропуск допустим только если проверка не применима. |
+| `check-image-pins`, `check-host-config`, `check-runbook`, `check-uptime`, `check-ops-policy` | `ops-checks.yml` (через `just`), внутри `ci` | Да | Те же рецепты доступны локально в `just verify`; зелёный `ci` покрывает `deploy/`, `scripts/` и команды runbook. |
+| `check-alerts`, `check-slo`, `check-alert-runbooks`, `check-env-contract`, `check-ports`, `audit-workflows`, `audit-hardening`, `docs-build` | `just verify` | Нет | Только локально; в обязательный статус `ci` не входят. |
 | `supply-chain`, `dependency-review`, `coverage`, `docs-links`, `backup-drill`, `alert-drill`, `lighthouse`, `restore-drill` | Отдельные workflow | Нет | `continue-on-error` или вне `needs` агрегатора. |
 | `deploy.yml` | `workflow_dispatch` | Нет | Guard `ENABLE_DEPLOY`, `dry_run=true` по умолчанию. |
 | `docs-pages.yml` | `workflow_dispatch` + ежедневный `docs-check` | Нет | Публикация только при `ENABLE_DOCS_PAGES=true`. |

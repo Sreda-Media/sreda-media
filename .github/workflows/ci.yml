@@ -117,6 +117,10 @@ jobs:
     name: Secrets
     uses: ./.github/workflows/secrets.yml # zizmor: ignore[self-repository]
 
+  ops-checks:
+    name: Ops checks
+    uses: ./.github/workflows/ops-checks.yml # zizmor: ignore[self-repository]
+
   tests:
     name: CMS Web
     needs: changes
@@ -156,7 +160,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [changes, workflows-lint, conventions, config-lint, secrets, tests, cms-api, log-schema, site-build]
+    needs: [changes, workflows-lint, conventions, config-lint, secrets, ops-checks, tests, cms-api, log-schema, site-build]
     runs-on: ubuntu-latest
     steps:
       - name: Проверить результаты
@@ -166,6 +170,7 @@ jobs:
           CONVENTIONS: ${{ needs.conventions.result }}
           CONFIG_LINT: ${{ needs.config-lint.result }}
           SECRETS: ${{ needs.secrets.result }}
+          OPS_CHECKS: ${{ needs.ops-checks.result }}
           TESTS: ${{ needs.tests.result }}
           CMS_API: ${{ needs.cms-api.result }}
           LOG_SCHEMA: ${{ needs.log-schema.result }}
@@ -186,6 +191,7 @@ jobs:
             echo "| conventions | $CONVENTIONS | always |"
             echo "| config-lint | $CONFIG_LINT | always |"
             echo "| secrets | $SECRETS | always |"
+            echo "| ops-checks | $OPS_CHECKS | always |"
             echo "| tests | $TESTS | $TESTS_NEEDED |"
             echo "| cms-api | $CMS_API | $CMS_API_NEEDED |"
             echo "| log-schema | $LOG_SCHEMA | $LOG_SCHEMA_NEEDED |"
@@ -215,6 +221,7 @@ jobs:
           check_required conventions "$CONVENTIONS"
           check_required config-lint "$CONFIG_LINT"
           check_required secrets "$SECRETS"
+          check_required ops-checks "$OPS_CHECKS"
           check_optional tests "$TESTS" "$TESTS_NEEDED"
           check_optional cms-api "$CMS_API" "$CMS_API_NEEDED"
           check_optional log-schema "$LOG_SCHEMA" "$LOG_SCHEMA_NEEDED"
