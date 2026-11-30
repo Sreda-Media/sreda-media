@@ -287,3 +287,8 @@ dev-stack-down:
 
 dev-stack-logs:
     docker compose -f deploy/dev/cms-compose.yml logs --follow
+
+# Read-only проверка контракта #68: /healthz, /readyz и correlation_id.
+check-cms-health-contract:
+    python3 scripts/check_cms_health_contract.py
+    python3 scripts/check_log_schema.py
