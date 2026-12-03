@@ -21,7 +21,7 @@ api_v1_router = Router(
 schema = build_schema(
     api_v1_router,
     config=OpenAPIConfig(
-        title="Digital Hire API",
+        title="Sreda Media API",
         version="1.0.0",
         description="REST API платформы Digital Hire.",
     ),
