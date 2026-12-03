@@ -56,6 +56,7 @@ markdown_extensions:
 nav:
   - Обзор: index.md
   - Продукт:
+      - Дизайн-система сайта: design-system.md
       - PRD: prd.md
       - Архитектура: architecture.md
       - Дорожная карта: roadmap.md
