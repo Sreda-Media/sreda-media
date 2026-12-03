@@ -23,7 +23,7 @@ schema = build_schema(
     config=OpenAPIConfig(
         title="Sreda Media API",
         version="1.0.0",
-        description="REST API платформы Digital Hire.",
+        description="REST API платформы Sreda Media.",
     ),
 )
 
