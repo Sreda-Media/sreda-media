@@ -3,6 +3,7 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { CandidatesListPage } from "@/pages/CandidatesListPage";
 import { CuratorDashboardPage } from "@/pages/CuratorDashboardPage";
+import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { ReportPage } from "@/pages/ReportPage";
@@ -11,6 +12,11 @@ import { ReviewPage } from "@/pages/ReviewPage";
 export function createRouter() {
   return createBrowserRouter(
     [
+      // Вход вне AppLayout: страница не должна требовать авторизованный каркас.
+      {
+        path: "login",
+        element: <LoginPage />,
+      },
       {
         path: "/",
         element: <AppLayout />,

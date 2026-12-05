@@ -1,17 +1,28 @@
 import { Home, PanelLeft, Users } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  NavLink,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 
 import { DocumentStateBadge } from "@/components/layout/DocumentStateBadge";
+import { LoadingState } from "@/components/layout/LoadingState";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { Button } from "@/components/ui/button";
 import {
   demoCandidates,
   demoCurator,
   getInterviewByCandidateId as getInterviewByCandidateIdFromData,
   getReportByCandidateId,
 } from "@/data/demoData";
+import { AuthApiError, fetchCsrf, getMe, logout } from "@/lib/authApi";
+import { describeAuthError } from "@/lib/authContract";
 import { applyReportUpdate } from "@/lib/reportTransitions";
 import { mockContentPlan } from "@/mocks/contentPlan";
+import type { Me } from "@/types/auth";
 import type {
   Candidate,
   CandidateReport,
@@ -21,6 +32,7 @@ import type {
 import type { ContentPlanData } from "@/types/contentPlan";
 
 export interface AppOutletContext {
+  me: Me;
   contentPlan: ContentPlanData;
   candidates: Candidate[];
   curator: CuratorProfile;
@@ -58,11 +70,12 @@ function getReportCandidateId(pathname: string): string | undefined {
   return REPORT_ROUTE_PATTERN.exec(pathname)?.[1];
 }
 
-export function AppLayout() {
+function AppShell({ me }: { me: Me }) {
   const [candidates, setCandidates] = useState<Candidate[]>(demoCandidates);
   const [curator, setCurator] = useState<CuratorProfile>(demoCurator);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const [reports, setReports] = useState<Record<string, CandidateReport>>(
     () => {
       // `getReportByCandidateId` возвращает глубокую копию, поэтому словарь
@@ -145,8 +158,30 @@ export function AppLayout() {
     [],
   );
 
+  // Явный выход очищает сессию на сервере и уводит на страницу входа.
+  // In-memory состояние каркаса при этом размонтируется штатно; это не отказ
+  // сохранения, который по AC-2 не должен сбрасывать состояние карточки.
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const handleLogout = useCallback(async () => {
+    setLogoutError(null);
+    try {
+      // Logout — первый POST в этой вкладке: освежаем CSRF-cookie до него (§5, Q5).
+      await fetchCsrf();
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      if (error instanceof AuthApiError && error.status === 401) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      // Сетевая/временная ошибка: сессия могла сохраниться, не уводим на вход.
+      setLogoutError(describeAuthError(error));
+    }
+  }, [navigate]);
+
   const contextValue = useMemo<AppOutletContext>(
     () => ({
+      me,
       contentPlan: mockContentPlan,
       candidates,
       curator,
@@ -157,6 +192,7 @@ export function AppLayout() {
       updateReport,
     }),
     [
+      me,
       candidates,
       curator,
       reports,
@@ -253,7 +289,23 @@ export function AppLayout() {
               {headerDocumentState && (
                 <DocumentStateBadge state={headerDocumentState} />
               )}
+              <span className="hidden text-sm text-muted-foreground sm:inline">
+                {me.name}
+              </span>
               <ThemeToggle />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => void handleLogout()}
+              >
+                Выйти
+              </Button>
+              {logoutError && (
+                <p className="text-sm text-destructive" role="alert">
+                  {logoutError}
+                </p>
+              )}
             </div>
           </div>
         </header>
@@ -285,4 +337,77 @@ export function AppLayout() {
       </div>
     </div>
   );
+}
+
+type AuthState =
+  | { readonly status: "checking" }
+  | { readonly status: "ready"; readonly me: Me }
+  | { readonly status: "unauthenticated" }
+  | { readonly status: "denied" }
+  | { readonly status: "unavailable"; readonly message: string };
+
+/**
+ * Подтверждает сессию перед показом редакционного интерфейса.
+ */
+export function AppLayout() {
+  const [auth, setAuth] = useState<AuthState>({ status: "checking" });
+
+  useEffect(() => {
+    if (auth.status !== "checking") {
+      return;
+    }
+    let active = true;
+    getMe().then(
+      (me) => {
+        if (active) {
+          setAuth({ status: "ready", me });
+        }
+      },
+      (error: unknown) => {
+        if (!active) {
+          return;
+        }
+        if (error instanceof AuthApiError && error.status === 401) {
+          setAuth({ status: "unauthenticated" });
+        } else if (error instanceof AuthApiError && error.status === 403) {
+          setAuth({ status: "denied" });
+        } else {
+          // Сетевая ошибка/503: сессия могла сохраниться, не уводим на логин.
+          setAuth({ status: "unavailable", message: describeAuthError(error) });
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [auth.status]);
+
+  if (auth.status === "checking") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <LoadingState label="Проверяем вход…" />
+      </div>
+    );
+  }
+
+  if (auth.status === "unauthenticated") {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (auth.status === "unavailable" || auth.status === "denied") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="space-y-4 text-center">
+          <p role="alert">
+            {auth.status === "denied" ? "Доступ к CMS запрещён" : auth.message}
+          </p>
+          <Button type="button" onClick={() => setAuth({ status: "checking" })}>
+            Повторить
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return <AppShell me={auth.me} />;
 }
