@@ -8,6 +8,8 @@
 
 Актуализация: 21-11-2026. Уточнены DMR session/CSRF, Dishka, одноразовые приглашения и серверные полномочия.
 
+Актуализация: 04-12-2026. Вход сотрудников CMS переводится с Login Widget на официальный OIDC-протокол (см. § 3), по спецификации [`docs/specs/auth-telegram-oidc.md`](../specs/auth-telegram-oidc.md). Accepted сохраняется.
+
 ## Контекст
 
 В системе два вида пользователей.
@@ -65,6 +67,8 @@ Browser/API используют **Django database-backed sessions**, не со�
 Для Telegram сохраняется выбранный исходным ADR **Login Widget protocol**. Адаптер проверяет HMAC-SHA-256 согласно официальной схеме с ключом от bot token, constant-time comparison, свежесть `auth_date` и недопустимые будущие timestamps. Ограниченный TTL/clock skew задаётся конфигурацией.
 
 Верификация подписи не заменяет browser-flow binding: callback/POST должен соответствовать начатому login flow, nonce/CSRF и текущей сессии; flow одноразовый и короткоживущий. Не доверять только `id` из JS или повторно использованному signed payload. Для публичного виджета удобно принять данные через JS callback и same-origin POST с CSRF, а не складывать их в access-log query string.
+
+**Актуализация (04-12-2026):** Для сотрудников CMS (0.2) вход через Telegram реализуется по официальному OIDC-протоколу (authorization code flow + PKCE S256, доверенный issuer `https://oauth.telegram.org`) вместо Login Widget. Основание — спецификация `docs/specs/auth-telegram-oidc.md` и официальная документация Telegram Login. HMAC-проверка виджета, описанная выше, сохраняется за входом читателей (0.5) до отдельного решения; смешение протоколов в одном адаптере недопустимо. Контракт проверки OIDC-адаптера: подпись по JWKS (RS256), iss, aud, срок, nonce, обязательные строковый `sub` и числовой `id`; state/PKCE привязаны к одноразовой серверной попытке в сессии браузера.
 
 Для VK ID — authorization code flow с **PKCE S256**. `state` — случайный, ограниченный по сроку и одноразовый, привязан к server-side session/flow, provider и разрешённому redirect URI. `code_verifier` хранится на сервере; callback обязан проверить flow/state до завершения login. Provider error, истёкший/повторный state или неверный verifier не создают сессию. Client secret, code и provider tokens не выдаются React.
 

@@ -10,11 +10,31 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 from django.views.csrf import csrf_failure
-from dmr.exceptions import NotAcceptableError, RequestSerializationError, ValidationError
+from dmr.exceptions import (
+    NotAcceptableError,
+    NotAuthenticatedError,
+    RequestSerializationError,
+    TooManyRequestsError,
+    ValidationError,
+)
 from dmr.problem_details import ProblemDetailsError
 from pydantic import BaseModel, ConfigDict, Field
 from structlog.contextvars import get_contextvars
 
+from apps.accounts.exceptions import (
+    AccountDeactivatedError,
+    IdentityConflictError,
+    IdentityVerificationError,
+    InvalidAuthFlowError,
+    InvitationGoneError,
+    InvitationRequiredError,
+    ProviderDeniedError,
+    ProviderUnavailableError,
+    ThrottleUnavailableError,
+)
+from apps.accounts.exceptions import (
+    RoleAssignmentForbiddenError as InvitationRoleForbiddenError,
+)
 from apps.users.exceptions import RoleAssignmentForbiddenError, UsernameAlreadyExistsError, UserNotFoundError
 from config.error_reporting import remember_exception
 
@@ -30,6 +50,17 @@ class ErrorCode(StrEnum):
     NOT_ACCEPTABLE = "urn:cms:error:not-acceptable"
     USERNAME_ALREADY_EXISTS = "urn:cms:error:username-already-exists"
     INTERNAL_ERROR = "urn:cms:error:internal-error"
+    # --- AUTH-01–04 (docs/specs/auth-telegram-oidc.md § 6) ---
+    INVALID_AUTH_FLOW = "urn:cms:error:invalid-auth-flow"
+    UNAUTHORIZED = "urn:cms:error:unauthorized"
+    INVITATION_GONE = "urn:cms:error:invitation-gone"
+    INVITATION_REQUIRED = "urn:cms:error:invitation-required"
+    IDENTITY_CONFLICT = "urn:cms:error:identity-conflict"
+    ACCOUNT_DEACTIVATED = "urn:cms:error:account-deactivated"
+    PROVIDER_DENIED = "urn:cms:error:provider-denied"
+    PROVIDER_UNAVAILABLE = "urn:cms:error:provider-unavailable"
+    THROTTLE_UNAVAILABLE = "urn:cms:error:throttle-unavailable"
+    TOO_MANY_REQUESTS = "urn:cms:error:too-many-requests"
 
 
 class FieldError(TypedDict):
@@ -121,6 +152,71 @@ INTERNAL = Problem(
     logging.ERROR,
 )
 
+# --- AUTH: безопасные категории без деталей проверки токена (ADR 0019, спека § 6) ---
+INVALID_FLOW = Problem(
+    ErrorCode.INVALID_AUTH_FLOW,
+    HTTPStatus.BAD_REQUEST,
+    "Некорректная попытка входа",
+    "Начните вход заново.",
+    logging.WARNING,
+)
+UNAUTHORIZED = Problem(
+    ErrorCode.UNAUTHORIZED,
+    HTTPStatus.UNAUTHORIZED,
+    "Требуется вход",
+    "Сессия отсутствует или identity не проверена.",
+    logging.WARNING,
+)
+INVITE_GONE = Problem(
+    ErrorCode.INVITATION_GONE,
+    HTTPStatus.GONE,
+    "Приглашение недействительно",
+    "Срок действия истёк, приглашение отозвано или уже использовано.",
+    logging.WARNING,
+)
+INVITE_REQUIRED = Problem(
+    ErrorCode.INVITATION_REQUIRED,
+    HTTPStatus.FORBIDDEN,
+    "Требуется приглашение",
+    "Вход в CMS доступен только приглашённым сотрудникам.",
+    logging.WARNING,
+)
+IDENTITY_CONFLICT = Problem(
+    ErrorCode.IDENTITY_CONFLICT,
+    HTTPStatus.FORBIDDEN,
+    "Конфликт учётной записи",
+    "Обратитесь к администратору: автоматическое объединение аккаунтов запрещено.",
+    logging.WARNING,
+)
+DEACTIVATED = Problem(
+    ErrorCode.ACCOUNT_DEACTIVATED,
+    HTTPStatus.FORBIDDEN,
+    "Учётная запись деактивирована",
+    "Доступ в CMS прекращён.",
+    logging.WARNING,
+)
+PROVIDER_DENIED = Problem(
+    ErrorCode.PROVIDER_DENIED,
+    HTTPStatus.FORBIDDEN,
+    "Вход отклонён",
+    "Провайдер отклонил авторизацию. Попробуйте начать вход заново.",
+    logging.WARNING,
+)
+PROVIDER_UNAVAILABLE = Problem(
+    ErrorCode.PROVIDER_UNAVAILABLE,
+    HTTPStatus.SERVICE_UNAVAILABLE,
+    "Telegram временно недоступен",
+    "Повторите попытку позже.",
+    logging.ERROR,
+)
+TOO_MANY_REQUESTS = Problem(
+    ErrorCode.TOO_MANY_REQUESTS,
+    HTTPStatus.TOO_MANY_REQUESTS,
+    "Слишком много попыток",
+    "Повторите попытку позже.",
+    logging.WARNING,
+)
+
 
 @singledispatch
 def map_error(exc: Exception) -> Problem:
@@ -128,7 +224,7 @@ def map_error(exc: Exception) -> Problem:
 
 
 @map_error.register
-def _(exc: RoleAssignmentForbiddenError) -> Problem:
+def _(exc: RoleAssignmentForbiddenError | InvitationRoleForbiddenError) -> Problem:
     return ROLE
 
 
@@ -153,6 +249,11 @@ def _(exc: NotAcceptableError) -> Problem:
 
 
 @map_error.register
+def _(exc: NotAuthenticatedError) -> Problem:
+    return UNAUTHORIZED
+
+
+@map_error.register
 def _(exc: RequestSerializationError) -> Problem:
     return MALFORMED
 
@@ -162,6 +263,62 @@ def _(exc: ValidationError) -> Problem:
     if exc.status_code != HTTPStatus.BAD_REQUEST:
         return INTERNAL
     return replace(VALIDATION, extensions=ValidationExtensions(errors=_field_errors(exc)))
+
+
+@map_error.register
+def _(exc: InvalidAuthFlowError) -> Problem:
+    return INVALID_FLOW
+
+
+@map_error.register
+def _(exc: IdentityVerificationError) -> Problem:
+    return UNAUTHORIZED
+
+
+@map_error.register
+def _(exc: InvitationGoneError) -> Problem:
+    return INVITE_GONE
+
+
+@map_error.register
+def _(exc: InvitationRequiredError) -> Problem:
+    return INVITE_REQUIRED
+
+
+@map_error.register
+def _(exc: IdentityConflictError) -> Problem:
+    return IDENTITY_CONFLICT
+
+
+@map_error.register
+def _(exc: AccountDeactivatedError) -> Problem:
+    return DEACTIVATED
+
+
+@map_error.register
+def _(exc: ProviderDeniedError) -> Problem:
+    return PROVIDER_DENIED
+
+
+@map_error.register
+def _(exc: ProviderUnavailableError) -> Problem:
+    return PROVIDER_UNAVAILABLE
+
+
+@map_error.register
+def _(exc: ThrottleUnavailableError) -> Problem:
+    return Problem(
+        ErrorCode.THROTTLE_UNAVAILABLE,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        "Вход временно недоступен",
+        "Попробуйте позже.",
+        logging.WARNING,
+    )
+
+
+@map_error.register
+def _(exc: TooManyRequestsError) -> Problem:
+    return TOO_MANY_REQUESTS
 
 
 def _field_errors(exc: ValidationError) -> list[FieldError]:
@@ -176,6 +333,12 @@ def _field_errors(exc: ValidationError) -> list[FieldError]:
         "usernames",
         "search",
         "X-Client-Version",
+        "ttl_seconds",
+        "invitation_token",
+        "code",
+        "state",
+        "error",
+        "error_description",
     }
     locations = {"parsed_body": "body", "parsed_query": "query", "parsed_path": "path", "parsed_headers": "headers"}
     errors: list[FieldError] = []
@@ -249,9 +412,13 @@ class ApiProblemMiddleware(MiddlewareMixin):
         # Includes Django resolver/debug pages and DMR's last-chance output validation errors (422).
         by_status: dict[int, Problem] = {
             HTTPStatus.BAD_REQUEST: MALFORMED,
+            HTTPStatus.UNAUTHORIZED: UNAUTHORIZED,
             HTTPStatus.FORBIDDEN: FORBIDDEN,
             HTTPStatus.NOT_FOUND: NOT_FOUND,
             HTTPStatus.METHOD_NOT_ALLOWED: METHOD,
+            HTTPStatus.GONE: INVITE_GONE,
+            HTTPStatus.TOO_MANY_REQUESTS: TOO_MANY_REQUESTS,
+            HTTPStatus.SERVICE_UNAVAILABLE: PROVIDER_UNAVAILABLE,
         }
         problem = by_status.get(response.status_code, INTERNAL)
         replacement = ProblemResponse(problem)

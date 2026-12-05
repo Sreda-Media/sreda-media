@@ -8,6 +8,7 @@ from inspect import isclass
 from ipaddress import IPv4Address, IPv6Address
 from pathlib import Path
 from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
 from django.core.checks.security.base import (
     SECRET_KEY_INSECURE_PREFIX,
@@ -80,6 +81,57 @@ class AppSettings(BaseSettings):
     email_timeout: int = Field(default=10, validation_alias="EMAIL_TIMEOUT", ge=1)
     default_from_email: str = Field(validation_alias="DEFAULT_FROM_EMAIL")
 
+    # --- Telegram OIDC (0.2, AUTH-01–03) ---
+    # Секреты приходят только из окружения; значения по умолчанию нужны, чтобы
+    # dev-профиль и deploy-check не требовали боевых учётных данных BotFather.
+    telegram_oidc_client_id: str = Field(default="", validation_alias="TELEGRAM_OIDC_CLIENT_ID")
+    telegram_oidc_client_secret: SecretStr = Field(
+        default=SecretStr(""), validation_alias="TELEGRAM_OIDC_CLIENT_SECRET"
+    )
+    #: Доверенный issuer пинуется конфигурацией, discovery не берётся из ответа провайдера.
+    telegram_oidc_issuer: str = Field(default="https://oauth.telegram.org", validation_alias="TELEGRAM_OIDC_ISSUER")
+    #: Точный адрес, зарегистрированный в BotFather. Per-env: prod и тестовый origin для AC-6.
+    telegram_oidc_redirect_uri: str = Field(
+        default="http://localhost:8000/api/v1/auth/telegram/callback/",
+        validation_alias="TELEGRAM_OIDC_REDIRECT_URI",
+    )
+    #: Публичный origin React-CMS; используется для invite_url.
+    cms_public_origin: str = Field(default="http://localhost:5173", validation_alias="CMS_PUBLIC_ORIGIN")
+    csrf_trusted_origins: Annotated[tuple[str, ...], NoDecode] = Field(
+        default=("http://localhost:5173",), validation_alias="CSRF_TRUSTED_ORIGINS"
+    )
+    invitation_ttl_seconds: int = Field(default=604800, ge=60, validation_alias="INVITATION_TTL_SECONDS")
+    auth_flow_ttl_seconds: int = Field(default=600, ge=30, validation_alias="AUTH_FLOW_TTL_SECONDS")
+
+    # --- Throttling auth-эндпоинтов (ADR 0017 § 3) ---
+    throttle_redis_url: SecretStr = Field(default=SecretStr(""), validation_alias="CMS_THROTTLE_REDIS_URL")
+    cache_backend: str = Field(
+        default="django.core.cache.backends.locmem.LocMemCache",
+        validation_alias="CMS_CACHE_BACKEND",
+    )
+    cache_location: str = Field(default="sreda-throttle", validation_alias="CMS_CACHE_LOCATION")
+
+    @field_validator("throttle_redis_url")
+    @classmethod
+    def validate_throttle_redis_url(cls, value: SecretStr) -> SecretStr:
+        url = value.get_secret_value()
+        if not url:
+            return value
+        try:
+            parsed = urlsplit(url)
+            valid = (
+                parsed.scheme in {"redis", "rediss"}
+                and parsed.hostname
+                and parsed.port != 0
+                and not (parsed.query or parsed.fragment)
+                and parsed.path in {"", "/", "/0"}
+            )
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ValueError("CMS_THROTTLE_REDIS_URL требует redis:// или rediss:// для базы 0")
+        return value
+
     # --- DMR: защита от тихого отключения валидации (#41, Q4) ---
     dmr_validate_responses: bool = Field(default=True, validation_alias="DMR_VALIDATE_RESPONSES")
     dmr_semantic_responses: bool = Field(default=True, validation_alias="DMR_SEMANTIC_RESPONSES")
@@ -99,10 +151,10 @@ class AppSettings(BaseSettings):
                 raise ValueError("требуется корректный DSN GlitchTip") from None
         return SecretStr(dsn)
 
-    @field_validator("allowed_hosts", mode="before")
+    @field_validator("allowed_hosts", "csrf_trusted_origins", mode="before")
     @classmethod
     def parse_hosts(cls, value: object) -> object:
-        """`DJANGO_ALLOWED_HOSTS` приходит строкой через запятую."""
+        """`DJANGO_ALLOWED_HOSTS` и `CSRF_TRUSTED_ORIGINS` приходят строкой через запятую."""
         if isinstance(value, str):
             return tuple(host.strip() for host in value.split(",") if host.strip())
         return value
@@ -145,6 +197,8 @@ class AppSettings(BaseSettings):
     def validate_configuration(self) -> Self:
         """Fail-fast: prod не стартует с dev-значениями (ADR 0015 §2)."""
         if self.environment == "production":
+            if not self.throttle_redis_url.get_secret_value():
+                raise ValueError("CMS_THROTTLE_REDIS_URL обязателен в production")
             self._validate_prod_security()
             self._validate_prod_services()
         return self

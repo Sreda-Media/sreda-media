@@ -11,12 +11,16 @@ dependencies = [
     "dishka>=1.10.1",
     "django-modern-rest[jwt,msgspec,openapi,pydantic]>=0.16.0",
     "dmr-dishka>=0.1.1",
+    # OIDC-адаптер Telegram Login (спецификация auth-telegram-oidc.md, Q3).
+    "authlib>=1.6.0",
+    "httpx>=0.28.1",
     "uvicorn>=0.54.0",
     "whitenoise>=6.12.0",
     "pydantic-settings>=2.16.0",
     "psycopg[binary]>=3.2",
     "structlog>=26.1.0",
     "sentry-sdk>=2.70,<3",
+    "redis>=6,<8",
 ]
 
 # Ставится из корня: `uv sync --all-packages`. В CI — `uv sync --frozen`.
@@ -40,6 +44,8 @@ dev = [
     "schemathesis>=4.34.1",
     "django-test-migrations>=1.7.0",
     "django-migration-linter>=7.0.0",
+    # Реальный PostgreSQL в Docker для гонок и ASGI-сценариев (AC-3, edge-cases).
+    "testcontainers[postgres]>=4.10.0",
     "django-upgrade>=1.33.0",
     "tach>=0.35.3",
 ]

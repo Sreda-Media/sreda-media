@@ -22,6 +22,7 @@ PRODUCTION = {
     "POSTGRES_DB": "application",
     "POSTGRES_USER": "application",
     "POSTGRES_PASSWORD": "synthetic-db-password",
+    "CMS_THROTTLE_REDIS_URL": "redis://:synthetic-redis-password@redis:6379/0",
     "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
     "EMAIL_HOST": "smtp.example",
     "EMAIL_PORT": "587",
