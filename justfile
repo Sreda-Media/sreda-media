@@ -2,7 +2,8 @@
 # Вызов: just <recipe>. Список: just --list.
 set shell := ["bash", "-uc"]
 
-# Всё сразу: то, что обязательно в CI. Версия Ильи из PR #45 — авторитетная.
+# Всё сразу: полный локальный gate. В CI те же рецепты идут отдельными job;
+# часть (check-logs, api-check, build-site, tests) запускается path-aware.
 verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-runbook audit-workflows docs-build install lint-web types test-web build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
     @echo "just verify: все проверки пройдены"
 
@@ -194,10 +195,19 @@ cov: coverage
 check-content:
     python3 scripts/validate_content.py
 
-# Сборка сайта: реальная сборка Astro включается, когда apps/site попадёт в main (PR #16).
+# Сборка сайта: Astro кладёт результат в apps/site/dist, а deploy/provenance
+# работают с корневым dist/ (единый контракт для sign-artifact/deploy-static).
 build-site: check-content
+    #!/usr/bin/env bash
+    set -euo pipefail
     test -f docs/adr/0014-cross-stack-content-contract.md
-    if [ -d apps/site ]; then pnpm --filter site build; else echo "build-site: apps/site ещё нет (PR #16), сборка не запускается"; fi
+    if [ -d apps/site ]; then
+        pnpm --filter site build
+        rm -rf dist
+        cp -R apps/site/dist dist
+    else
+        echo "build-site: apps/site ещё нет (PR #16), сборка не запускается"
+    fi
 
 # Резервная копия наблюдаемости (issue #14, этап 0.2). НЕ входит в verify:
 # это операция на VPS, а не проверка чистого checkout.
