@@ -1,11 +1,25 @@
 #!/usr/bin/env bash
-# Подготовка keyless-подписи статического артефакта через cosign (issue #7/#14).
-# В CI вызывается неблокирующим шагом site-build (continue-on-error), в verify не входит.
-# Без cosign/OIDC честно пропускает. Использование: scripts/sign-artifact.sh dist/
+# Подготовка хэша и keyless-подписи статического артефакта через cosign (issue #7/#14).
+# site-build вызывает с --no-sign: tar и sha256 блокирующие, подпись там не нужна.
+# provenance вызывает без флага и подписывает артефакт.
+# Без cosign/OIDC честно пропускает. Использование: scripts/sign-artifact.sh [--no-sign] dist/
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ARTIFACT="${1:-dist}"
+
+NO_SIGN=0
+ARTIFACT="dist"
+for arg in "$@"; do
+    case "$arg" in
+        --no-sign) NO_SIGN=1 ;;
+        -*)
+            printf '[sign] ОШИБКА: неизвестный флаг %s\n' "$arg" >&2
+            exit 2
+            ;;
+        *) ARTIFACT="$arg" ;;
+    esac
+done
+
 [ -d "$ARTIFACT" ] || { printf '[sign] ОШИБКА: нет каталога %s\n' "$ARTIFACT" >&2; exit 1; }
 
 # Хэш готовится всегда: verify-artifact должен работать и без cosign/OIDC.
@@ -23,6 +37,11 @@ mv -f "$TMP_DIR/artifact.tar.gz" "$TARBALL"
     sha256sum artifact.tar.gz > artifact.sha256
 )
 printf '[sign] SHA256 подготовлен: %s/artifact.sha256\n' "$ARTIFACT"
+
+if [ "$NO_SIGN" = "1" ]; then
+    printf '[sign] --no-sign: подпись пропущена, хэш и архив готовы\n'
+    exit 0
+fi
 
 if ! command -v cosign >/dev/null 2>&1; then
     printf '[sign] cosign не установлен: подпись пропущена, хэш остался\n'

@@ -31,13 +31,10 @@ jobs:
         run: just build-site
       - name: Check artifact directory
         run: test -d dist
-      - name: Install cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      - name: Prepare artifact signature (non-blocking)
-        continue-on-error: true
-        run: |
-          if [ -d dist ]; then
-            ./scripts/sign-artifact.sh dist
-          else
-            echo "dist ещё нет (PR #16): подпись артефакта пропущена"
-          fi
+      # tar и sha256 обязательны: ошибка упаковки артефакта должна ронять PR,
+      # а не всплывать позже в provenance. Подпись cosign остаётся в provenance:
+      # в PR нет id-token, поэтому здесь она не нужна и не запускается.
+      - name: Prepare artifact hash
+        run: ./scripts/sign-artifact.sh --no-sign dist
+      - name: Verify artifact hash
+        run: ./scripts/verify-artifact.sh dist
