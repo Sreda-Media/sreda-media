@@ -9,9 +9,15 @@ ARTIFACT="${1:-dist}"
 [ -d "$ARTIFACT" ] || { printf '[sign] ОШИБКА: нет каталога %s\n' "$ARTIFACT" >&2; exit 1; }
 
 # Хэш готовится всегда: verify-artifact должен работать и без cosign/OIDC.
+# Архив собирается во временном каталоге: если писать tarball внутрь dist/,
+# GNU tar меняет mtime самого каталога во время чтения и падает с
+# «file changed as we read it» (код 1).
 TARBALL="$ARTIFACT/artifact.tar.gz"
-tar czf "$TARBALL" -C "$ARTIFACT" --exclude='artifact.tar.gz' --exclude='artifact.sha256' \
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+tar czf "$TMP_DIR/artifact.tar.gz" -C "$ARTIFACT" --exclude='artifact.tar.gz' --exclude='artifact.sha256' \
     --exclude='cosign.sig' --exclude='cosign.pem' .
+mv -f "$TMP_DIR/artifact.tar.gz" "$TARBALL"
 (
     cd "$ARTIFACT"
     sha256sum artifact.tar.gz > artifact.sha256
