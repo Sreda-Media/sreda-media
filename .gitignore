@@ -21,6 +21,8 @@ coverage/
 
 # just contract: временный экспорт схемы
 apps/cms-api/openapi.json.tmp
+deploy/host/Caddyfile.cms
+deploy/host/cms-api.env
 
 # Окружение и секреты (NFR-SEC-03)
 .env

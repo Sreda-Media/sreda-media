@@ -7,7 +7,9 @@
 # Дополнительные контуры — только под profiles, по ресурсам VPS:
 #   --profile logs   → Prometheus + node_exporter + blackbox_exporter (метрики и внешние пробы)
 #   --profile sql    → PostgreSQL с отобранными событиями
-#   --profile errors → GlitchTip
+#   --profile errors → GlitchTip (для стенда CMS он уже входит в
+#                      deploy/host/docker-compose.prod.yaml; этот профиль —
+#                      для отдельного host-level контура)
 #
 # Локальная разработка и CI НЕ требуют запуска этого compose: приложение пишет
 # JSON в stdout, без клиентов Kafka. Секреты задаются переменными окружения на

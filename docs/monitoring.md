@@ -70,8 +70,10 @@ access-логи Caddy и stdout/stderr всех контейнеров без с
 пишет JSON в stdout, без Kafka-клиентов и новых обязательных переменных. Контракт
 логов проверяется в CI отдельным path-aware job `log-schema` внутри того же
 обязательного статуса `ci` (локально — `just check-logs` в составе `just verify`),
-поэтому новый отдельный статус не вводится. Prometheus, node_exporter, PostgreSQL и
-GlitchTip остаются под `profiles` и включаются только по ресурсам VPS.
+поэтому новый отдельный статус не вводится. Prometheus, node_exporter и PostgreSQL
+остаются под `profiles` и включаются только по ресурсам VPS. GlitchTip для стенда
+CMS входит в `deploy/host/docker-compose.prod.yaml` под профилем `errors` и
+включается через `COMPOSE_PROFILES=errors`.
 
 В прод обязательно переопределить `GRAFANA_ADMIN_PASSWORD` и остальные секреты
 переменными окружения; значения в репозитории — только для локального запуска.

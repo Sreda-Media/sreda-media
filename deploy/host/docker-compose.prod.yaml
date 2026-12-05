@@ -1,0 +1,178 @@
+# deploy/host/docker-compose.prod.yaml
+#
+# Контур CMS по ADR 0016/0017. Требует отрендеренный Caddyfile.cms,
+# готовые артефакты витрины и CMS и секреты в окружении.
+# Порядок подготовки и проверки стенда описан в docs/DEPLOYMENT.md.
+
+name: sreda-cms
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Задайте POSTGRES_DB в .env хоста}
+      POSTGRES_USER: ${POSTGRES_USER:?Задайте POSTGRES_USER в .env хоста}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env хоста}
+    volumes:
+      # У официального postgres:18 PGDATA=/var/lib/postgresql/18/docker.
+      # Монтируем РОДИТЕЛЬСКИЙ каталог, иначе том оказывается мимо данных
+      # и база теряется при пересоздании контейнера. Для уже существующей
+      # базы сначала проверить фактический PGDATA (`SHOW data_directory`).
+      - cms-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?} -d ${POSTGRES_DB:?}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *default-logging
+
+  # GlitchTip (ADR 0020). Для стенда CMS входит в этот compose под профилем
+  # errors: обычный `up -d` поднимает только CMS, а `--profile errors` или
+  # `COMPOSE_PROFILES=errors` в .env хоста включает трекер. Своя БД и свой
+  # том; синхронной зависимости CMS от трекера нет — `cms-api` не ждёт его.
+  glitchtip-db:
+    image: postgres:18-alpine
+    profiles: ["errors"]
+    restart: unless-stopped
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:?Задайте GLITCHTIP_DB_PASSWORD в .env хоста}
+    # GlitchTip использует партиционированные таблицы: нужен запас блокировок.
+    command: ["postgres", "-c", "max_locks_per_transaction=512"]
+    volumes:
+      - glitchtip-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d glitchtip -U glitchtip"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *default-logging
+
+  glitchtip:
+    image: glitchtip/glitchtip:7.0.0@sha256:c245745b4179667da3aebd73fb8d4f1fd918f7d68ba07d1fd73ea688933b6e01
+    profiles: ["errors"]
+    restart: unless-stopped
+    environment:
+      # Один контейнер обслуживает web и обработку событий.
+      SERVER_ROLE: "all_in_one"
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?Задайте GLITCHTIP_SECRET_KEY в .env хоста}
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD:?}@glitchtip-db:5432/glitchtip
+      # DSN строится из этого адреса. UI открывается через loopback,
+      # а в DSN для cms-api host заменяется на `glitchtip` (см. DEPLOYMENT.md).
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:-http://127.0.0.1:8000}
+      ALLOWED_HOSTS: "127.0.0.1,localhost,glitchtip"
+      EMAIL_URL: "consolemail://"
+      DEFAULT_FROM_EMAIL: "sreda@example.invalid"
+      # Redis/Valkey не нужен: очередь и кэш на PostgreSQL (ADR 0005).
+      VALKEY_URL: ""
+      GLITCHTIP_ENABLE_UPTIME: "false"
+      GLITCHTIP_ENABLE_LOGS: "false"
+      GLITCHTIP_ENABLE_MCP: "false"
+      ENABLE_USER_REGISTRATION: "false"
+      GLITCHTIP_RETENTION_DAYS: "14"
+      GLITCHTIP_EVENT_HOT_DAYS: "14"
+    volumes:
+      - glitchtip-uploads:/files
+    ports:
+      # Только loopback: UI — через SSH-туннель, ingest — из сети Compose.
+      - "127.0.0.1:${GLITCHTIP_PORT:-8000}:8000"
+    depends_on:
+      glitchtip-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/_health/', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    logging: *default-logging
+
+  redis:
+    image: redis:8.6.9-alpine
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${CMS_THROTTLE_REDIS_PASSWORD:?}
+    command:
+      - sh
+      - -ec
+      - exec docker-entrypoint.sh redis-server --appendonly yes --appendfsync everysec --maxmemory 64mb --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 2s
+      retries: 12
+    volumes:
+      - cms-redis-data:/data
+    networks:
+      - throttling
+    logging: *default-logging
+
+  cms-api:
+    image: ${CMS_API_IMAGE:-sreda-cms-api:local}
+    build:
+      context: ../..
+      dockerfile: apps/cms-api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ${CMS_API_ENV_FILE:-./cms-api.env}
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DJANGO_ALLOWED_HOSTS: ${SREDA_SITE_HOST:?},cms-api
+      TELEGRAM_OIDC_REDIRECT_URI: https://${SREDA_SITE_HOST:?}/api/v1/auth/telegram/callback/
+      CMS_PUBLIC_ORIGIN: https://${SREDA_SITE_HOST:?}
+      CSRF_TRUSTED_ORIGINS: https://${SREDA_SITE_HOST:?}
+      CMS_THROTTLE_REDIS_URL: redis://:${CMS_THROTTLE_REDIS_PASSWORD:?}@redis:6379/0
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - default
+      - throttling
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Caddyfile.cms создаёт render-cms-caddy.py.
+      - ./Caddyfile.cms:/etc/caddy/Caddyfile:ro
+      # `import cms-log-redaction.snippet` резолвится относительно Caddyfile.
+      - ./cms-log-redaction.snippet:/etc/caddy/cms-log-redaction.snippet:ro
+      - ${SITE_ROOT:?}:/srv/sreda/current:ro
+      - ${CMS_WEB_ROOT:?}:/srv/cms/current:ro
+      - /var/log/caddy:/var/log/caddy
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - cms-api
+    logging: *default-logging
+
+networks:
+  throttling:
+    internal: true
+
+volumes:
+  cms-pg-data:
+  cms-redis-data:
+  glitchtip-pg-data:
+  glitchtip-uploads:
+  caddy-data:
+  caddy-config:

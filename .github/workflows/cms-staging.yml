@@ -1,0 +1,79 @@
+name: Deploy CMS staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cms-staging
+  cancel-in-progress: false
+
+jobs:
+  api:
+    uses: ./.github/workflows/cms-api.yml # zizmor: ignore[self-repository]
+
+  staging:
+    needs: api
+    environment: cms-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Build and verify frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm verify:cms
+          pnpm test:cms
+          pnpm build:cms
+          python3 scripts/validate_content.py
+          pnpm --filter site build
+          mkdir staging-assets
+          mv apps/site/dist staging-assets/site
+          mv apps/cms-web/dist staging-assets/cms
+      - name: Package staging release
+        run: |
+          tar -czf "$RUNNER_TEMP/sreda-cms.tar.gz" \
+            pyproject.toml uv.lock apps/cms-api/.env.deploy-check \
+            apps/cms-api/Dockerfile apps/cms-api/Dockerfile.dockerignore \
+            apps/cms-api/pyproject.toml apps/cms-api/README.md apps/cms-api/manage.py \
+            apps/cms-api/apps apps/cms-api/config apps/cms-api/templates \
+            deploy/host/Caddyfile.cms.template deploy/host/cms-log-redaction.snippet \
+            deploy/host/docker-compose.prod.yaml deploy/host/docker-compose.nginx.yaml \
+            deploy/host/render-cms-caddy.py scripts/deploy-cms-staging.sh staging-assets
+      - name: Deploy over SSH and check public endpoints
+        env:
+          DEPLOY_TARGET: ${{ vars.CMS_STAGING_SSH_TARGET }}
+          ORIGIN: ${{ vars.CMS_STAGING_ORIGIN }}
+          EDGE: ${{ vars.CMS_STAGING_EDGE }}
+          DEPLOY_KEY: ${{ secrets.CMS_STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CMS_STAGING_KNOWN_HOSTS }}
+        run: |
+          [[ "$DEPLOY_TARGET" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$ ]]
+          [[ "$ORIGIN" =~ ^https://[a-z0-9][a-z0-9.-]+$ ]]
+          [[ -n "$DEPLOY_KEY" && -n "$KNOWN_HOSTS" ]]
+          EDGE=${EDGE:---behind-nginx}
+          case "$EDGE" in
+            --behind-nginx|--behind-cloudflare-tunnel|--behind-https-tunnel) ;;
+            *) exit 2 ;;
+          esac
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy-key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          options=(-i "$RUNNER_TEMP/deploy-key" -o BatchMode=yes -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$RUNNER_TEMP/known_hosts")
+          release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh "${options[@]}" "$DEPLOY_TARGET" \
+            "mkdir -p \$HOME/sreda-cms-staging/releases && mkdir \$HOME/sreda-cms-staging/releases/$release && tar -xzf - -C \$HOME/sreda-cms-staging/releases/$release && bash \$HOME/sreda-cms-staging/releases/$release/scripts/deploy-cms-staging.sh \$HOME/sreda-cms-staging/releases/$release '$ORIGIN' '$EDGE'" \
+            < "$RUNNER_TEMP/sreda-cms.tar.gz"
+          curl --retry 5 --retry-all-errors --fail --silent --show-error "$ORIGIN/readyz" \
+            | python3 -c 'import json, sys; sys.exit(json.load(sys.stdin)["status"] != "ok")'
+          curl --fail --silent --show-error "$ORIGIN/cms/login" >/dev/null
+          bash scripts/deploy-static.sh verify "$ORIGIN"
