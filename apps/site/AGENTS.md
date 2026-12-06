@@ -13,9 +13,12 @@
 - Для сверки API, Content Collections, роутинга и конфигов Astro используй официальный **Astro Docs MCP** (`astro-docs`, настроен в `.vscode/mcp.json` -> `https://mcp.docs.astro.build/mcp`).
 - **`shadcn/ui` MCP здесь не использовать** — он относится исключительно к `apps/cms-web` (React SPA).
 
-## Идиомы современной вёрстки
+## Идиомы современной вёрстки (контент-сайт и медиа)
 
-- Семантический HTML5 (`<header>`, `<main>`, `<nav>`, `<article>`, `<section>`, `<time datetime="...">`, `<footer>`), один `<h1>` на страницу и корректная иерархия заголовков.
-- Mobile-first адаптивность (`320–430 px` без горизонтального скролла), современная раскладка через CSS Grid / Flexbox, логические свойства и CSS-переменные из дизайн-токенов (`docs/design-system.md`).
-- Доступность: явный `:focus-visible`, контраст текста и элементов управления, осмысленный `alt` у изображений и `aria-label` у иконочных кнопок.
-- Безопасность Markdown: без `set:html` для недоверенного контента, строгий allowlist embed-площадок (VK, Rutube, YouTube, ADR 0002).
+- **Семантика и SEO-основа:** `<html lang="ru">`, структурные теги (`<header>`, `<main>`, `<nav>`, `<article>`, `<section>`, `<figure>`/`<figcaption>`, `<time datetime="...">`, `<footer>`), строго один `<h1>` на страницу и корректная иерархия `h1`–`h3`. На каждой странице — уникальные `<title>`, `<meta name="description">`, `<link rel="canonical">`, Open Graph (`SITE-13`) и `<link rel="alternate" type="application/rss+xml">` для RSS.
+- **Типографика длинного чтения:** ширина текстовой колонки статьи `60–75ch`, плавная типографика через `clamp()`, `text-wrap: balance` для заголовков и `text-wrap: pretty` для абзацев, `overflow-wrap: break-word` против длинных URL/слов на `320 px`, `scroll-margin-top` у заголовков под якорные ссылки (чтобы шапка их не перекрывала).
+- **Современная раскладка:** mobile-first (`320–430 px` без горизонтального скролла), CSS Grid / Flexbox, **`gap` на контейнере вместо `margin` на детях**, container queries (`@container`) для переиспользуемых карточек материалов, логические свойства (`margin-inline`, `padding-block`), `dvh` вместо `100vh` и CSS-переменные из `docs/design-system.md`.
+- **Устойчивость к контенту из Markdown:** широкие таблицы и блоки `<pre><code>` обязаны прокручиваться внутри собственного контейнера (`overflow-x: auto`), не растягивая всю страницу на мобилке.
+- **Производительность (LCP / CLS / слабый мобильный интернет):** явные `width`/`height` и `aspect-ratio` у всех изображений и видео-embed (`VK`, `Rutube`, `YouTube`) ради нулевого CLS; `fetchpriority="high"` (без `lazy`) для главной обложки статьи и `loading="lazy" decoding="async"` для медиа ниже первого экрана; `font-display: swap` для веб-шрифтов.
+- **Доступность и охват:** skip-link («Перейти к содержанию»), видимый `:focus-visible`, контраст текста и контролов, осмысленный `alt` у изображений, `aria-label` у иконочных кнопок и уважение `prefers-reduced-motion`.
+- **Безопасность Markdown:** без `set:html` для недоверенного контента, строгий allowlist embed-площадок (VK, Rutube, YouTube, ADR 0002).
