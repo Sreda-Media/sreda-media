@@ -28,7 +28,7 @@ TypeScript (строгий режим), React, React Router, Vite, Tailwind CSS 
 
 - Для поиска, просмотра и добавления UI-компонентов используй официальный **shadcn/ui MCP** (`shadcn`, настроен в `.vscode/mcp.json` -> `npx shadcn@latest mcp`). Не используй его в `apps/site`.
 - **Tailwind CSS + `@tailwindcss/typography`:** базовые стили тегов и форм в `src/index.css` оборачивай в `@layer base`, чтобы не перебивать утилитарные классы Tailwind; цвета и фокус выноси в CSS-переменные (`--field`, `--field-ring` и др.) с поддержкой светлой и тёмной тем.
-- **Современная вёрстка и доступность:** семантический HTML, mobile-first (`320–430 px` без горизонтального скролла), видимый `:focus-visible`, поддержка `[aria-invalid="true"]` на полях и осмысленные `aria-label` для иконочных контролов.
+- **Современная вёрстка и доступность:** семантический HTML, mobile-first (`320–430 px` без горизонтального скролла), `gap` на контейнере вместо `margin` на детях, `dvh` вместо `100vh`, видимый `:focus-visible`, уважение `prefers-reduced-motion`, поддержка `[aria-invalid="true"]` на полях и осмысленные `aria-label` для иконочных контролов.
 
 ## Конвенции
 
