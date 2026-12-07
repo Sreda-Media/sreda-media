@@ -15,8 +15,12 @@ SHA256="$(awk 'NR==1 {print $1}' "$ARTIFACT/artifact.sha256")"
 GIT_SHA="$(git rev-parse HEAD)"
 GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 COSIGN_VERIFIED=false
-if [ -f "$ARTIFACT/cosign.sig" ] && [ -f "$ARTIFACT/cosign.pem" ] && command -v cosign >/dev/null 2>&1; then
-    COSIGN_VERIFIED=true
+if command -v cosign >/dev/null 2>&1; then
+    if [ -f "$ARTIFACT/artifact.sigstore.json" ]; then
+        COSIGN_VERIFIED=true
+    elif [ -f "$ARTIFACT/cosign.sig" ] && [ -f "$ARTIFACT/cosign.pem" ]; then
+        COSIGN_VERIFIED=true
+    fi
 fi
 
 python3 - "$ARTIFACT/release.json" "$SHA256" "$GIT_SHA" "$GIT_BRANCH" "$COSIGN_VERIFIED" <<'PY'

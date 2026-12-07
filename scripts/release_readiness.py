@@ -63,8 +63,11 @@ def artifact_row(rows):
     if missing:
         add(rows, "артефакт", "NO", "нет: " + ", ".join(missing))
         return
-    signed = (directory / "cosign.sig").is_file() and (directory / "cosign.pem").is_file()
-    add(rows, "артефакт", "OK", "index/404/tar/sha256 на месте; подпись: " + ("есть" if signed else "нет"))
+    bundle = (directory / "artifact.sigstore.json").is_file()
+    legacy = (directory / "cosign.sig").is_file() and (directory / "cosign.pem").is_file()
+    signed = bundle or legacy
+    kind = "bundle" if bundle else ("sig/pem" if legacy else "нет")
+    add(rows, "артефакт", "OK", "index/404/tar/sha256 на месте; подпись: " + kind)
 
 
 def flags_row(rows, values):
