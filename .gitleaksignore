@@ -1,0 +1,4 @@
+# The generic-api-key detector matched the public image tag valkey/valkey:8.0.13-alpine.
+4e9e81e61acf672c21dd66d0d8ef4701e21f7a62:apps/cms-api/tests/test_auth_valkey.py:generic-api-key:169
+4e9e81e61acf672c21dd66d0d8ef4701e21f7a62:deploy/host/docker-compose.prod.yaml:generic-api-key:103
+25573d091f2058dc02bb4696dce91ce1bafdad2d:docs/adr/0021-valkey-for-throttling.md:generic-api-key:29
