@@ -6,6 +6,9 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 BIND = re.compile(r'^\s*-\s*"(?:([^:]+):)?(\d+):(\d+)"\s*$')
+BIND_DEFAULT = re.compile(
+    r'^\s*-\s*"(?:([^:]+):)?\$\{[A-Z0-9_]+:-(\d+)\}:(\d+)"\s*$'
+)
 EXPECTED = {
     "dev/postgres.yml": {55432},
     "dev/docker-compose.yml": {13000, 13100, 13345},
@@ -26,13 +29,13 @@ def main():
     for rel, expected in EXPECTED.items():
         path = ROOT / "deploy" / rel
         try:
-            text = path.read_text(encoding="utf-8")
+            text_file = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
             errors.append(f"{rel}: не удалось прочитать: {exc}")
             continue
         ports = []
-        for line in text.splitlines():
-            match = BIND.match(line)
+        for line in text_file.splitlines():
+            match = BIND.match(line) or BIND_DEFAULT.match(line)
             if not match:
                 continue
             host, published, container = match.groups()
