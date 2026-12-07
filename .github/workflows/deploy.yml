@@ -1,8 +1,25 @@
 name: Deploy static (gated)
 
-# Подготовка выкладки как код. Ничего не публикует без var ENABLE_DEPLOY=true
-# и явного dry_run=false. Реальный адрес/Q-1 и Environment настраиваются на VPS.
+# Выкладка витрины на прод (ADR 0015, ADR 0016): merge в main с изменениями
+# apps/site пересобирает SSG и атомарно выкатывает релиз на сервер через SSH.
+# Публикация только при var ENABLE_DEPLOY=true; ручной запуск по умолчанию
+# dry-run, реальный адрес задаётся в vars/inputs.
+#
+# Секреты (Settings → Secrets → Actions):
+#   SREDA_DEPLOY_KEY          — приватный ed25519-ключ CI-деплоя. На сервере его
+#                                публичная половина стоит в authorized_keys с
+#                                forced command ~/sreda-production/ci-deploy.sh:
+#                                ключ может только распаковать артефакт и
+#                                переключить current, никакого шелла.
+#   SREDA_DEPLOY_KNOWN_HOSTS  — строка ssh-keyscan: "31.163.204.186 ssh-ed25519 AAAA…"
+# Переменные (Settings → Variables): ENABLE_DEPLOY=true, опционально
+#   SREDA_DEPLOY_HOST (по умолчанию 31.163.204.186) и SREDA_DEPLOY_USER (ilya).
+# Environment sreda-production может требовать approval в настройках GitHub.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/site/**"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -49,15 +66,26 @@ jobs:
       - name: Verify artifact hash and signature
         run: ./scripts/verify-artifact.sh dist
       - name: Deploy atomically
-        if: ${{ inputs.dry_run == false }}
+        # push в main выкладывает сразу; ручной запуск — только при dry_run=false
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
         env:
-          RELEASES: /srv/sreda/releases
-          CURRENT: /srv/sreda/current
-        run: ./scripts/deploy-static.sh deploy dist "$RELEASES" "$CURRENT"
+          SREDA_DEPLOY_HOST: ${{ vars.SREDA_DEPLOY_HOST || '31.163.204.186' }}
+          SREDA_DEPLOY_USER: ${{ vars.SREDA_DEPLOY_USER || 'ilya' }}
+          SREDA_DEPLOY_KEY: ${{ secrets.SREDA_DEPLOY_KEY }}
+          SREDA_DEPLOY_KNOWN_HOSTS: ${{ secrets.SREDA_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SREDA_DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$SREDA_DEPLOY_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          # Приёмник на сервере проверяет состав и переключает current сам.
+          tar -C dist -czf - . | ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes "$SREDA_DEPLOY_USER@$SREDA_DEPLOY_HOST" ci-deploy
+          rm -f "$HOME/.ssh/id_ed25519"
       - name: Smoke after deploy
-        if: ${{ inputs.dry_run == false && inputs.base_url != '' }}
+        if: ${{ github.event_name == 'push' || (inputs.dry_run == false && inputs.base_url != '') }}
         env:
-          BASE_URL: ${{ inputs.base_url }}
+          BASE_URL: ${{ inputs.base_url || 'https://sreda.sielom.ru' }}
           SREDA_SMOKE_MARKER: ${{ vars.SREDA_SMOKE_MARKER }}
         run: ./scripts/smoke-static.sh "$BASE_URL"
       - name: Dry run summary
