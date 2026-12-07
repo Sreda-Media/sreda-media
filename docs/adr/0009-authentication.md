@@ -42,11 +42,13 @@
 - для сотрудников связка «аккаунт CMS — Telegram-ID для уведомлений» получается автоматически;
 - нет зависимости от системы колледжа и от сроков, в которые её предоставят.
 
+Актуализация 04-12-2026. Для сотрудников в 0.2 выбран Telegram OpenID Connect. Контракт браузера, API и критерии приёмки приведены в [спецификации AUTH-01–04](../specs/auth-telegram-oidc.md).
+
 ### Детали реализации
 
 #### 1. DMR, Django sessions и DI
 
-Приложение `accounts` в `cms-api` обслуживает auth через **django-modern-rest controllers** под `/api/auth/`. Контроллер получает authentication/invitation/application services через **Dishka + dmr-dishka**, проверяет transport-схему и возвращает безопасный typed response. SDK-клиенты, часы и persistence внедряются providers; service locator и auth logic в middleware/signals не используются.
+Приложение `accounts` в `cms-api` обслуживает auth через **django-modern-rest controllers** под `/api/v1/auth/`. Контроллер получает authentication/invitation/application services через **Dishka + dmr-dishka**, проверяет transport-схему и возвращает безопасный typed response. SDK-клиенты, часы и persistence внедряются providers; service locator и auth logic в middleware/signals не используются.
 
 Browser/API используют **Django database-backed sessions**, не собственный JWT в localStorage и не Redis. DMR `DjangoSessionSyncAuth` или `DjangoSessionAsyncAuth` выбирается по endpoint; все session-auth изменения защищены CSRF. На login/bootstrap endpoints до наличия пользователя CSRF включается явно: нельзя рассчитывать, что один установленный Django middleware снимает CSRF exemption любого DMR controller.
 
@@ -64,17 +66,15 @@ Browser/API используют **Django database-backed sessions**, не со�
 
 #### 3. Telegram Login и VK ID
 
-Для Telegram сохраняется выбранный исходным ADR **Login Widget protocol**. Адаптер проверяет HMAC-SHA-256 согласно официальной схеме с ключом от bot token, constant-time comparison, свежесть `auth_date` и недопустимые будущие timestamps. Ограниченный TTL/clock skew задаётся конфигурацией.
+Для сотрудников Telegram используется OpenID Connect Authorization Code Flow с PKCE S256. Backend начинает попытку входа, привязывает одноразовый `state`, `nonce`, PKCE verifier и возможное приглашение к серверной сессии браузера. Зарегистрированный GET callback принимает ответ Telegram. Только backend обменивает код с OIDC Client ID и Client Secret из BotFather (HTTP Basic) и исходным verifier.
 
-Верификация подписи не заменяет browser-flow binding: callback/POST должен соответствовать начатому login flow, nonce/CSRF и текущей сессии; flow одноразовый и короткоживущий. Не доверять только `id` из JS или повторно использованному signed payload. Для публичного виджета удобно принять данные через JS callback и same-origin POST с CSRF, а не складывать их в access-log query string.
+OIDC-клиент валидирует подпись по JWKS доверенного issuer, ожидаемый алгоритм, `iss`, `aud`, время действия и переданный `nonce`. Для Telegram внешний ключ — проверенные issuer и строковый `sub` (provider однозначно задаёт issuer). Числовой Telegram user ID для AUTH-03 и уведомлений берётся отдельно из claim `id` при scope `profile`. Противоречащие сохранённой привязке значения требуют разрешения конфликта. Токен Bot API используется компонентом отправки уведомлений.
 
 **Актуализация (04-12-2026):** Для сотрудников CMS (0.2) вход через Telegram реализуется по официальному OIDC-протоколу (authorization code flow + PKCE S256, доверенный issuer `https://oauth.telegram.org`) вместо Login Widget. Основание — спецификация `docs/specs/auth-telegram-oidc.md` и официальная документация Telegram Login. HMAC-проверка виджета, описанная выше, сохраняется за входом читателей (0.5) до отдельного решения; смешение протоколов в одном адаптере недопустимо. Контракт проверки OIDC-адаптера: подпись по JWKS (RS256), iss, aud, срок, nonce, обязательные строковый `sub` и числовой `id`; state/PKCE привязаны к одноразовой серверной попытке в сессии браузера.
 
 Для VK ID — authorization code flow с **PKCE S256**. `state` — случайный, ограниченный по сроку и одноразовый, привязан к server-side session/flow, provider и разрешённому redirect URI. `code_verifier` хранится на сервере; callback обязан проверить flow/state до завершения login. Provider error, истёкший/повторный state или неверный verifier не создают сессию. Client secret, code и provider tokens не выдаются React.
 
 Сетевой обмен с provider выполняется **вне долгой бизнес-транзакции**; финализация flow и локальные изменения выполняются атомарно, с защитой от повторного consume. Отказ провайдера не создаёт частично привязанного staff account. Provider adapters возвращают проверенную identity DTO, не raw SDK response.
-
-State/PKCE относятся к OAuth flow VK; их нельзя механически заменить HMAC-проверкой Telegram или наоборот. При переходе Telegram на другой официальный login/OIDC protocol нужен отдельный адаптер и обновлённый контракт проверки, не смешение протоколов.
 
 #### 4. Сессии, rotation и отзыв доступа
 
@@ -107,7 +107,7 @@ Reader profile: provider ID, display name, URL аватарки, дата рег
 
 0.1: аккаунтов нет. 0.2: Telegram staff login, hashed/atomic invite, DMR sessions/CSRF, audit и object policy. 0.5: reader Telegram/VK, bookmarks и удаление.
 
-Проверки будущей реализации: два одновременных consume одного invite; expiry/revoke между begin/finish; role tampering; identity conflict с rollback; replay HMAC/state; login CSRF/session fixation; неверный PKCE; недоступный provider; отзыв старой session после deactivation; список чужих материалов; admin/worker не обходят policy; canary secret отсутствует в proxy/stdout/SDK. Provider callback contract проверяется против выбранных версий SDK/protocol.
+Проверки будущей реализации: два одновременных consume одного invite; expiry/revoke между begin/finish; role tampering; identity conflict с rollback; повторное завершение flow, неверный state/nonce и различающиеся sub/id; login CSRF/session fixation; неверный PKCE; недоступный provider; отзыв старой session после deactivation; список чужих материалов; admin/worker не обходят policy; canary secret отсутствует в proxy/stdout/SDK. Provider callback contract проверяется против выбранных версий SDK/protocol.
 
 ## Альтернативы
 
@@ -147,7 +147,7 @@ Reader profile: provider ID, display name, URL аватарки, дата рег
 
 ## Ссылки
 
-* [Telegram Login Widget](https://core.telegram.org/widgets/login)
+* [Telegram OpenID Connect](https://core.telegram.org/bots/telegram-login#openid-connect)
 * [VK ID для бизнеса](https://id.vk.com/about/business)
 * [152-ФЗ «О персональных данных»](https://www.consultant.ru/document/cons_doc_LAW_61801/)
 * ADR 0001, ADR 0004, ADR 0006, ADR 0008
