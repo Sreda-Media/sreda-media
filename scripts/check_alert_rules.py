@@ -65,7 +65,9 @@ def check_contacts() -> set[str]:
             if receiver.get("type") != "telegram":
                 fail(f"контакт {name}: ожидается type=telegram")
             settings = receiver.get("settings") or {}
-            chatid = str(settings.get("chatid", ""))
+            # Grafana 12.x подставляет env до YAML-парсинга; числовой chatid
+            # ломает provisioning, поэтому допустим block scalar (grafana#69950).
+            chatid = str(settings.get("chatid", "")).strip()
             token = str(settings.get("bottoken", ""))
             if not ENV_REF.match(chatid):
                 fail(f"контакт {name}: chatid должен быть env-ссылкой GRAFANA_*")

@@ -9,5 +9,8 @@ contactPoints:
         type: telegram
         disableResolveMessage: false
         settings:
-          chatid: ${GRAFANA_TELEGRAM_CHAT_ID}
+          # Grafana подставляет env до YAML-парсинга: без block scalar числовой
+          # chatid превращается в number и provisioning падает (grafana#69950).
+          chatid: |
+            ${GRAFANA_TELEGRAM_CHAT_ID}
           bottoken: ${GRAFANA_TELEGRAM_BOT_TOKEN}

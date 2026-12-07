@@ -85,6 +85,8 @@ services:
     logging: *default-logging
 
   grafana:
+    # Telegram-контакт и политики смонтированы всегда, без отдельного Compose-файла.
+    # Само уведомление включено только env + активными правилами (labels.enabled=true).
     image: grafana/grafana:12.3.0
     restart: unless-stopped
     environment:
@@ -92,6 +94,9 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
       GRAFANA_TELEGRAM_BOT_TOKEN: ${GRAFANA_TELEGRAM_BOT_TOKEN:-}
       GRAFANA_TELEGRAM_CHAT_ID: ${GRAFANA_TELEGRAM_CHAT_ID:-}
+      # Telegram Bot API недоступен напрямую с хоста: Grafana отправляет через proxy.
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      HTTP_PROXY: ${HTTP_PROXY:-}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://127.0.0.1:3000}
       POSTGRES_GRAFANA_PASSWORD: ${POSTGRES_GRAFANA_PASSWORD:-grafana}
@@ -100,6 +105,8 @@ services:
       - ./grafana-provisioning/datasources:/etc/grafana/provisioning/datasources:ro
       - ./grafana-provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
       - ./grafana-provisioning/alerting/rules.yml:/etc/grafana/provisioning/alerting/rules.yml:ro
+      - ./telegram/contact-points.yml:/etc/grafana/provisioning/alerting/contact-points.yml:ro
+      - ./telegram/policies.yml:/etc/grafana/provisioning/alerting/policies.yml:ro
       - ./grafana-dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "127.0.0.1:3000:3000"
