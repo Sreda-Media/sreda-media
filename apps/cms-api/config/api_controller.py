@@ -2,7 +2,7 @@ from http import HTTPStatus
 from typing import Any, override
 
 from django.http import HttpResponse
-from dmr import Controller, ResponseSpec
+from dmr import Controller, HeaderSpec, ResponseSpec
 from dmr.endpoint import Endpoint
 from dmr.errors import ErrorType
 from dmr.metadata import EndpointMetadata
@@ -35,23 +35,41 @@ class ProblemSpec(ResponseSpec):
         return response
 
 
-def problem_spec(status: HTTPStatus, model: type[ProblemDetails] | None = None) -> ProblemSpec:
+def problem_spec(
+    status: HTTPStatus,
+    model: type[ProblemDetails] | None = None,
+    *,
+    headers: dict[str, HeaderSpec] | None = None,
+) -> ProblemSpec:
     if model is None:
         model = ValidationProblemDetails if status == HTTPStatus.UNPROCESSABLE_ENTITY else ProblemDetails
-    return ProblemSpec(model, status_code=status)
+    return ProblemSpec(model, status_code=status, headers=headers)
 
 
-COMMON_PROBLEMS = tuple(
-    problem_spec(status)
-    for status in (
-        HTTPStatus.BAD_REQUEST,
-        HTTPStatus.FORBIDDEN,
-        HTTPStatus.NOT_FOUND,
-        HTTPStatus.METHOD_NOT_ALLOWED,
-        HTTPStatus.NOT_ACCEPTABLE,
-        HTTPStatus.UNPROCESSABLE_ENTITY,
-        HTTPStatus.INTERNAL_SERVER_ERROR,
-    )
+#: DMR throttle кладёт в 429 Retry-After и X-RateLimit-*; они должны быть
+#: описаны в ResponseSpec, иначе validate_responses завернёт ответ как 500.
+_THROTTLE_HEADERS = {
+    name: HeaderSpec(required=False)
+    for name in ("Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset")
+}
+
+COMMON_PROBLEMS = (
+    *(
+        problem_spec(status)
+        for status in (
+            HTTPStatus.BAD_REQUEST,
+            HTTPStatus.UNAUTHORIZED,
+            HTTPStatus.FORBIDDEN,
+            HTTPStatus.NOT_FOUND,
+            HTTPStatus.METHOD_NOT_ALLOWED,
+            HTTPStatus.NOT_ACCEPTABLE,
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            HTTPStatus.GONE,
+            HTTPStatus.SERVICE_UNAVAILABLE,
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+        )
+    ),
+    problem_spec(HTTPStatus.TOO_MANY_REQUESTS, headers=_THROTTLE_HEADERS),
 )
 
 
@@ -80,10 +98,17 @@ class ApiController(Controller[PydanticFastSerializer]):
     def handle_error(
         self, endpoint: Endpoint, controller: Controller[PydanticFastSerializer], exc: Exception
     ) -> HttpResponse:
-        return endpoint_error(self.request, exc)
+        return _with_provider_headers(endpoint_error(self.request, exc), exc)
 
     @override
     async def handle_async_error(
         self, endpoint: Endpoint, controller: Controller[PydanticFastSerializer], exc: Exception
     ) -> HttpResponse:
-        return endpoint_error(self.request, exc)
+        return _with_provider_headers(endpoint_error(self.request, exc), exc)
+
+
+def _with_provider_headers(response: HttpResponse, exc: Exception) -> HttpResponse:
+    """Сохранить Retry-After / X-RateLimit-* от DMR throttling в problem-ответе."""
+    for name, value in (getattr(exc, "headers", None) or {}).items():
+        response[name] = value
+    return response

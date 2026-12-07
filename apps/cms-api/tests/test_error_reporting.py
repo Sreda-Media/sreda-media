@@ -142,10 +142,10 @@ def test_expected_errors_and_readiness_are_not_reported(recording, monkeypatch):
     client = Client()
     responses = [
         client.get("/api/v1/absent/"),
-        client.post("/api/v1/users/", {}, content_type="application/json"),
+        client.get("/api/v1/auth/me/"),
         client.get("/readyz"),
     ]
-    assert [response.status_code for response in responses] == [404, 422, 503]
+    assert [response.status_code for response in responses] == [404, 401, 503]
     assert not transport.events
     assert len(stream.getvalue().splitlines()) == len(responses)
 

@@ -43,3 +43,9 @@ jobs:
         env:
           UV_NO_SYNC: '1'
         run: just ci
+      - name: Build and check CMS API image
+        working-directory: .
+        run: |
+          docker build --file apps/cms-api/Dockerfile --tag sreda-cms-api:ci .
+          docker run --rm --env-file apps/cms-api/.env.deploy-check sreda-cms-api:ci \
+            python manage.py check --deploy --fail-level WARNING

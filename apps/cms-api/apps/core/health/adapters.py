@@ -50,9 +50,14 @@ class DatabaseProbe:
             return ReadinessCheck(name=self.name, status="ok")
 
     def _ping(self) -> None:
-        with connections["default"].cursor() as cursor:
-            cursor.execute("SELECT 1")
-            cursor.fetchone()
+        connection = connections["default"]
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+                cursor.fetchone()
+        finally:
+            # В потоке sync_to_async не выполняется очистка соединений HTTP-запроса.
+            connection.close()
 
 
 class DjangoReadinessProbe:
