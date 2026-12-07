@@ -39,7 +39,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def container_db(django_db_setup, django_db_blocker):
     """Поднять PostgreSQL в контейнере и направить на него Django ORM."""
     from testcontainers.community.postgres import PostgresContainer  # noqa: PLC0415
