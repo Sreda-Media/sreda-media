@@ -281,3 +281,24 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Локальный контур наблюдаемости (Loki/Alloy/Grafana, issue #14).
+# Только 127.0.0.1, отдельные volume; продакшен-compose не трогается.
+obs-up:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    : "${GRAFANA_ADMIN_PASSWORD:=dev-only}"
+    export GRAFANA_ADMIN_PASSWORD
+    docker compose -f deploy/dev/docker-compose.yml up -d
+    echo "Grafana: http://127.0.0.1:13000  Loki: http://127.0.0.1:13100  Alloy: http://127.0.0.1:13345"
+
+obs-down:
+    docker compose -f deploy/dev/docker-compose.yml down --remove-orphans
+
+# Локальный Uptime Kuma (мониторинг витрины, issue #14).
+uptime-up:
+    docker compose -f deploy/uptime-kuma/docker-compose.yml up -d
+    echo "Uptime Kuma: http://127.0.0.1:3001"
+
+uptime-down:
+    docker compose -f deploy/uptime-kuma/docker-compose.yml down --remove-orphans
