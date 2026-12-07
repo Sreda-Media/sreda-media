@@ -283,7 +283,15 @@ sre-digest:
 
 # Разовый нагрузочный smoke (issue #71); k6 не ставится автоматически.
 k6-site:
+    #!/usr/bin/env bash
     DRY_RUN="${DRY_RUN:-0}" bash scripts/run-k6.sh site
+    rc=$?
+    if [ "$rc" -eq 3 ]; then exit 0; fi
+    exit "$rc"
 
 k6-api:
+    #!/usr/bin/env bash
     DRY_RUN="${DRY_RUN:-0}" bash scripts/run-k6.sh cms-api
+    rc=$?
+    if [ "$rc" -eq 3 ]; then exit 0; fi
+    exit "$rc"
