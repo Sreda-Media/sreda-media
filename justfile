@@ -283,17 +283,18 @@ sre-digest:
     python3 scripts/log_digest.py
 
 # Локальный HTTPS-preview статики (Caddy internal CA, самоподписанный сертификат).
-# Требует Docker и собранный dist/ (just build-site).
+# Требует Docker и собранный apps/site/dist/ (just build-site).
 serve-https:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ ! -d dist ]; then
-        echo "Нет dist/. Сначала соберите статику: uvx --from rust-just just build-site" >&2
+    DIST_DIR="${DIST_DIR:-apps/site/dist}"
+    if [ ! -f "$DIST_DIR/index.html" ]; then
+        echo "Нет $DIST_DIR/index.html. Сначала соберите статику: just build-site" >&2
         exit 1
     fi
     echo "HTTPS preview: https://localhost:8443 (сертификат локальный, используйте curl -k)"
     docker run --rm --name sreda-caddy-local \
       -p 8443:8443 \
-      -v "$PWD/dist:/srv/sreda/current:ro" \
+      -v "$PWD/$DIST_DIR:/srv/sreda/current:ro" \
       -v "$PWD/deploy/host/Caddyfile.dev:/etc/caddy/Caddyfile:ro" \
       caddy:2-alpine

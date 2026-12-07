@@ -1,10 +1,10 @@
 # Локальный HTTPS-preview статики с автоподписывающимся сертификатом Caddy (local CA).
 # Не для прода: публичный домен должен использовать automatic HTTPS/ACME (см. Caddyfile.template).
 #
-# Запуск (из корня репозитория, после сборки dist/):
+# Запуск (из корня репозитория, после сборки apps/site/dist/):
 #   docker run --rm --name sreda-caddy-local \
 #     -p 8443:8443 \
-#     -v "$PWD/dist:/srv/sreda/current:ro" \
+#     -v "$PWD/apps/site/dist:/srv/sreda/current:ro" \
 #     -v "$PWD/deploy/host/Caddyfile.dev:/etc/caddy/Caddyfile:ro" \
 #     caddy:2-alpine
 #

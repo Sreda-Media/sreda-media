@@ -6,7 +6,7 @@
 
 Порядок ежедневного бэкапа PostgreSQL CMS, подключения внешнего хранилища и проверки восстановления описан в [инструкции оператора](../deploy/host/backup/README.md).
 
-- `dist/` — результат сборки Astro (`pnpm --filter site build`);
+- `apps/site/dist/` — результат сборки Astro (`pnpm --filter site build`);
 - `current` — symlink на активный релиз, который отдаёт Caddy;
 - `releases/<UTC-метка>/` — неизменяемые копии артефактов;
 - `releases/.previous` — путь к предыдущему релизу для отката.
@@ -23,8 +23,8 @@
 # 1. Сборка и валидация контента (одна команда для чистого checkout)
 uvx --from rust-just just build-site
 
-# 2. Выкладка на club-server: копирует dist/ в releases/<UTC>, затем атомарно меняет current
-bash ~/sreda-production/deploy-static.sh deploy dist ~/sreda-production/releases ~/sreda-production/current
+# 2. Выкладка на club-server: копирует apps/site/dist/ в releases/<UTC>, затем атомарно меняет current
+bash ~/sreda-production/deploy-static.sh deploy apps/site/dist ~/sreda-production/releases ~/sreda-production/current
 
 # 3. Проверка после выкладки
 bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru
