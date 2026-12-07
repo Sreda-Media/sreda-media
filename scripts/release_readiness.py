@@ -68,11 +68,18 @@ def artifact_row(rows):
 
 
 def flags_row(rows, values):
+    states = []
+    for name in FLAGS:
+        value = values.get(name, "")
+        if not value:
+            states.append(f"{name}=пусто")
+        else:
+            states.append(f"{name}=задан")
     unset = [name for name in FLAGS if not values.get(name)]
     if unset:
-        add(rows, "флаги", "NO", "не заданы: " + ", ".join(unset))
+        add(rows, "флаги", "NO", "; ".join(states))
     else:
-        add(rows, "флаги", "OK", "ENABLE_* и SREDA_SITE_URL заданы")
+        add(rows, "флаги", "OK", "; ".join(states))
 
 
 def alerts_row(rows):
@@ -151,6 +158,46 @@ def qa_row(rows, site_url):
         add(rows, "QA-адрес", "OK", "адрес только через переменную или плейсхолдер")
 
 
+def runs_row(rows):
+    workflows = (
+        ("ci.yml", "ci"),
+        ("deploy.yml", "deploy"),
+        ("docs-pages.yml", "docs-pages"),
+    )
+    missing = []
+    states = []
+    for workflow, label in workflows:
+        proc, err = run([
+            "gh", "run", "list", "--repo", REPO,
+            "--workflow", workflow, "--branch", "main",
+            "--limit", "1", "--json", "conclusion,status,databaseId",
+        ])
+        if proc is None or proc.returncode != 0:
+            detail = err or (proc.stderr.strip().splitlines() or ["gh недоступен"])[0]
+            add(rows, "прогоны", "SKIP", detail)
+            return
+        try:
+            data = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            add(rows, "прогоны", "SKIP", f"{label}: не удалось разобрать ответ gh")
+            return
+        if not isinstance(data, list) or not data:
+            missing.append(label)
+            states.append(f"{label}=нет прогонов")
+            continue
+        run_data = data[0] if isinstance(data[0], dict) else {}
+        conclusion = str(run_data.get("conclusion", ""))
+        status = str(run_data.get("status", ""))
+        run_id = run_data.get("databaseId", "?")
+        states.append(f"{label}={conclusion or status}#{run_id}")
+        if conclusion.upper() != "SUCCESS":
+            missing.append(label)
+    if missing:
+        add(rows, "прогоны", "NO", "; ".join(states))
+    else:
+        add(rows, "прогоны", "OK", "; ".join(states))
+
+
 def main():
     values = {name: os.environ.get(name, "") for name in FLAGS}
     rows = []
@@ -159,6 +206,7 @@ def main():
     flags_row(rows, values)
     alerts_row(rows)
     pr_row(rows)
+    runs_row(rows)
     docs_row(rows)
     qa_row(rows, values["SREDA_SITE_URL"])
 
