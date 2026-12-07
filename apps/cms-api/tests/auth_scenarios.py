@@ -127,11 +127,15 @@ async def asgi_deactivated_scenario() -> dict:
     started = await client.post(START, {"invitation_token": token}, content_type="application/json")
     state = parse_qs(urlsplit(started.json()["authorization_url"]).query)["state"][0]
     await client.get(CALLBACK, {"state": state, "code": "auth-code"})
-    before = (await client.get(ME)).status_code
+    me_response = await client.get(ME)
+    before = me_response.status_code
+    target_uid = me_response.json()["uid"]
 
     def deactivate() -> None:
         actor = CustomUser.objects.create_user(username="deact-admin", password=None, role=CustomUser.Role.ADMIN)
-        target = CustomUser.objects.get(role=CustomUser.Role.AUTHOR)
+        # Контейнерная БД module-scoped: в ней могут быть авторы из предыдущих
+        # тестов, поэтому деактивируем именно пользователя этого сценария.
+        target = CustomUser.objects.get(uid=target_uid)
         AccountAdminService(SystemClock()).deactivate(actor, target.pk)
 
     await sync_to_async(deactivate, thread_sensitive=True)()

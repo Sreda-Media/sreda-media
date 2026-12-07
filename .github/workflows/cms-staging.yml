@@ -70,6 +70,7 @@ jobs:
           options=(-i "$RUNNER_TEMP/deploy-key" -o BatchMode=yes -o StrictHostKeyChecking=yes
             -o "UserKnownHostsFile=$RUNNER_TEMP/known_hosts")
           release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # shellcheck disable=SC2029  # переменные намеренно раскрываются на клиенте
           ssh "${options[@]}" "$DEPLOY_TARGET" \
             "mkdir -p \$HOME/sreda-cms-staging/releases && mkdir \$HOME/sreda-cms-staging/releases/$release && tar -xzf - -C \$HOME/sreda-cms-staging/releases/$release && bash \$HOME/sreda-cms-staging/releases/$release/scripts/deploy-cms-staging.sh \$HOME/sreda-cms-staging/releases/$release '$ORIGIN' '$EDGE'" \
             < "$RUNNER_TEMP/sreda-cms.tar.gz"
