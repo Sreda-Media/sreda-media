@@ -22,7 +22,7 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Build docs strictly
-        run: uvx --from mkdocs-material==9.8.2 mkdocs build --strict --site-dir /tmp/sreda-mkdocs-check
+        run: uvx --with-requirements docs/requirements.txt mkdocs build --strict --site-dir /tmp/sreda-mkdocs-check
 
   build:
     name: Сборка документации
@@ -36,7 +36,7 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Build MkDocs
-        run: uvx --from mkdocs-material==9.8.2 mkdocs build --strict --site-dir site
+        run: uvx --with-requirements docs/requirements.txt mkdocs build --strict --site-dir site
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
