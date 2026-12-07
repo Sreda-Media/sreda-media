@@ -280,3 +280,20 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Restic backup/restore (issue #70). Секреты только из окружения.
+restic-backup:
+    DRY_RUN="${DRY_RUN:-0}" bash scripts/restic-backup.sh
+
+restic-restore:
+    DRY_RUN="${DRY_RUN:-1}" bash scripts/restic-restore.sh
+
+# Синтетическая репетиция restic (без БД/сети); SKIP если restic не установлен.
+restic-drill:
+    #!/usr/bin/env bash
+    bash scripts/restic-drill.sh
+    rc=$?
+    if [ "$rc" -eq 3 ]; then
+        exit 0
+    fi
+    exit "$rc"

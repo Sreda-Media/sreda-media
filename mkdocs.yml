@@ -63,6 +63,7 @@ nav:
   - Разработка:
       - Runbook: runbook.md
       - Локальный PostgreSQL: DEV-API.md
+      - Резервные копии (Restic): RESTIC.md
   - ADR:
       - 0001 Статический сайт на Astro: adr/0001-static-site-astro.md
       - 0002 Markdown и директивы: adr/0002-markdown-and-directives.md
