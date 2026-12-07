@@ -382,7 +382,7 @@ groups:
         labels:
           severity: critical
           component: slo
-          enabled: "false"
+          enabled: "true"
 
       - uid: sreda-slo-slow-burn
         title: SLO — медленное сгорание error budget
@@ -430,7 +430,7 @@ groups:
         labels:
           severity: warning
           component: slo
-          enabled: "false"
+          enabled: "true"
 
       - uid: sreda-backup-stale
         title: Бэкап старше 24 часов

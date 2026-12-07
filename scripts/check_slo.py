@@ -50,12 +50,14 @@ def main() -> None:
         fail("дашборд slo.json: ожидается 4 панели")
 
     rules = {r["uid"]: r for group in data["groups"] for r in group["rules"]}
+    enabled_ok = {"sreda-slo-fast-burn", "sreda-slo-slow-burn"}
     for uid in slo.get("rule_uids", []):
         if uid not in rules:
             fail(f"rules.yml: нет правила {uid}")
         rule = rules[uid]
-        if rule.get("labels", {}).get("enabled") != "false":
-            fail(f"{uid}: labels.enabled должен быть \"false\"")
+        expected = "true" if uid in enabled_ok else "false"
+        if rule.get("labels", {}).get("enabled") != expected:
+            fail(f"{uid}: labels.enabled должен быть \"{expected}\"")
     for uid, window, threshold in (
         ("sreda-slo-fast-burn", "1h", 0.856),
         ("sreda-slo-slow-burn", "6h", 0.94),
@@ -78,7 +80,7 @@ def main() -> None:
         ]
         if not probes or any('job="sreda-external"' not in query for query in probes):
             fail(f"{dashboard['uid']}: проверьте селектор внешней пробы")
-    print("ok: SLO — цели, дашборд и три выключенных правила согласованы")
+    print("ok: SLO — цели, дашборд, два активных правила и выключенный backup-алерт согласованы")
 
 
 if __name__ == "__main__":

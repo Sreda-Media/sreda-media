@@ -116,8 +116,8 @@ just smoke https://sreda.sielom.ru
 | --- | --- | --- |
 | CD витрины | Production-витрина работает (`https://sreda.sielom.ru`, HTTPS + smoke). SSH-приёмник `ci-deploy.sh` с forced-command установлен и проверен. `deploy.yml` дополнен узлом/`pnpm` и запушен в ветку; `ENABLE_DEPLOY=true`, ключ и known_hosts в environment `sreda-production`. | Провести через PR в `main`; затем dry run, штатная выкладка и rollback с публичным smoke. |
 | CD CMS staging | `cms-staging.yml` и релиз с Valkey лежат в ветке; Environment `cms-staging`, переменные и SSH-секреты заведены. Стенд работает на предыдущем релизе. | Провести через PR в `main`; вручную прогнать workflow, проверить вход на Valkey и совместимость отката. |
-| Ресурсный gate | Активный замер ~43 мин: idle → 2/5/10/15 RPS → log-burst 10/30/60 строк/с → дашборды → cooldown. Guard только по памяти (`MemAvailable`/`SwapFree`); абсолютный `load1` на shared-host не используется. Первый прогон остановлен ложным guard по `load1` (всплеск давал `cadvisor` 2000%+, наши контейнеры — 8%). | Собрать `gate-report.md` по завершении v2, зафиксировать маржинальную RAM/CPU, отсутствие OOM, решение по `logs` и отдельное по `sql`. |
-| `sreda-external` и правила | Проба активна на `https://sreda.sielom.ru/` через `host-gateway`: `up=1`, `probe_success=1`, HTTP 200. Оба SLO-дашборда получают данные из `prometheus` (проверено `/api/ds/query`). Выражения закреплены на prod `instance`. | После gate включить `sreda-slo-fast-burn` и `sreda-slo-slow-burn`; `sreda-backup-stale` ждёт метрику. |
+| Ресурсный gate | Активный замер v2 завершён 08.12.2026: 43 samples, стек **376–392 MiB RAM**, CPU 3.4–3.8% одного ядра, диск +29 MiB, Loki принял 18 000/18 000 строк, OOM/рестартов 0. Вердикт — **PASS**, подробности в [gate-report.md](gate-report.md). | Решение по `logs` зафиксировано (оставить), по `sql` — не включать. |
+| `sreda-external` и правила | Проба активна на `https://sreda.sielom.ru/` через `host-gateway`: `up=1`, `probe_success=1`, HTTP 200. Оба SLO-дашборда получают данные из `prometheus` (проверено `/api/ds/query`). Выражения закреплены на prod `instance`. **08.12.2026 включены `sreda-slo-fast-burn` и `sreda-slo-slow-burn`** (health: ok, state: inactive); `sreda-backup-stale` выключен и ждёт метрику. | Проверки конфигурации зелёные; `gate-report.md` приложен. |
 | Доставка алертов | Серверный contact point `sreda-telegram` провизионится. Telegram API с хоста недоступен напрямую — добавлен `HTTPS_PROXY`/`HTTP_PROXY` и `NO_PROXY` для внутренних датасорсов. Один Test вернул HTTP 200, сообщение пришло в чат. | Ничего; критерий — одно тестовое сообщение. |
 | Offsite-бэкап CMS | Yandex Object Storage исключён из-за бюджета. Локальный cron + age + SHA-256 работает; `local`-режим пишет `cms_backup.prom` (`cms_backup_last_success_timestamp_seconds`), метрика уже скрейпится Prometheus. Добавлен ежедневный GitHub-чек доступности сайта (потеря хоста) и поддержка `CMS_BACKUP_PING_URL`. | Опционально задать `CMS_BACKUP_PING_URL` (HealthAPI/healthchecks.io/Uptime Kuma) для push-heartbeat. |
 
@@ -127,7 +127,7 @@ just smoke https://sreda.sielom.ru
 | --- | --- | --- |
 | Мерж CD-ветки в `main` | Изменения запушены в `feat/cms-telegram-auth-redis-staging`; `main` пока со старым `deploy.yml` | PR → merge; после merge push в `apps/site/**` выкладывает сам |
 | Uptime Kuma мониторы | Требуется настройка мониторов для production URL | Применить `scripts/provision-uptime-kuma.sh` |
-| Два правила сгорания бюджета | Ждут ресурсного gate; Telegram env уже задан, доставка проверена | После `gate-report.md`: `labels.enabled="true"` у `sreda-slo-fast-burn` и `sreda-slo-slow-burn` |
+| Два правила сгорания бюджета | **Включены 08.12.2026** после gate (health: ok, state: inactive) | Ничего |
 | `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён) | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
 | Внешняя независимая точка проверки | Один VPS = одна точка отказа | Отдельный провайдер/сервис или ежедневный GitHub-чек (уже добавлен для потери хоста) |
 | Lighthouse для production | Требуется настройка проверки для подтверждённого URL | Использовать `https://sreda.sielom.ru` |
@@ -168,6 +168,7 @@ Q-1 для витрины закрыт 7 декабря 2026 года. DNS, HTTP
 - [Шаблон инцидента](incidents/template.md) — влияние, хронология, корень проблемы и action items.
 - [Ротация ключа бэкапов](BACKUP-KEY-ROTATION.md) — смена `age`-ключа и перешифрование бэкапов.
 - `docs/resource-budget.md` — лимиты и gate включения метрик по ADR 0006 §4.
+- [gate-report.md](gate-report.md) — результаты активного замера и вердикт.
 - [ADR 0005](adr/0005-observability-glitchtip.md) — логи и стек наблюдаемости.
 - [ADR 0015](adr/0015-runtime-and-data-operations.md) — неизменяемые артефакты и операции.
 - [Issue #9](https://github.com/Sreda-Media/sreda-media/issues/9) — эпик CI и выкладки.
@@ -185,5 +186,5 @@ Q-1 для витрины закрыт 7 декабря 2026 года. DNS, HTTP
 
 1. Пройти ресурсный gate: активный замер (~43 мин) с нагрузкой 2/5/10/15 RPS и log-burst, guard только по памяти. Сохранить `up`, `probe_success`, `probe_http_status_code` и маржинальную RAM стека.
 2. Проверить Telegram одним тестовым сообщением contact point (критерий — ровно одно сообщение в нужном чате; Firing/Resolved не гоняем, чтобы не спамить).
-3. После приёмки включить только `sreda-slo-fast-burn` и `sreda-slo-slow-burn` отдельным коммитом вместе с проверками. `sreda-backup-stale` ждёт метрику `cms_backup_last_success_timestamp_seconds`.
+3. После приёмки включены только `sreda-slo-fast-burn` и `sreda-slo-slow-burn` (08.12.2026, вместе с проверками). `sreda-backup-stale` ждёт метрику `cms_backup_last_success_timestamp_seconds`.
 4. Записать дату, состояния обоих правил и идентификатор нового ресурсного замера.

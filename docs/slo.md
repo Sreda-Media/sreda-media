@@ -22,4 +22,4 @@
 - RPO: **24 часа** (ежедневный systemd-таймер backup).
 - Репетиция: `just dr-drill` — только во временном каталоге, без `/srv` и systemd.
 
-Для двух правил сгорания бюджета используется `probe_success{job="sreda-external"}`. После проверки доставки в Telegram включаются только эти правила. Порядок приёмки описан в [runbook](runbook.md).
+Для двух правил сгорания бюджета используется `probe_success{job="sreda-external",instance="https://sreda.sielom.ru/"}`. После проверки доставки в Telegram включены только эти два правила (08.12.2026); `sreda-backup-stale` ждёт метрику свежести. Порядок приёмки описан в [runbook](runbook.md).

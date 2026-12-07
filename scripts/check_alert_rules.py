@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Статическая проверка Grafana alert provisioning (issue #14, этап 0.2).
 
-Проверяет, что алерты подготовлены, но НЕ активны до появления сайта и адреса:
-все правила имеют labels.enabled="false", политика пропускает только enabled=true,
-а Telegram-секреты задаются переменными окружения, а не захардкожены в репозитории.
+Проверяет, что после ресурсного gate активны ровно два SLO-правила
+(sreda-slo-fast-burn, sreda-slo-slow-burn), остальные выключены,
+политика пропускает только enabled=true, а Telegram-секреты задаются
+переменными окружения, а не захардкожены в репозитории.
 Запуск: uv run --with pyyaml==6.0.4 python scripts/check_alert_rules.py
 """
 
@@ -25,6 +26,8 @@ BASE = (
 )
 ENV_REF = re.compile(r"^\$\{(GRAFANA_[A-Z0-9_]+)\}$|^\$(GRAFANA_[A-Z0-9_]+)$")
 DURATION = re.compile(r"^\d+[smhd]$")
+# После ресурсного gate включены только два правила сгорания бюджета.
+ENABLED_OK = {"sreda-slo-fast-burn", "sreda-slo-slow-burn"}
 
 
 def fail(msg: str) -> None:
@@ -119,8 +122,9 @@ def check_rules() -> int:
             if not isinstance(uid, str) or not uid or uid in uids:
                 fail(f" rules.yml: отсутствует или дублируется uid {uid!r}")
             uids.add(uid)
-            if rule.get("labels", {}).get("enabled") != "false":
-                fail(f"{uid}: labels.enabled должен быть \"false\" до PR #16 и Q-1")
+            expected_enabled = "true" if uid in ENABLED_OK else "false"
+            if rule.get("labels", {}).get("enabled") != expected_enabled:
+                fail(f"{uid}: labels.enabled должен быть \"{expected_enabled}\"")
             condition = rule.get("condition")
             if condition != "B":
                 fail(f"{uid}: ожидается condition B")
@@ -149,7 +153,7 @@ def main() -> None:
     rules = check_rules()
     print(
         f"ok: Grafana alerting — контактов {len(contacts)}, "
-        f"правил {rules}, все отключены (enabled=false), секреты через env"
+        f"правил {rules}, активны только {', '.join(sorted(ENABLED_OK))}, секреты через env"
     )
 
 
