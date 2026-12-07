@@ -208,8 +208,32 @@ workflow должен присутствовать в ветке по умолч
 
 Для временного теста доступа можно использовать Cloudflare Quick Tunnel к
 `http://127.0.0.1:18080`. В этом случае передайте выданный HTTPS-адрес
-как origin и установите `CMS_STAGING_EDGE=--behind-cloudflare-tunnel`.
+как origin и установите `--behind-cloudflare-tunnel`.
 Для временного HTTPS-адреса через Pinggy укажите
-`CMS_STAGING_EDGE=--behind-https-tunnel`. Такие ссылки предназначены для
+`--behind-https-tunnel`. Такие ссылки предназначены для
 демонстрации с синтетическими данными. Для приёмки Telegram-входа используйте
 согласованный HTTPS origin, тестовые секреты и точный callback URL из BotFather.
+
+
+### GitHub Actions staging acceptance
+
+Both jobs run on main and share the staging concurrency group. For the site,
+configure SITE_STAGING_SSH_TARGET, SITE_STAGING_SSH_KEY and
+SITE_STAGING_KNOWN_HOSTS in the site-staging environment. The CMS uses its
+own key in cms-staging. Pin the server host key in both environments.
+
+Before the first CMS dispatch, copy the site directory mounted by the running
+Caddy into a release below ~/sreda-cms-staging/site/releases, compare the
+trees and create site/current as a relative link to that copy. The CMS
+dispatch moves Caddy to the parent mount. Subsequent CMS releases preserve
+the site selected by the static workflow.
+
+1. Dispatch cms-staging.yml with rollback_drill=true. After migrations and
+   smoke, the drill restores a fresh dump in an isolated PostgreSQL container,
+   tests an authenticated editor listing using the prior image, switches the
+   API and CMS frontend back, runs public smoke and restores the candidate.
+2. Dispatch deploy.yml with dry_run=true to verify the transfer and checksum.
+3. Dispatch with dry_run=false to switch the static release. Check the public
+   HTML digest and 404 response in the run log.
+4. Dispatch with dry_run=false and rollback=true to verify the previous site,
+   then dispatch the accepted SHA from main again to restore the release.

@@ -1,0 +1,24 @@
+name: Prepare staging SSH
+description: Configure the dedicated identity and pinned host key
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -eu
+        [[ "$DEPLOY_TARGET" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$ ]]
+        : "${DEPLOY_KEY:?}" "${KNOWN_HOSTS:?}"
+        umask 077
+        mkdir -p "$HOME/.ssh"
+        printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/staging-key"
+        printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/staging-hosts"
+        cat >> "$HOME/.ssh/config" <<EOF
+        Host sreda-staging
+          HostName ${DEPLOY_TARGET#*@}
+          User ${DEPLOY_TARGET%@*}
+          IdentityFile $RUNNER_TEMP/staging-key
+          IdentitiesOnly yes
+          BatchMode yes
+          StrictHostKeyChecking yes
+          UserKnownHostsFile $RUNNER_TEMP/staging-hosts
+        EOF

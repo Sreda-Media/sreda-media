@@ -2,12 +2,17 @@ name: Deploy CMS staging
 
 on:
   workflow_dispatch:
+    inputs:
+      rollback_drill:
+        type: boolean
+        description: Check the prior image, switch back and restore this release
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: cms-staging
+  group: sreda-staging
   cancel-in-progress: false
 
 jobs:
@@ -15,6 +20,7 @@ jobs:
     uses: ./.github/workflows/cms-api.yml # zizmor: ignore[self-repository]
 
   staging:
+    if: github.ref == 'refs/heads/main'
     needs: api
     environment: cms-staging
     runs-on: ubuntu-latest
@@ -47,33 +53,29 @@ jobs:
             apps/cms-api/apps apps/cms-api/config apps/cms-api/templates \
             deploy/host/Caddyfile.cms.template deploy/host/cms-log-redaction.snippet \
             deploy/host/docker-compose.prod.yaml deploy/host/docker-compose.nginx.yaml \
-            deploy/host/render-cms-caddy.py scripts/deploy-cms-staging.sh staging-assets
-      - name: Deploy over SSH and check public endpoints
+            deploy/host/render-cms-caddy.py scripts/deploy-cms-staging.sh scripts/check-staging-rollback.sh staging-assets
+      - uses: ./.github/actions/staging-ssh # zizmor: ignore[self-repository]
         env:
           DEPLOY_TARGET: ${{ vars.CMS_STAGING_SSH_TARGET }}
-          ORIGIN: ${{ vars.CMS_STAGING_ORIGIN }}
-          EDGE: ${{ vars.CMS_STAGING_EDGE }}
           DEPLOY_KEY: ${{ secrets.CMS_STAGING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.CMS_STAGING_KNOWN_HOSTS }}
+      - name: Deploy over SSH and check public endpoints
+        env:
+          ORIGIN: ${{ vars.CMS_STAGING_ORIGIN }}
+          ROLLBACK_DRILL: ${{ inputs.rollback_drill }}
+          EDGE: ${{ vars.CMS_STAGING_EDGE }}
         run: |
-          [[ "$DEPLOY_TARGET" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$ ]]
-          [[ "$ORIGIN" =~ ^https://[a-z0-9][a-z0-9.-]+$ ]]
-          [[ -n "$DEPLOY_KEY" && -n "$KNOWN_HOSTS" ]]
-          EDGE=${EDGE:---behind-nginx}
-          case "$EDGE" in
-            --behind-nginx|--behind-cloudflare-tunnel|--behind-https-tunnel) ;;
-            *) exit 2 ;;
-          esac
-          umask 077
-          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy-key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
-          options=(-i "$RUNNER_TEMP/deploy-key" -o BatchMode=yes -o StrictHostKeyChecking=yes
-            -o "UserKnownHostsFile=$RUNNER_TEMP/known_hosts")
+          [[ "$ORIGIN" == https://cms.sr3da.ru && "$EDGE" == --behind-nginx ]]
           release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          ssh "${options[@]}" "$DEPLOY_TARGET" \
-            "mkdir -p \$HOME/sreda-cms-staging/releases && mkdir \$HOME/sreda-cms-staging/releases/$release && tar -xzf - -C \$HOME/sreda-cms-staging/releases/$release && bash \$HOME/sreda-cms-staging/releases/$release/scripts/deploy-cms-staging.sh \$HOME/sreda-cms-staging/releases/$release '$ORIGIN' '$EDGE'" \
+          drill=''
+          if [[ "$ROLLBACK_DRILL" == true ]]; then drill=--rollback-drill; fi
+          before=$(ssh sreda-staging 'cd ~/sreda-cms-staging/site && sha256sum current/index.html')
+          ssh sreda-staging \
+            "mkdir -p \$HOME/sreda-cms-staging/releases && mkdir \$HOME/sreda-cms-staging/releases/$release && tar -xzf - -C \$HOME/sreda-cms-staging/releases/$release && bash \$HOME/sreda-cms-staging/releases/$release/scripts/deploy-cms-staging.sh \$HOME/sreda-cms-staging/releases/$release '$ORIGIN' '$EDGE' '$drill'" \
             < "$RUNNER_TEMP/sreda-cms.tar.gz"
+          curl -fsS "$ORIGIN/healthz" >/dev/null
           curl --retry 5 --retry-all-errors --fail --silent --show-error "$ORIGIN/readyz" \
             | python3 -c 'import json, sys; sys.exit(json.load(sys.stdin)["status"] != "ok")'
           curl --fail --silent --show-error "$ORIGIN/cms/login" >/dev/null
           bash scripts/deploy-static.sh verify "$ORIGIN"
+          test "$(curl -fsS "$ORIGIN/" | sha256sum | cut -d' ' -f1)" = "${before%% *}"

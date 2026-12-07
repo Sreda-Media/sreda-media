@@ -47,7 +47,8 @@ for name in GLITCHTIP_DB_PASSWORD GLITCHTIP_SECRET_KEY CMS_THROTTLE_REDIS_PASSWO
 done
 
 export SREDA_SITE_HOST=${origin#https://}
-export SITE_ROOT="$release_dir/staging-assets/site"
+export SITE_ROOT="$stage_dir/site"
+export SITE_MOUNT_TARGET=/srv/sreda
 export CMS_WEB_ROOT="$release_dir/staging-assets/cms"
 export CMS_API_IMAGE="sreda-cms-api:$(basename "$release_dir")"
 RELEASE=$(basename "$release_dir")
@@ -57,7 +58,7 @@ export CMS_API_ENV_FILE="$stage_dir/$RELEASE.env"
   grep -v '^RELEASE=' "$env_file"
   printf 'RELEASE=%s\n' "$RELEASE"
 ) > "$CMS_API_ENV_FILE"
-[[ -s "$SITE_ROOT/index.html" && -s "$CMS_WEB_ROOT/index.html" ]]
+[[ -s "$SITE_ROOT/current/index.html" && -s "$CMS_WEB_ROOT/index.html" ]]
 
 host_dir="$release_dir/deploy/host"
 python3 "$host_dir/render-cms-caddy.py" "$edge" "$origin" > "$host_dir/Caddyfile.cms"
@@ -65,6 +66,10 @@ compose=(docker compose --env-file "$env_file" -p sreda-cms-staging
   -f "$host_dir/docker-compose.prod.yaml" -f "$host_dir/docker-compose.nginx.yaml")
 
 "${compose[@]}" config --quiet
+previous_api=$(docker inspect -f '{{.Image}}' sreda-cms-staging-cms-api-1)
+previous_web=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/srv/cms/current"}}{{.Source}}{{end}}{{end}}' sreda-cms-staging-caddy-1)
+test -s "$previous_web/index.html"
+printf 'Prior API image %s; target release %s\n' "$previous_api" "$RELEASE"
 "${compose[@]}" build cms-api
 "${compose[@]}" up -d --wait --wait-timeout 90 postgres valkey
 (
@@ -73,6 +78,7 @@ compose=(docker compose --env-file "$env_file" -p sreda-cms-staging
     > "$stage_dir/backups/$RELEASE.dump"
 )
 "${compose[@]}" run --rm cms-api python manage.py migrate --noinput
+"${compose[@]}" run --rm cms-api python manage.py migrate --check
 "${compose[@]}" up -d --no-build cms-api caddy
 headers=(-H "Host: $SREDA_SITE_HOST" -H 'X-Forwarded-Proto: https')
 for _ in {1..30}; do
@@ -81,8 +87,29 @@ for _ in {1..30}; do
     curl -fsS "${headers[@]}" http://127.0.0.1:18080/cms/login >/dev/null
     curl -fsS "${headers[@]}" http://127.0.0.1:18080/ >/dev/null
     printf 'Staging ready at %s\n' "$origin"
-    exit 0
+    break
   fi
   sleep 2
 done
-exit 1
+
+public_smoke() {
+  curl --retry 8 --retry-all-errors -fsS "$origin/readyz" |
+    python3 -c 'import json, sys; sys.exit(json.load(sys.stdin)["status"] != "ok")'
+  curl -fsS "$origin/healthz" >/dev/null
+  curl -fsS "$origin/cms/login" >/dev/null
+  curl -fsS "$origin/" | cmp - "$SITE_ROOT/current/index.html"
+}
+public_smoke
+if [[ "${4:-}" == --rollback-drill ]]; then
+  bash "$release_dir/scripts/check-staging-rollback.sh" "$previous_api" "$release_dir/apps/cms-api/.env.deploy-check"
+  restore_candidate() {
+    "${compose[@]}" up -d --no-build cms-api caddy
+    public_smoke
+  }
+  trap restore_candidate EXIT
+  CMS_API_IMAGE="$previous_api" CMS_WEB_ROOT="$previous_web" "${compose[@]}" up -d --no-build cms-api caddy
+  test "$(docker inspect -f '{{.Image}}' sreda-cms-staging-cms-api-1)" = "$previous_api"
+  public_smoke
+  restore_candidate
+  trap - EXIT
+fi

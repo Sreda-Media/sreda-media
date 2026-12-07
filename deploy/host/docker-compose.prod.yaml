@@ -160,7 +160,7 @@ services:
       - ./Caddyfile.cms:/etc/caddy/Caddyfile:ro
       # `import cms-log-redaction.snippet` резолвится относительно Caddyfile.
       - ./cms-log-redaction.snippet:/etc/caddy/cms-log-redaction.snippet:ro
-      - ${SITE_ROOT:?}:/srv/sreda/current:ro
+      - ${SITE_ROOT:?}:${SITE_MOUNT_TARGET:-/srv/sreda/current}:ro
       - ${CMS_WEB_ROOT:?}:/srv/cms/current:ro
       - /var/log/caddy:/var/log/caddy
       - caddy-data:/data

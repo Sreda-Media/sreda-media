@@ -1,66 +1,83 @@
-name: Deploy static (gated)
-
-# Подготовка выкладки как код. Ничего не публикует без var ENABLE_DEPLOY=true
-# и явного dry_run=false. Реальный адрес/Q-1 и Environment настраиваются на VPS.
+name: Deploy static (staging)
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Только подготовить и проверить артефакт'
+        description: Verify the transfer without switching current
         type: boolean
-        required: false
         default: true
-      base_url:
-        description: 'Базовый URL для smoke (например, https://sreda.sielom.ru)'
-        type: string
-        required: false
-        default: ''
+      rollback:
+        description: Restore the previous site release (requires dry_run=false)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: sreda-staging
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Build, verify and deploy
-    if: ${{ vars.ENABLE_DEPLOY == 'true' }}
+    if: github.ref == 'refs/heads/main'
+    environment: site-staging
     runs-on: ubuntu-latest
-    environment: sreda-production
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Setup just
-        uses: ./.github/actions/setup-just # zizmor: ignore[self-repository]
-      - name: Require site in main
+      - uses: ./.github/actions/staging-ssh # zizmor: ignore[self-repository]
+        env:
+          DEPLOY_TARGET: ${{ vars.SITE_STAGING_SSH_TARGET }}
+          DEPLOY_KEY: ${{ secrets.SITE_STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SITE_STAGING_KNOWN_HOSTS }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: ./.github/actions/setup-just # zizmor: ignore[self-repository]
+      - if: ${{ !inputs.rollback }}
         run: |
-          if [ ! -d apps/site ]; then
-            echo "apps/site ещё нет (PR #16): выкладка не выполняется"
-            exit 1
+          pnpm install --frozen-lockfile
+          just build-site
+          bash scripts/sign-artifact.sh --no-sign dist
+          bash scripts/verify-artifact.sh dist
+      - name: Transfer, verify and smoke
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          set -euo pipefail
+          origin=https://cms.sr3da.ru
+          incoming=$(ssh sreda-staging 'mktemp -d /tmp/sreda-site.XXXXXXXX')
+          [[ "$incoming" =~ ^/tmp/sreda-site\.[a-zA-Z0-9]+$ ]]
+          trap 'ssh sreda-staging "rm -rf -- $incoming"' EXIT
+          scp scripts/{stage-site,deploy-static}.sh "sreda-staging:$incoming/"
+          run_remote() { ssh sreda-staging "bash $incoming/stage-site.sh $1 $incoming"; }
+          active() { ssh sreda-staging 'cd ~/sreda-cms-staging/site && readlink current && sha256sum current/index.html'; }
+          smoke() {
+            bash scripts/smoke-static.sh "$origin" &&
+              curl -fsS "$origin/" | sha256sum | cut -d' ' -f1 | grep -Fx "$1"
+          }
+          before=$(active)
+          if [[ "$ROLLBACK" == true ]]; then
+            [[ "$DRY_RUN" == false ]]
+            run_remote rollback
+            restored=$(active)
+            smoke "$(awk 'NR==2 {print $1}' <<< "$restored")"
+          else
+            scp dist/artifact.{sha256,tar.gz} "sreda-staging:$incoming/"
+            if [[ "$DRY_RUN" == true ]]; then
+              run_remote dry-run
+              [[ "$(active)" == "$before" ]]
+            else
+              run_remote deploy
+              if ! smoke "$(sha256sum dist/index.html | cut -d' ' -f1)"; then
+                run_remote rollback
+                smoke "$(awk 'NR==2 {print $1}' <<< "$before")"
+                exit 1
+              fi
+            fi
           fi
-      - name: Build static artifact
-        run: just build-site
-      - name: Prepare hash and optional signature
-        run: ./scripts/sign-artifact.sh dist
-      - name: Verify artifact hash and signature
-        run: ./scripts/verify-artifact.sh dist
-      - name: Deploy atomically
-        if: ${{ inputs.dry_run == false }}
-        env:
-          RELEASES: /srv/sreda/releases
-          CURRENT: /srv/sreda/current
-        run: ./scripts/deploy-static.sh deploy dist "$RELEASES" "$CURRENT"
-      - name: Smoke after deploy
-        if: ${{ inputs.dry_run == false && inputs.base_url != '' }}
-        env:
-          BASE_URL: ${{ inputs.base_url }}
-          SREDA_SMOKE_MARKER: ${{ vars.SREDA_SMOKE_MARKER }}
-        run: ./scripts/smoke-static.sh "$BASE_URL"
-      - name: Dry run summary
-        if: ${{ inputs.dry_run }}
-        run: >-
-          echo "dry_run=true: артефакт собран и проверен, выкладка и smoke пропущены"
