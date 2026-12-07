@@ -97,6 +97,9 @@ services:
       # Telegram Bot API недоступен напрямую с хоста: Grafana отправляет через proxy.
       HTTPS_PROXY: ${HTTPS_PROXY:-}
       HTTP_PROXY: ${HTTP_PROXY:-}
+      # Внутренние датасорсы должны идти мимо proxy, иначе Grafana получает 502.
+      NO_PROXY: ${NO_PROXY:-}
+      no_proxy: ${no_proxy:-}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://127.0.0.1:3000}
       POSTGRES_GRAFANA_PASSWORD: ${POSTGRES_GRAFANA_PASSWORD:-grafana}
