@@ -50,7 +50,7 @@ Build-токены и ключи не должны попадать в стат�
 
 ## Подготовка стенда CMS 0.2
 
-Compose поднимает CMS API, PostgreSQL, Redis и Caddy на общем origin с витриной.
+Compose поднимает CMS API, PostgreSQL, Valkey и Caddy на общем origin с витриной.
 Пути `SITE_ROOT` и `CMS_WEB_ROOT` указывают на каталоги готовых артефактов на
 хосте. Сборка `pnpm build:cms` создаёт артефакт CMS в `apps/cms-web/dist`
 с базовым путём `/cms/`. Данные PostgreSQL 18 хранятся в именованном томе
@@ -61,11 +61,15 @@ Compose поднимает CMS API, PostgreSQL, Redis и Caddy на общем o
 который передаётся при рендере. Настройте доступ к Telegram через BotFather
 и разместите секреты в окружении. Для корреляции Caddy и Django установите
 `DJANGO_TRUSTED_REQUEST_ID_PROXY_IP` после проверки непосредственного IP Caddy.
-Для Redis задайте в закрытом Compose `.env` случайный hex-пароль
-`CMS_THROTTLE_REDIS_PASSWORD` из `openssl rand -hex 32`. Staging CD генерирует
-пароль при первой выкладке, в том числе для уже созданного окружения. Compose
-передаёт API `CMS_THROTTLE_REDIS_URL`. Redis доступен только в выделенной сети и
-сохраняет счётчики в томе `cms-redis-data`.
+Для Valkey задайте в закрытом Compose `.env` случайный hex-пароль
+`CMS_THROTTLE_REDIS_PASSWORD` из `openssl rand -hex 32` (имя переменной сохранено
+для совместимости с уже настроенными стендами). Staging CD генерирует пароль при
+первой выкладке, в том числе для уже созданного окружения. Compose передаёт API
+`CMS_THROTTLE_REDIS_URL` со схемой `redis://` — это протокол, а не выбранный
+сервер. Valkey доступен только в выделенной сети и сохраняет счётчики в томе
+`cms-valkey-data`. При переходе с прежнего тома `cms-redis-data` счётчики не
+переносятся: их TTL не больше минуты. После успешной выкладки старый том можно
+удалить.
 
 Выполните команды из `deploy/host` на отдельном стенде с Docker.
 
@@ -74,7 +78,7 @@ python3 render-cms-caddy.py "https://$SREDA_SITE_HOST" > Caddyfile.cms
 caddy validate --config Caddyfile.cms --adapter caddyfile
 docker compose -f docker-compose.prod.yaml config --quiet
 docker compose -f docker-compose.prod.yaml build cms-api
-docker compose -f docker-compose.prod.yaml up -d --wait postgres redis
+docker compose -f docker-compose.prod.yaml up -d --wait postgres valkey
 docker compose -f docker-compose.prod.yaml run --rm cms-api python manage.py migrate --noinput
 docker compose -f docker-compose.prod.yaml up -d
 ```
@@ -86,9 +90,9 @@ CI проверяет сборку образа и конфигурацию Djan
 с реальным BotFather и отсутствие контрольных значений `code`, `state` и
 `error_description` в stdout Caddy и Loki.
 
-При сбое Redis три операции входа и приглашений возвращают `503`. Проверяйте
-состояние сервиса Redis и события `auth_throttle_unavailable` в логах CMS.
-`/readyz` и действующие сессии остаются доступны. После восстановления Redis
+При сбое Valkey три операции входа и приглашений возвращают `503`. Проверяйте
+состояние сервиса `valkey` и события `auth_throttle_unavailable` в логах CMS.
+`/readyz` и действующие сессии остаются доступны. После восстановления Valkey
 лимиты возобновляются без перезапуска API. При переходе с локального кэша
 начинается новое минутное окно. Если откатываетесь на образ с локальными
 счётчиками, оставьте одну реплику API до повторной выкладки.

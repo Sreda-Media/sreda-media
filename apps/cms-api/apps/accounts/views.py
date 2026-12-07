@@ -51,12 +51,12 @@ _REDIRECT_SPEC: Final = ResponseSpec(
     None,
     status_code=HTTPStatus.SEE_OTHER,
     headers={"Location": HeaderSpec(), "Cache-Control": HeaderSpec(required=False)},
-    description="Переход в CMS или возврат на страницу входа. Сбой Redis передаётся как auth_problem.",
+    description="Переход в CMS или возврат на страницу входа. Сбой Valkey передаётся как auth_problem.",
 )
 _AUTH_THROTTLE_PROBLEMS = tuple(
     replace(
         spec,
-        description="Сервис временно недоступен. Сбой Redis имеет тип urn:cms:error:throttle-unavailable.",
+        description="Сервис временно недоступен. Сбой Valkey имеет тип urn:cms:error:throttle-unavailable.",
     )
     if spec.status_code == HTTPStatus.SERVICE_UNAVAILABLE
     else spec

@@ -66,7 +66,7 @@ compose=(docker compose --env-file "$env_file" -p sreda-cms-staging
 
 "${compose[@]}" config --quiet
 "${compose[@]}" build cms-api
-"${compose[@]}" up -d --wait --wait-timeout 90 postgres redis
+"${compose[@]}" up -d --wait --wait-timeout 90 postgres valkey
 (
   umask 077
   "${compose[@]}" exec -T postgres sh -c 'exec pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' \

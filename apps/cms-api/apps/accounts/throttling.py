@@ -30,7 +30,7 @@ _logger = get_logger("cms.auth")
 
 
 class AuthThrottle(AsyncThrottle):
-    """Translate Redis failures at the admission and reporting boundaries."""
+    """Translate Valkey (Redis protocol) failures at the admission and reporting boundaries."""
 
     @override
     async def __call__(
@@ -82,6 +82,7 @@ class ClientAddr(BaseThrottleCacheKey):
 
 
 # Лимиты подобраны так, чтобы не душить легитимный flow, но остановить перебор.
+# Valkey совместим с протоколом Redis, поэтому используется тот же клиент redis-py.
 def _redis_client() -> Redis | None:
     url = get_settings().throttle_redis_url.get_secret_value()
     if not url:

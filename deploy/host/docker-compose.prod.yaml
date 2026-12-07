@@ -96,22 +96,26 @@ services:
       start_period: 60s
     logging: *default-logging
 
-  redis:
-    image: redis:8.6.9-alpine
+  # Valkey — drop-in замена Redis: тот же протокол и порт, клиент redis-py
+  # и DMR AsyncRedis работают без изменений. Переменные CMS_THROTTLE_REDIS_*
+  # сохранены ради совместимости с уже настроенными стендами.
+  valkey:
+    image: valkey/valkey:8.0.13-alpine
     restart: unless-stopped
     environment:
+      # valkey-cli читает REDISCLI_AUTH так же, как redis-cli.
       REDISCLI_AUTH: ${CMS_THROTTLE_REDIS_PASSWORD:?}
     command:
       - sh
       - -ec
-      - exec docker-entrypoint.sh redis-server --appendonly yes --appendfsync everysec --maxmemory 64mb --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"
+      - exec docker-entrypoint.sh valkey-server --appendonly yes --appendfsync everysec --maxmemory 64mb --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      test: ["CMD-SHELL", "valkey-cli ping | grep -qx PONG"]
       interval: 5s
       timeout: 2s
       retries: 12
     volumes:
-      - cms-redis-data:/data
+      - cms-valkey-data:/data
     networks:
       - throttling
     logging: *default-logging
@@ -134,7 +138,7 @@ services:
       TELEGRAM_OIDC_REDIRECT_URI: https://${SREDA_SITE_HOST:?}/api/v1/auth/telegram/callback/
       CMS_PUBLIC_ORIGIN: https://${SREDA_SITE_HOST:?}
       CSRF_TRUSTED_ORIGINS: https://${SREDA_SITE_HOST:?}
-      CMS_THROTTLE_REDIS_URL: redis://:${CMS_THROTTLE_REDIS_PASSWORD:?}@redis:6379/0
+      CMS_THROTTLE_REDIS_URL: redis://:${CMS_THROTTLE_REDIS_PASSWORD:?}@valkey:6379/0
     expose:
       - "8000"
     depends_on:
@@ -171,7 +175,7 @@ networks:
 
 volumes:
   cms-pg-data:
-  cms-redis-data:
+  cms-valkey-data:
   glitchtip-pg-data:
   glitchtip-uploads:
   caddy-data:
