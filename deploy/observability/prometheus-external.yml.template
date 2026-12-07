@@ -1,8 +1,4 @@
-# Шаблон конфигурации Prometheus с внешней пробой через blackbox_exporter.
-# НЕ подключён к основному prometheus.yml: адрес появляется только после Q-1.
-# После PR #16 и Q-1: envsubst < prometheus-external.yml.template > prometheus.yml
-# и перезапустить сервис prometheus под --profile logs. ${SREDA_SITE_URL} должен
-# быть полным URL (https://...), без реального домена в репозитории.
+# После rsync заново подставьте только SREDA_SITE_URL согласно runbook.
 global:
   scrape_interval: 60s
   evaluation_interval: 60s
@@ -11,10 +7,6 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
-
-  - job_name: alloy
-    static_configs:
-      - targets: ["alloy:12345"]
 
   - job_name: node
     static_configs:

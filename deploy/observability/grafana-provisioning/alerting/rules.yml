@@ -1,7 +1,4 @@
 # Технические алерты по логам (ADR 0005, issue #14).
-# НЕ слать уведомления, пока нет сайта и адреса: все правила помечены enabled="false"
-# и не попадают под политику из policies.yml. Включение — отдельное изменение после
-# PR #16 и Q-1; provisioned-ресурсы редактируются только в этих файлах.
 apiVersion: 1
 
 groups:
@@ -15,6 +12,9 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: loki
             model:
               expr: sum(count_over_time({stream="stdout"} |= "ERROR" [5m]))
@@ -59,6 +59,9 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: loki
             model:
               expr: sum(count_over_time({stream="stdout"} |= "health_probe_failed" [5m]))
@@ -103,6 +106,9 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: loki
             model:
               expr: sum(count_over_time({stream="stdout"} |= "rollback_finished" [5m]))
@@ -147,6 +153,9 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: loki
             model:
               expr: sum(count_over_time({component="grafana"} |= "ERROR" [5m]))
@@ -191,6 +200,9 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: loki
             model:
               expr: sum(count_over_time({component="loki"} |= "ERROR" [5m]))
@@ -235,6 +247,9 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: loki
             model:
               expr: sum(count_over_time({job="backup"} |= "backup_failed" [10m]))
@@ -279,6 +294,9 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: prometheus
             model:
               expr: node_filesystem_avail_bytes{fstype!~"tmpfs|overlay",mountpoint="/"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay",mountpoint="/"} < 0.1
@@ -323,18 +341,22 @@ groups:
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: prometheus
             model:
-              expr: avg_over_time(probe_success{job="sreda"}[1h]) < 0.856
-              queryType: instant
+              expr: avg_over_time(probe_success{job="sreda-external",instance="https://sreda.sielom.ru/"}[1h])
+              instant: true
+              range: false
               refId: A
           - refId: B
             datasourceUid: __expr__
             model:
               conditions:
                 - evaluator:
-                    params: [0]
-                    type: gt
+                    params: [0.856]
+                    type: lt
                   operator:
                     type: and
                   query:
@@ -349,7 +371,7 @@ groups:
               intervalMs: 1000
               maxDataPoints: 43200
               refId: B
-              type: reduce
+              type: threshold
         noDataState: NoData
         execErrState: Error
         for: 5m
@@ -360,25 +382,29 @@ groups:
         labels:
           severity: critical
           component: slo
-          enabled: "false"
+          enabled: "true"
 
       - uid: sreda-slo-slow-burn
         title: SLO — медленное сгорание error budget
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: prometheus
             model:
-              expr: avg_over_time(probe_success{job="sreda"}[6h]) < 0.94
-              queryType: instant
+              expr: avg_over_time(probe_success{job="sreda-external",instance="https://sreda.sielom.ru/"}[6h])
+              instant: true
+              range: false
               refId: A
           - refId: B
             datasourceUid: __expr__
             model:
               conditions:
                 - evaluator:
-                    params: [0]
-                    type: gt
+                    params: [0.94]
+                    type: lt
                   operator:
                     type: and
                   query:
@@ -393,7 +419,7 @@ groups:
               intervalMs: 1000
               maxDataPoints: 43200
               refId: B
-              type: reduce
+              type: threshold
         noDataState: NoData
         execErrState: Error
         for: 30m
@@ -404,16 +430,19 @@ groups:
         labels:
           severity: warning
           component: slo
-          enabled: "false"
+          enabled: "true"
 
       - uid: sreda-backup-stale
         title: Бэкап старше 24 часов
         condition: B
         data:
           - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
             datasourceUid: prometheus
             model:
-              expr: time() - backup_last_success_timestamp > 24 * 3600
+              expr: time() - cms_backup_last_success_timestamp_seconds > 24 * 3600
               queryType: instant
               refId: A
           - refId: B

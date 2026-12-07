@@ -31,6 +31,7 @@ class CoreConfig(AppConfig):
     def ready(self) -> None:
         """Собрать Dishka-контейнер и подключить его к DMR."""
         # Импорт внутри ready(): на уровне модуля models ещё недоступны.
+        from apps.accounts.di import AccountsProvider  # noqa: PLC0415
         from apps.core.health.di import HealthProvider  # noqa: PLC0415
         from apps.core.ioc import AppProvider  # noqa: PLC0415
 
@@ -47,6 +48,7 @@ class CoreConfig(AppConfig):
         container = make_async_container(
             AppProvider(),
             HealthProvider(),
+            AccountsProvider(),
             context={AppSettings: settings, BoundLogger: logger},
         )
         setup_dishka(container)

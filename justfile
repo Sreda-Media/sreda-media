@@ -53,7 +53,8 @@ check:
 check-logs:
     python3 scripts/check_log_schema.py
 
-# Provisioning Grafana Alerting: секреты через env, правила отключены до сайта и адреса.
+# Provisioning Grafana Alerting: секреты через env; после resource gate активны
+# только два SLO-правила сгорания бюджета.
 check-alerts:
     uv run --with pyyaml==6.0.4 python scripts/check_alert_rules.py
 

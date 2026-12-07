@@ -7,7 +7,9 @@
 # Дополнительные контуры — только под profiles, по ресурсам VPS:
 #   --profile logs   → Prometheus + node_exporter + blackbox_exporter (метрики и внешние пробы)
 #   --profile sql    → PostgreSQL с отобранными событиями
-#   --profile errors → GlitchTip
+#   --profile errors → GlitchTip (для стенда CMS он уже входит в
+#                      deploy/host/docker-compose.prod.yaml; этот профиль —
+#                      для отдельного host-level контура)
 #
 # Локальная разработка и CI НЕ требуют запуска этого compose: приложение пишет
 # JSON в stdout, без клиентов Kafka. Секреты задаются переменными окружения на
@@ -34,11 +36,27 @@ services:
       - "127.0.0.1:3100:3100"
     logging: *default-logging
 
+  docker-socket-proxy:
+    # Read-only Docker API для filtered Alloy на shared-host (ADR 0005).
+    # POST=0 запрещает mutating операции; сокет смонтирован только сюда.
+    image: tecnativa/docker-socket-proxy:3.4
+    restart: unless-stopped
+    environment:
+      - CONTAINERS=1
+      - NETWORKS=1
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    logging: *default-logging
+
   alloy:
     image: grafana/alloy:v1.10.1
     restart: unless-stopped
     command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
     volumes:
+      # Базовый (file-based) конфиг для выделенного VPS.
+      # На shared-host override подменяет на alloy-config.shared.alloy
+      # + docker-socket-proxy (без /var/lib/docker/containers и /var/log/caddy).
       - ./alloy-config.alloy:/etc/alloy/config.alloy:ro
       - /var/log/caddy:/var/log/caddy:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
@@ -64,9 +82,11 @@ services:
     image: prom/node-exporter:v1.10.2
     profiles: ["logs"]
     restart: unless-stopped
-    command: --path.rootfs=/host
+    command: --path.rootfs=/host --collector.textfile.directory=/textfile
     volumes:
       - /:/host:ro,rslave
+      # Textfile-метрика бэкапа CMS (cms_backup_last_success_timestamp_seconds).
+      - ${SREDA_BACKUP_STATE_DIR:-/srv/sreda/backup-state}:/textfile:ro
     ports:
       - "127.0.0.1:9100:9100"
     logging: *default-logging
@@ -83,17 +103,31 @@ services:
     logging: *default-logging
 
   grafana:
+    # Telegram-контакт и политики смонтированы всегда, без отдельного Compose-файла.
+    # Само уведомление включено только env + активными правилами (labels.enabled=true).
     image: grafana/grafana:12.3.0
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GRAFANA_TELEGRAM_BOT_TOKEN: ${GRAFANA_TELEGRAM_BOT_TOKEN:-}
+      GRAFANA_TELEGRAM_CHAT_ID: ${GRAFANA_TELEGRAM_CHAT_ID:-}
+      # Telegram Bot API недоступен напрямую с хоста: Grafana отправляет через proxy.
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      # Внутренние датасорсы должны идти мимо proxy, иначе Grafana получает 502.
+      NO_PROXY: ${NO_PROXY:-}
+      no_proxy: ${no_proxy:-}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://127.0.0.1:3000}
       POSTGRES_GRAFANA_PASSWORD: ${POSTGRES_GRAFANA_PASSWORD:-grafana}
     volumes:
       - grafana-data:/var/lib/grafana
-      - ./grafana-provisioning:/etc/grafana/provisioning:ro
+      - ./grafana-provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana-provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana-provisioning/alerting/rules.yml:/etc/grafana/provisioning/alerting/rules.yml:ro
+      - ./telegram/contact-points.yml:/etc/grafana/provisioning/alerting/contact-points.yml:ro
+      - ./telegram/policies.yml:/etc/grafana/provisioning/alerting/policies.yml:ro
       - ./grafana-dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "127.0.0.1:3000:3000"

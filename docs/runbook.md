@@ -20,10 +20,12 @@
 
 ## 1. Состав и адреса
 
-- Публичный адрес (после Q-1): `https://sreda.sielom.ru`.
-- До разрешения Q-1 используется тестовый адрес, выданный для демо. Он фиксируется в конфиге Caddy и передаётся команде отдельно.
-- Caddy раздаёт симлинк `/srv/sreda/current`, который указывает на неизменяемый каталог `/srv/sreda/releases/<UTC-метка>`.
-- `/srv/sreda/releases/.previous` хранит путь к предыдущему рабочему релизу.
+- Публичный адрес витрины — `https://sreda.sielom.ru`.
+- На `club-server` публичный Nginx проксирует витрину в Caddy на
+  `127.0.0.1:18081`. В этом контуре корень выкладки —
+  `/home/ilya/sreda-production`. [Проверка DNS и TLS](DEPLOYMENT.md).
+- Caddy (контейнер `sreda-site-production`, `127.0.0.1:18081`) раздаёт симлинк `/home/ilya/sreda-production/current`, который указывает на неизменяемый каталог `/home/ilya/sreda-production/releases/<UTC-метка>`.
+- `/home/ilya/sreda-production/releases/.previous` хранит путь к предыдущему рабочему релизу.
 
 Секреты и токены не хранятся в репозитории. Ответственный за доступы — Костя (Zisvit).
 
@@ -39,22 +41,28 @@ uvx --from rust-just just build-site
 
 ## 3. Выкладка
 
+Основной путь — CI: merge в main с изменениями `apps/site/**` запускает
+`deploy.yml`, который собирает витрину, передаёт артефакт на `club-server`
+по SSH в приёмник `~/sreda-production/ci-deploy.sh` (forced command:
+ключ CI может только распаковать артефакт и переключить `current`) и
+выполняет smoke. Ручная выкладка — для стендов и аварий:
+
 ```bash
 just build-site
-scripts/deploy-static.sh deploy dist /srv/sreda/releases /srv/sreda/current
-scripts/deploy-static.sh verify https://sreda.sielom.ru
+bash ~/sreda-production/deploy-static.sh deploy dist ~/sreda-production/releases ~/sreda-production/current
+bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru
 ```
 
-Скрипт отказывается выкладывать артефакт без `index.html` и `404.html`, копирует его в новый каталог с UTC-меткой и только после проверки состава переключает symlink атомарно. Caddy продолжает раздавать прежний каталог, пока переключение не завершено.
+`~/sreda-production/deploy-static.sh` — серверная копия `scripts/deploy-static.sh` из репозитория. Скрипт отказывается выкладывать артефакт без `index.html` и `404.html`, копирует его в новый каталог с UTC-меткой и только после проверки состава переключает symlink атомарно. Caddy продолжает раздавать прежний каталог, пока переключение не завершено.
 
 ## 4. Откат
 
 ```bash
-scripts/deploy-static.sh rollback /srv/sreda/releases /srv/sreda/current
-scripts/deploy-static.sh verify https://sreda.sielom.ru /srv/sreda/releases/<предыдущий>
+bash ~/sreda-production/deploy-static.sh rollback ~/sreda-production/releases ~/sreda-production/current
+bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru ~/sreda-production/releases/<предыдущий>
 ```
 
-Откат — это переключение symlink на предыдущий релиз, этот каталог не пересобирается. Если previous-указателя нет, скрипт останавливается с ошибкой: в таком случае используется список `/srv/sreda/releases` и ручное переключение с фиксацией действия в журнале инцидента.
+Откат — это переключение symlink на предыдущий релиз, этот каталог не пересобирается. Если previous-указателя нет, скрипт останавливается с ошибкой: в таком случае используется список `~/sreda-production/releases` и ручное переключение с фиксацией действия в журнале инцидента.
 
 ## 5. Признаки инцидента
 
@@ -65,7 +73,7 @@ scripts/deploy-static.sh verify https://sreda.sielom.ru /srv/sreda/releases/<п�
 ## 6. Реагирование
 
 1. Зафиксировать время, адрес и симптом; открыть карточку инцидента.
-2. Проверить, что `current` указывает на ожидаемый релиз: `readlink /srv/sreda/current`.
+2. Проверить, что `current` указывает на ожидаемый релиз: `readlink ~/sreda-production/current`.
 3. Проверить главную и 404 через `scripts/deploy-static.sh verify ...`.
 4. При подозрении на плохой артефакт выполнить откат по §4.
 5. При недоступности VPS целиком — использовать независимую точку проверки (внешний мониторинг); она ещё не настроена, это открытая зависимость этапа 0.1 (#14).
@@ -87,32 +95,58 @@ scripts/deploy-static.sh verify https://sreda.sielom.ru /srv/sreda/releases/<п�
 
 Grafana provisioning лежит строго в подпапках
 `deploy/observability/grafana-provisioning/{datasources,dashboards,alerting}/`.
-Правила в `alerting/rules.yml` и контакт `alerting/contact-points.yml` подготовлены,
-но все правила имеют label `enabled="false"` и не попадают под маршрут из
-`alerting/policies.yml`, поэтому уведомлений нет. Подготовленные правила: рост
-ошибок в stdout, отказ health/readiness, откат выкладки, ошибки Grafana, ошибки
-приёма в Loki, провал backup и мало свободного места на диске (последнее требует
-профиля `logs` с node_exporter). Включение алертов — после PR #16 и Q-1: заменить
-label на `enabled="true"` и задать `GRAFANA_TELEGRAM_CHAT_ID`
-и `GRAFANA_TELEGRAM_BOT_TOKEN` переменными окружения на VPS. Provisioned-ресурсы
-редактируются только в этих файлах, не в UI Grafana.
+После ресурсного gate задайте `SREDA_SITE_URL` в серверном `.env` (права 0600).
+После каждой синхронизации каталога заново отрендерите конфигурацию перед запуском Prometheus.
+В каталоге проекта выполните `(set -a; . ./.env; envsubst '${SREDA_SITE_URL}' < prometheus-external.yml.template > prometheus.yml)` и `docker compose --profile logs config -q`.
+На общем хосте отмените публикацию портов 9090 и 9100 через `!reset []` в override. В `extra_hosts` blackbox-exporter сопоставьте имя из URL с `host-gateway`. Так проверяются TLS и Caddy с хоста.
+Запустите Loki, Grafana и три сервиса профиля logs по именам. При повторном рендере пересоздайте сервис Prometheus, чтобы обновился файловый bind mount.
+Проверьте конфиг командой `docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml`.
+В том же контейнере запросите через `promtool query instant http://127.0.0.1:9090` метрики `up`, `probe_success` и `probe_http_status_code` с селектором `{job="sreda-external"}`. Ожидаются 1, 1 и 200 для выбранного URL. Проверьте панели обоих SLO-дашбордов через datasource Grafana.
 
-Проверка provisioning — `uvx --from rust-just just check-alerts` (входит в `verify`):
-сверяет `apiVersion`, env-ссылки для `chatid`/`bottoken`, наличие receiver в политике,
-`object_matchers ['enabled', '=', 'true']` и то, что все правила по-прежнему имеют
-`enabled="false"`. Негативный тест (временная замена `enabled` на `true`) должен
-падать с exit 1. Шаблон переменных — `deploy/observability/.env.example`; заполненный
-`.env` создаётся на VPS и в репозиторий не попадает.
+После заполнения двух Telegram-переменных добавьте `docker-compose.telegram.yml` в серверный `COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.telegram.yml`. Проверьте `docker compose config -q` и пересоздайте только Grafana через `docker compose up -d --no-deps --force-recreate grafana`. Секреты передаются только из серверного env.
+Проверьте бота и чат, выполните один тест contact point, затем создайте временное правило с уникальным названием, `vector(1)` и `enabled="true"`. Сверьте Firing в целевом чате, переключите выражение на `vector(0)`, дождитесь Resolved и удалите правило. Проверьте отсутствие дублей за интервал группировки 5 минут. При неопределённом исходе отправки сначала сверьте чат.
+Только после этой проверки включайте два правила сгорания бюджета. Все остальные события попадают в круглосуточно заглушённую ветку.
 
 Репетиция канала — `uvx --from rust-just just alert-drill`: тот же статический контроль плюс тестовая запись в Loki и проверка, что она читается запросом. Если локальный Loki не поднят, инъекция честно пропускается, а статическая проверка всё равно обязательна. Правила при этом остаются отключёнными. Здоровье уже поднятого контура проверяется командой `just obs-health` — это только чтение `docker compose ps` и HTTP-эндпоинтов; `DRY_RUN=1` печатает план без обращений.
 
 При настройке мониторинга обязательны: дедупликация уведомлений, защита от alert storm, проверка восстановления после недоступности, документирование ограничения при падении VPS и фактические расходы (память/CPU/диск/стоимость).
 
 
+### Общий Loki на club-server
+
+Loki для CMS staging работает в Compose-проекте PyBot. После переименования
+контейнер называется `sreda-loki`. Alloy и Grafana используют сетевой адрес
+`http://loki:3100`, а история хранится в volume `pybot_loki_data_prod`.
+
+Проверка из сети клиента: `docker exec pybot-grafana-1 wget -qO- http://loki:3100/ready`.
+После изменения повторяйте её раз в минуту пять минут. Для ответа `503`
+сохраните UTC-время и тело, проверьте `docker logs --since 10m sreda-loki`,
+состояние контейнера и свободное место. До переименования имя можно получить
+командой `docker compose -p pybot ps loki` в каталоге PyBot.
+
+Для проверки доставки выполните GET на
+`https://cms.sr3da.ru/api/v1/users/` без учётных данных. Сохраните время,
+HTTP-статус и заголовок `X-Request-Id`. Найдите `request_finished` с этим
+ID в stdout CMS и затем в Loki за окно проверки.
+
+```logql
+{compose_project="sreda-cms-staging",service="cms-api"}
+  | json
+  | event="request_finished"
+  | request_id="<X-Request-Id>"
+```
+
+До переименования, 7 декабря 2026 года, маршрут из Grafana вернул `ready`.
+В 12:07:29 по Екатеринбургу CMS вернула `401`, событие с тем же ID и статусом
+найдено в stdout и Loki. Исторический `503` не блокирует приёмку.
+Вернитесь к его диагностике, если ошибка повторится.
+
 <a id="cms-glitchtip"></a>
 ### Приёмка GlitchTip для CMS
 
 Для приёмки нужен хост с Linux-контейнерами, Docker Compose, Python/uv и отдельной тестовой БД CMS с правом создания баз pytest. Команды выполняются из корня репозитория в Bash. Для теста скопируйте `apps/cms-api/.env.example` в локальный `apps/cms-api/.env` и задайте параметры тестовой PostgreSQL. У CMS и GlitchTip разные базы и учётные записи.
+
+На стенде CMS GlitchTip входит в `deploy/host/docker-compose.prod.yaml` под профилем `errors`; ниже описана изолированная приёмка на отдельном compose.
 
 Подготовьте временные настройки и запустите GlitchTip вместе с локальным Alloy/Loki. GlitchTip доступен только через loopback. [ADR 0020](adr/0020-cms-error-reporting.md)
 
@@ -201,15 +235,14 @@ CONFIRM=1 just restore-obs <UTC-метка>
 
 Резервная репетиция `just backup-drill` запускается ночью workflow `backup-drill.yml` (только `DRY_RUN`, вне обязательного статуса). Документация проверяется ежедневно заданием `docs-check` в `docs-pages.yml` через `mkdocs build --strict` без публикации; та же strict-сборка входит в `just verify` через `just docs-build` и работает во временном каталоге.
 
-Выкладка описана кодом в `.github/workflows/deploy.yml`: `workflow_dispatch`, Environment `sreda-production`, сборка витрины, подготовка хэша/подписи (`sign-artifact.sh`), сверка (`verify-artifact.sh`), атомарная выкладка (`deploy-static.sh`) и smoke. Workflow ничего не публикует без `ENABLE_DEPLOY=true` и явного `dry_run=false`; до Q-1 и появления `apps/site` в main он останавливается на проверке исходников. Smoke отдельно запускается командой `just smoke <url>`: главная ожидает 200, несуществующая страница 404, при заданном `SREDA_SMOKE_MARKER` проверяется маркер контента.
+Выкладка описана кодом в `.github/workflows/deploy.yml`: при push в main с изменениями `apps/site/**` (а также вручную через `workflow_dispatch`) собирается витрина, Environment `sreda-production`, подготовка хэша/подписи (`sign-artifact.sh`), сверка (`verify-artifact.sh`), передача артефакта на сервер по SSH ключом `SREDA_DEPLOY_KEY` в приёмник `ci-deploy.sh` (forced command: ключ может только распаковать артефакт и переключить `current`), затем smoke на `https://sreda.sielom.ru`. Хост закреплён в `SREDA_DEPLOY_KNOWN_HOSTS`. Workflow ничего не публикует без `ENABLE_DEPLOY=true`; ручной запуск по умолчанию dry-run, выкладка — только при явном `dry_run=false`. Smoke отдельно запускается командой `just smoke <url>`: главная ожидает 200, несуществующая страница 404, при заданном `SREDA_SMOKE_MARKER` проверяется маркер контента.
 
-Репетиция provisioning алертов по расписанию — `alert-drill.yml` (по понедельникам, `continue-on-error`, правила остаются `enabled=false`). Конфигурация Docker Compose и корневого `Dockerfile` проверяется неблокирующими шагами в `supply-chain.yml` (`docker compose config` и hadolint). Dependency review и OSV-сканирование работают в отдельном неблокирующем `dependency-review.yml` и не влияют на обязательный статус `ci`.
+Репетиция provisioning алертов по расписанию — `alert-drill.yml` (по понедельникам, `continue-on-error`, проверяет provisioning без изменения маршрутов). Конфигурация Docker Compose и корневого `Dockerfile` проверяется неблокирующими шагами в `supply-chain.yml` (`docker compose config` и hadolint). Dependency review и OSV-сканирование работают в отдельном неблокирующем `dependency-review.yml` и не влияют на обязательный статус `ci`.
 
 Для полного гейда CMS API локально нужен PostgreSQL 18: `just api-db-up` поднимает контейнер на `127.0.0.1:55432`, `just verify` использует этот порт автоматически, `just api-db-down` останавливает его. Подробности — [DEV-API.md](DEV-API.md). В CI рецепт пропускается: там свой сервис на 5432.
 
 ## 10. Открытые зависимости
 
-- Q-1 с Артёмом — финальный домен и адрес выкладки.
 - PR #16 — собираемый Astro-сайт в main.
 - #14 — мониторинг, уведомления, Grafana/Alloy/Loki, GlitchTip, backup/restore.
 - #41 — конфигурация Django для `deploy-strict` (относится к CMS, не к витрине).

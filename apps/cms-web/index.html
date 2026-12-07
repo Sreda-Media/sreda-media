@@ -3,20 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      (function () {
-        try {
-          var stored = window.localStorage.getItem("mentor-theme");
-          var isDark =
-            stored === "dark" ||
-            (stored !== "light" &&
-              window.matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.classList.toggle("dark", isDark);
-        } catch {
-          // localStorage может быть недоступен — остаёмся в светлой теме.
-        }
-      })();
-    </script>
+    <!--
+      /cms/login получает invite-токен в URL fragment. Любой сторонний скрипт на
+      этой странице может прочитать location.hash, поэтому на входной странице
+      запрещены Umami/GlitchTip/любые внешние <script>. На прокси обязателен
+      CSP `script-src 'self'` и Referrer-Policy no-referrer (см.
+      deploy/host/cms-log-redaction.snippet и docs/specs/auth-telegram-oidc.md § 6).
+    -->
+    <meta name="referrer" content="no-referrer" />
+    <script src="/theme-init.js"></script>
     <meta
       name="description"
       content="Интерактивный прототип рабочего пространства наставника: реестр кандидатов, профиль, отчёт и проверка документа."

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Статическая проверка Grafana alert provisioning (issue #14, этап 0.2).
 
-Проверяет, что алерты подготовлены, но НЕ активны до появления сайта и адреса:
-все правила имеют labels.enabled="false", политика пропускает только enabled=true,
-а Telegram-секреты задаются переменными окружения, а не захардкожены в репозитории.
+Проверяет, что после ресурсного gate активны ровно два SLO-правила
+(sreda-slo-fast-burn, sreda-slo-slow-burn), остальные выключены,
+политика пропускает только enabled=true, а Telegram-секреты задаются
+переменными окружения, а не захардкожены в репозитории.
 Запуск: uv run --with pyyaml==6.0.4 python scripts/check_alert_rules.py
 """
 
@@ -21,11 +22,12 @@ except ImportError as exc:  # pragma: no cover
 
 BASE = (
     Path(__file__).resolve().parent.parent
-    / "deploy/observability/grafana-provisioning/alerting"
+    / "deploy/observability"
 )
-FILES = ("contact-points.yml", "policies.yml", "rules.yml")
 ENV_REF = re.compile(r"^\$\{(GRAFANA_[A-Z0-9_]+)\}$|^\$(GRAFANA_[A-Z0-9_]+)$")
 DURATION = re.compile(r"^\d+[smhd]$")
+# После ресурсного gate включены только два правила сгорания бюджета.
+ENABLED_OK = {"sreda-slo-fast-burn", "sreda-slo-slow-burn"}
 
 
 def fail(msg: str) -> None:
@@ -34,7 +36,7 @@ def fail(msg: str) -> None:
 
 
 def load(name: str) -> dict:
-    path = BASE / name
+    path = BASE / ("grafana-provisioning/alerting" if name == "rules.yml" else "telegram") / name
     if not path.is_file():
         fail(f"нет файла {path.relative_to(BASE.parent.parent.parent)}")
     try:
@@ -66,9 +68,10 @@ def check_contacts() -> set[str]:
             if receiver.get("type") != "telegram":
                 fail(f"контакт {name}: ожидается type=telegram")
             settings = receiver.get("settings") or {}
-            secure = receiver.get("secure_settings") or {}
-            chatid = str(settings.get("chatid", ""))
-            token = str(secure.get("bottoken", ""))
+            # Grafana 12.x подставляет env до YAML-парсинга; числовой chatid
+            # ломает provisioning, поэтому допустим block scalar (grafana#69950).
+            chatid = str(settings.get("chatid", "")).strip()
+            token = str(settings.get("bottoken", ""))
             if not ENV_REF.match(chatid):
                 fail(f"контакт {name}: chatid должен быть env-ссылкой GRAFANA_*")
             if not ENV_REF.match(token):
@@ -85,9 +88,18 @@ def check_policies(contact_names: set[str]) -> None:
         receiver = policy.get("receiver")
         if receiver not in contact_names:
             fail(f"policies.yml: receiver {receiver!r} нет среди контактов")
-        matchers = policy.get("object_matchers") or []
-        if ["enabled", "=", "true"] not in matchers:
-            fail("policies.yml: нужен object_matchers ['enabled', '=', 'true']")
+        routes = policy.get("routes", [])
+        if policy.get("object_matchers") or routes != [
+            {"receiver": receiver, "object_matchers": [["enabled", "=", "true"]]},
+            {"receiver": receiver, "mute_time_intervals": ["sreda-always-muted"]},
+        ]:
+            fail("policies.yml: Telegram requires enabled=true and a muted fallback")
+        if data.get("muteTimes") != [{
+            "orgId": 1,
+            "name": "sreda-always-muted",
+            "time_intervals": [{"times": [{"start_time": "00:00", "end_time": "24:00"}]}],
+        }]:
+            fail("policies.yml: fallback must be muted all day")
         for key in ("group_wait", "group_interval", "repeat_interval"):
             value = str(policy.get(key, ""))
             if not DURATION.match(value):
@@ -110,8 +122,9 @@ def check_rules() -> int:
             if not isinstance(uid, str) or not uid or uid in uids:
                 fail(f" rules.yml: отсутствует или дублируется uid {uid!r}")
             uids.add(uid)
-            if rule.get("labels", {}).get("enabled") != "false":
-                fail(f"{uid}: labels.enabled должен быть \"false\" до PR #16 и Q-1")
+            expected_enabled = "true" if uid in ENABLED_OK else "false"
+            if rule.get("labels", {}).get("enabled") != expected_enabled:
+                fail(f"{uid}: labels.enabled должен быть \"{expected_enabled}\"")
             condition = rule.get("condition")
             if condition != "B":
                 fail(f"{uid}: ожидается condition B")
@@ -140,7 +153,7 @@ def main() -> None:
     rules = check_rules()
     print(
         f"ok: Grafana alerting — контактов {len(contacts)}, "
-        f"правил {rules}, все отключены (enabled=false), секреты через env"
+        f"правил {rules}, активны только {', '.join(sorted(ENABLED_OK))}, секреты через env"
     )
 
 

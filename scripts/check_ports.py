@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 BIND = re.compile(r'^\s*-\s*"(?:([^:]+):)?(\d+):(\d+)"\s*$')
+# Compose-подстановка с дефолтом: ${GLITCHTIP_PORT:-8000} → 8000.
+DEFAULTED = re.compile(r"\$\{[A-Z0-9_]+:-(\d+)\}")
 EXPECTED = {
     "dev/postgres.yml": {55432},
     "dev/docker-compose.yml": {13000, 13100, 13345},
@@ -31,7 +33,7 @@ def main():
             errors.append(f"{rel}: не удалось прочитать: {exc}")
             continue
         ports = []
-        for line in text.splitlines():
+        for line in DEFAULTED.sub(r"\1", text).splitlines():
             match = BIND.match(line)
             if not match:
                 continue

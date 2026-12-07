@@ -8,6 +8,8 @@
 
 Актуализация: 21-11-2026. Уточнены DMR session/CSRF, Dishka, одноразовые приглашения и серверные полномочия.
 
+Актуализация: 04-12-2026. Вход сотрудников CMS переводится с Login Widget на официальный OIDC-протокол (см. § 3), по спецификации [`docs/specs/auth-telegram-oidc.md`](../specs/auth-telegram-oidc.md). Accepted сохраняется.
+
 ## Контекст
 
 В системе два вида пользователей.
@@ -67,6 +69,8 @@ Browser/API используют **Django database-backed sessions**, не со�
 Для сотрудников Telegram используется OpenID Connect Authorization Code Flow с PKCE S256. Backend начинает попытку входа, привязывает одноразовый `state`, `nonce`, PKCE verifier и возможное приглашение к серверной сессии браузера. Зарегистрированный GET callback принимает ответ Telegram. Только backend обменивает код с OIDC Client ID и Client Secret из BotFather (HTTP Basic) и исходным verifier.
 
 OIDC-клиент валидирует подпись по JWKS доверенного issuer, ожидаемый алгоритм, `iss`, `aud`, время действия и переданный `nonce`. Для Telegram внешний ключ — проверенные issuer и строковый `sub` (provider однозначно задаёт issuer). Числовой Telegram user ID для AUTH-03 и уведомлений берётся отдельно из claim `id` при scope `profile`. Противоречащие сохранённой привязке значения требуют разрешения конфликта. Токен Bot API используется компонентом отправки уведомлений.
+
+**Актуализация (04-12-2026):** Для сотрудников CMS (0.2) вход через Telegram реализуется по официальному OIDC-протоколу (authorization code flow + PKCE S256, доверенный issuer `https://oauth.telegram.org`) вместо Login Widget. Основание — спецификация `docs/specs/auth-telegram-oidc.md` и официальная документация Telegram Login. HMAC-проверка виджета, описанная выше, сохраняется за входом читателей (0.5) до отдельного решения; смешение протоколов в одном адаптере недопустимо. Контракт проверки OIDC-адаптера: подпись по JWKS (RS256), iss, aud, срок, nonce, обязательные строковый `sub` и числовой `id`; state/PKCE привязаны к одноразовой серверной попытке в сессии браузера.
 
 Для VK ID — authorization code flow с **PKCE S256**. `state` — случайный, ограниченный по сроку и одноразовый, привязан к server-side session/flow, provider и разрешённому redirect URI. `code_verifier` хранится на сервере; callback обязан проверить flow/state до завершения login. Provider error, истёкший/повторный state или неверный verifier не создают сессию. Client secret, code и provider tokens не выдаются React.
 

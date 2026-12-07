@@ -9,41 +9,47 @@ logging {
 }
 
 // Access-логи Caddy уже структурированы: забираем как есть.
-loki.source.file "caddy" {
-  targets = [{
-    __path__     = "/var/log/caddy/*.log"
-    job          = "caddy"
-    component    = "caddy"
-    environment  = "production"
+local.file_match "caddy" {
+  path_targets = [{
+    __path__    = "/var/log/caddy/*.log",
+    job         = "caddy",
+    component   = "caddy",
+    environment = "production",
   }]
+}
 
+loki.source.file "caddy" {
+  targets    = local.file_match.caddy.targets
   forward_to = [loki.write.default.receiver]
 }
 
 // stdout/stderr всех контейнеров: конверт Docker json-file -> исходная строка.
 // Внутри строки ожидается JSON по контракту ADR 0005, но обычный текст тоже
 // попадает в Loki без потери.
-loki.source.file "docker" {
-  targets = [{
-    __path__    = "/var/lib/docker/containers/*/*-json.log"
-    job         = "docker"
-    environment = "production"
+local.file_match "docker" {
+  path_targets = [{
+    __path__    = "/var/lib/docker/containers/*/*-json.log",
+    job         = "docker",
+    environment = "production",
   }]
+}
 
+loki.source.file "docker" {
+  targets    = local.file_match.docker.targets
   forward_to = [loki.process.docker.receiver]
 }
 
 loki.process "docker" {
   stage.json {
     expressions = {
-      log    = "log"
-      stream = "stream"
+      log    = "log",
+      stream = "stream",
     }
   }
 
   stage.labels {
     values = {
-      stream = "stream"
+      stream = "stream",
     }
   }
 
@@ -55,14 +61,17 @@ loki.process "docker" {
 }
 
 // Backup-скрипт пишет структурированные события на хост (systemd timer).
-loki.source.file "backup" {
-  targets = [{
-    __path__    = "/var/log/sreda/backup*.jsonl"
-    job         = "backup"
-    component   = "backup"
-    environment = "production"
+local.file_match "backup" {
+  path_targets = [{
+    __path__    = "/var/log/sreda/backup*.jsonl",
+    job         = "backup",
+    component   = "backup",
+    environment = "production",
   }]
+}
 
+loki.source.file "backup" {
+  targets    = local.file_match.backup.targets
   forward_to = [loki.write.default.receiver]
 }
 

@@ -70,8 +70,10 @@ access-логи Caddy и stdout/stderr всех контейнеров без с
 пишет JSON в stdout, без Kafka-клиентов и новых обязательных переменных. Контракт
 логов проверяется в CI отдельным path-aware job `log-schema` внутри того же
 обязательного статуса `ci` (локально — `just check-logs` в составе `just verify`),
-поэтому новый отдельный статус не вводится. Prometheus, node_exporter, PostgreSQL и
-GlitchTip остаются под `profiles` и включаются только по ресурсам VPS.
+поэтому новый отдельный статус не вводится. Prometheus, node_exporter и PostgreSQL
+остаются под `profiles` и включаются только по ресурсам VPS. GlitchTip для стенда
+CMS входит в `deploy/host/docker-compose.prod.yaml` под профилем `errors` и
+включается через `COMPOSE_PROFILES=errors`.
 
 В прод обязательно переопределить `GRAFANA_ADMIN_PASSWORD` и остальные секреты
 переменными окружения; значения в репозитории — только для локального запуска.
@@ -79,14 +81,11 @@ GlitchTip остаются под `profiles` и включаются тольк�
 
 Grafana provisioning лежит в подпапках
 `deploy/observability/grafana-provisioning/{datasources,dashboards,alerting}/`.
-Правила `alerting/rules.yml` и Telegram-контакт `alerting/contact-points.yml`
-подготовлены, но у всех правил стоит label `enabled="false"` и они не попадают
-под маршрут из `alerting/policies.yml`, поэтому уведомлений нет. Включение внешних
-мониторов и алертов — после PR #16 (`apps/site` в main) и Q-1 (адрес/DNS).
-Provisioning проверяется рецептом `just check-alerts` внутри `verify`: секреты Telegram
-должны быть env-ссылками, правила — отключены (`enabled="false"`), маршрут политик —
-только для `enabled=true`. Шаблон env-переменных лежит в
-`deploy/observability/.env.example`. Бэкап PostgreSQL/Grafana и восстановление описаны
+Оба SLO-дашборда используют `sreda-external`. Пробу запускают после проверки
+ресурсов. Профиль Telegram подключается отдельным Compose-файлом после
+заполнения серверного env. Маршрут принимает только `enabled="true"`.
+Постоянные уведомления двух burn-rate правил включены 08.12.2026 после ресурсного gate и проверки доставки в чате (health: ok, state: inactive).
+Порядок выкладки и репетиции приведён в [runbook](runbook.md). Бэкап PostgreSQL/Grafana и восстановление описаны
 в [runbook](runbook.md) (этап 0.2).
 Локальный контур для разработчиков с высокими портами и отдельными volume описан в
 [DEV-OBSERVABILITY.md](DEV-OBSERVABILITY.md): он не монтирует системные логи и не
