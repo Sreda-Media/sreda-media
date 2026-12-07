@@ -1,0 +1,61 @@
+// ADR 0005: фильтрованный сбор логов только контейнеров sreda-*.
+// Для shared-host: Docker API через read-only proxy, без чтения
+// /var/lib/docker/containers (там лежат логи всех проектов хоста).
+// Alloy не является синхронной зависимостью приложения: при его падении
+// приложение продолжает работать, логи просто перестают попадать в Loki.
+
+logging {
+  level = "info"
+}
+
+// Обнаружение контейнеров через read-only Docker API proxy.
+discovery.docker "sreda" {
+  host = "http://docker-socket-proxy:2375"
+}
+
+// Фильтр: только контейнеры с именем sreda-* (наши проекты).
+discovery.relabel "sreda" {
+  targets = discovery.docker.sreda.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/sreda-.*"
+    action        = "keep"
+  }
+}
+
+// Чтение логов через Docker API: строка — уже содержимое без json-file обёртки.
+loki.source.docker "sreda" {
+  host       = "http://docker-socket-proxy:2375"
+  targets    = discovery.relabel.sreda.output
+  forward_to = [loki.process.sreda.receiver]
+}
+
+// Парсинг structlog JSON: labels только низкой кардинальности (ADR 0005 §0.2).
+// component/environment/level — ограниченный набор значений.
+// Не-JSON строки проходят без изменений, без потери.
+loki.process "sreda" {
+  stage.json {
+    expressions = {
+      component   = "component",
+      environment = "environment",
+      level       = "level",
+    }
+  }
+
+  stage.labels {
+    values = {
+      component   = "component",
+      environment = "environment",
+      level       = "level",
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
