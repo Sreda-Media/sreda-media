@@ -1,14 +1,13 @@
-<!doctype html>
-<html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Страница не найдена · Sreda Media</title>
-  </head>
-  <body>
-    <main>
-      <h1>Страница не найдена</h1>
-      <a href="/">На главную</a>
-    </main>
-  </body>
-</html>
+---
+import ErrorCode from "../assets/not-found/error-code.svg";
+import ErrorPage from "../components/ErrorPage.astro";
+---
+
+<ErrorPage
+  title="Страница не найдена"
+  heading="Такой страницы нет"
+  description="Возможно, ссылка устарела или в адресе опечатка. Материалы и рубрики на месте — начните с главной."
+  statusCode={404}
+  statusText="NOT FOUND"
+  codeArt={ErrorCode}
+/>

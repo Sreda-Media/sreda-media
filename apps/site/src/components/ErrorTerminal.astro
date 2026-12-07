@@ -1,0 +1,31 @@
+---
+import type { SvgComponent } from "astro/types";
+import TerminalFrame from "../assets/not-found/terminal-mobile.svg";
+
+interface Props {
+  statusCode: number;
+  statusText: string;
+  codeArt?: SvgComponent;
+}
+
+const { statusCode, statusText, codeArt: CodeArt } = Astro.props;
+---
+
+<div class="error-terminal relative isolate font-mono" aria-hidden="true">
+  <TerminalFrame
+    class="absolute inset-0 -z-10 size-full text-terminal-surface lg:hidden"
+    preserveAspectRatio="none"
+    focusable="false"
+  />
+  <p class="error-terminal-title">Терминал</p>
+  <p class="error-terminal-command">&gt; GET /…</p>
+  <div class="error-terminal-response">
+    {CodeArt ? (
+      <CodeArt class="error-terminal-code block h-auto" focusable="false" />
+    ) : (
+      <span class="error-terminal-code font-bold">{statusCode}</span>
+    )}
+    <span>{statusText}</span>
+  </div>
+  <div class="error-terminal-cursor"></div>
+</div>
