@@ -4,6 +4,8 @@
 
 ## Состав
 
+Порядок ежедневного бэкапа PostgreSQL CMS, подключения внешнего хранилища и проверки восстановления описан в [инструкции оператора](../deploy/host/backup/README.md).
+
 - `dist/` — результат сборки Astro (`pnpm --filter site build`);
 - `current` — symlink на активный релиз, который отдаёт Caddy;
 - `releases/<UTC-метка>/` — неизменяемые копии артефактов;
@@ -15,28 +17,51 @@
 
 ## Команды
 
-Все команды выполняются из корня репозитория на VPS пользователем, имеющим доступ к каталогу выкладки.
+Все команды выполняются из корня репозитория (сборка — где есть checkout), выкладка и откат — на `club-server` пользователем с доступом к `~/sreda-production`.
 
 ```bash
 # 1. Сборка и валидация контента (одна команда для чистого checkout)
 uvx --from rust-just just build-site
 
-# 2. Выкладка: копирует dist/ в releases/<UTC>, затем атомарно меняет current
-scripts/deploy-static.sh deploy dist /srv/sreda/releases /srv/sreda/current
+# 2. Выкладка на club-server: копирует dist/ в releases/<UTC>, затем атомарно меняет current
+bash ~/sreda-production/deploy-static.sh deploy dist ~/sreda-production/releases ~/sreda-production/current
 
 # 3. Проверка после выкладки
-scripts/deploy-static.sh verify https://sreda.sielom.ru
+bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru
 
 # 4. Откат к предыдущему релизу
-scripts/deploy-static.sh rollback /srv/sreda/releases /srv/sreda/current
-scripts/deploy-static.sh verify https://sreda.sielom.ru
+bash ~/sreda-production/deploy-static.sh rollback ~/sreda-production/releases ~/sreda-production/current
+bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru
 ```
 
-Caddy должен раздавать `/srv/sreda/current`, а не самый свежий каталог вручную: тогда переключение указателя — единственное изменение, которое нужно сделать для релиза или отката.
+Основной путь выкладки — автоматический: merge в main с изменениями `apps/site/**` запускает `deploy.yml`, который сам собирает, проверяет и передаёт артефакт по SSH в приёмник `~/sreda-production/ci-deploy.sh` и выполняет smoke. Команды выше — ручной резерв.
 
-## Тестовый адрес
+Caddy должен раздавать `~/sreda-production/current`, а не самый свежий каталог вручную: тогда переключение указателя — единственное изменение, которое нужно сделать для релиза или отката.
 
-До закрытия Q-1 с Артёмом используется тестовый хост; Production-домен `sreda.sielom.ru` не переключается без решения Ильи (ADR 0006). Для проверки #7 публикуются две различимые сборки, проверяются главная и 404, затем показывается откат к первой.
+## DNS и публичный вход (Q-1)
+
+7 декабря 2026 года Артём подтвердил переключение A-записи `sreda.sielom.ru`
+с `45.154.185.28` на `31.163.204.186` и добавление `*.sreda.sielom.ru`
+на тот же IP. Публичный резолвер подтвердил обе записи. Для основного
+домена нет AAAA-записи. Публичные порты 80 и 443 на этом адресе обслуживает
+общий Nginx на `club-server`. DNS wildcard сам по себе не даёт TLS для поддоменов.
+
+На `club-server` Nginx завершает TLS и проксирует запросы к Caddy на
+`127.0.0.1:18081`. Caddy раздаёт статический релиз из
+`/home/ilya/sreda-production/current`. Сертификат Let's Encrypt для
+`sreda.sielom.ru` действует до 7 марта 2027 года. Для продления Certbot
+использует HTTP-01 через `/var/www/sreda-acme` и перечитывает Nginx после
+обновления сертификата.
+
+7 декабря 2026 года внешняя проверка подтвердила доверенную цепочку TLS и
+имя `sreda.sielom.ru` в сертификате. HTTP вернул `308` с сохранением
+пути и query string. Команда `scripts/smoke-static.sh https://sreda.sielom.ru`
+с `SREDA_SMOKE_MARKER='Sreda Media'` проверила `200` на главной, маркер
+витрины и `404` для отсутствующей страницы. Критерии публичного входа Q-1
+для витрины выполнены.
+
+Для проверки отката по #7 публикуются две различимые сборки, проверяются
+главная и 404, затем выполняется откат к первой.
 
 ## Секреты
 
@@ -90,6 +115,22 @@ CI проверяет сборку образа и конфигурацию Djan
 Перед подключением сотрудников подтвердите DNS и HTTPS (PRD Q-1), AC-6
 с реальным BotFather и отсутствие контрольных значений `code`, `state` и
 `error_description` в stdout Caddy и Loki.
+
+Журнальная часть AC-6 прошла на `cms.sr3da.ru` 7 декабря 2026 года.
+Окно поиска на сервере началось в 07:20:49 UTC. Оба синтетических GET
+на `/api/v1/auth/telegram/callback/` вернули `400`. По ответному
+`X-Request-Id` в stdout Caddy и в Loki найдено по одной access-записи:
+
+| Сценарий | X-Request-Id |
+| --- | --- |
+| Синтетические `code` и `state` | `01a24f60-7219-7278-ba36-1533347ae89b` |
+| `error=access_denied`, синтетические `state` и `error_description` | `01a24f60-7436-727f-8197-21cc7aa75279` |
+
+В записях сохранены путь, метод и статус. Во втором случае сохранилась
+категория `error=access_denied`. Параметры `code`, `state` и
+`error_description` удалены из URI. Поиск четырёх контрольных значений
+по свежему stdout и потоку Loki `{compose_project="sreda-cms-staging",service="caddy"}`,
+а также по текущим журналам внешнего Nginx дал ноль совпадений.
 
 При сбое Valkey три операции входа и приглашений возвращают `503`. Проверяйте
 состояние сервиса `valkey` и события `auth_throttle_unavailable` в логах CMS.
@@ -145,6 +186,20 @@ docker compose -f docker-compose.prod.yaml up -d cms-api
 
 Пустой `SENTRY_DSN` отключает отправку. Ресурсный замер и smoke-проверка
 описаны в [runbook](runbook.md#cms-glitchtip).
+
+На `club-server` профиль `errors` включён 7 декабря 2026 года в 12:35
+по Екатеринбургу. Граница замеров записана в
+`~/sreda-resource-gate/latest/phases.log`. После подключения DSN
+GlitchTip занимал 169 MiB RAM, его PostgreSQL — 74 MiB, а
+`MemAvailable` хоста составлял 30,8%. Размер БД на момент проверки — 21,1 MiB.
+
+В проекте `cms-api-staging` контрольный HTTP `500` зарегистрирован как
+событие `a071a307-c3e6-4ba0-814b-493ed15bf1b1`. По
+`request_id=01a24f6f-0b80-709a-9a57-9f8bbd656c8e` в Loki найден
+`request_finished` со статусом `500`. В отчёте GlitchTip есть координаты
+стека, контрольная строка отсутствует в обоих источниках. Публичные
+`/healthz` и `/readyz` вернули `200` после подключения. Проба с остановкой
+трекера на стенде остаётся открытой.
 
 ### Стенд за Nginx
 

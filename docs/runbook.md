@@ -20,10 +20,12 @@
 
 ## 1. Состав и адреса
 
-- Публичный адрес (после Q-1): `https://sreda.sielom.ru`.
-- До разрешения Q-1 используется тестовый адрес, выданный для демо. Он фиксируется в конфиге Caddy и передаётся команде отдельно.
-- Caddy раздаёт симлинк `/srv/sreda/current`, который указывает на неизменяемый каталог `/srv/sreda/releases/<UTC-метка>`.
-- `/srv/sreda/releases/.previous` хранит путь к предыдущему рабочему релизу.
+- Публичный адрес витрины — `https://sreda.sielom.ru`.
+- На `club-server` публичный Nginx проксирует витрину в Caddy на
+  `127.0.0.1:18081`. В этом контуре корень выкладки —
+  `/home/ilya/sreda-production`. [Проверка DNS и TLS](DEPLOYMENT.md).
+- Caddy (контейнер `sreda-site-production`, `127.0.0.1:18081`) раздаёт симлинк `/home/ilya/sreda-production/current`, который указывает на неизменяемый каталог `/home/ilya/sreda-production/releases/<UTC-метка>`.
+- `/home/ilya/sreda-production/releases/.previous` хранит путь к предыдущему рабочему релизу.
 
 Секреты и токены не хранятся в репозитории. Ответственный за доступы — Костя (Zisvit).
 
@@ -39,22 +41,28 @@ uvx --from rust-just just build-site
 
 ## 3. Выкладка
 
+Основной путь — CI: merge в main с изменениями `apps/site/**` запускает
+`deploy.yml`, который собирает витрину, передаёт артефакт на `club-server`
+по SSH в приёмник `~/sreda-production/ci-deploy.sh` (forced command:
+ключ CI может только распаковать артефакт и переключить `current`) и
+выполняет smoke. Ручная выкладка — для стендов и аварий:
+
 ```bash
 just build-site
-scripts/deploy-static.sh deploy dist /srv/sreda/releases /srv/sreda/current
-scripts/deploy-static.sh verify https://sreda.sielom.ru
+bash ~/sreda-production/deploy-static.sh deploy dist ~/sreda-production/releases ~/sreda-production/current
+bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru
 ```
 
-Скрипт отказывается выкладывать артефакт без `index.html` и `404.html`, копирует его в новый каталог с UTC-меткой и только после проверки состава переключает symlink атомарно. Caddy продолжает раздавать прежний каталог, пока переключение не завершено.
+`~/sreda-production/deploy-static.sh` — серверная копия `scripts/deploy-static.sh` из репозитория. Скрипт отказывается выкладывать артефакт без `index.html` и `404.html`, копирует его в новый каталог с UTC-меткой и только после проверки состава переключает symlink атомарно. Caddy продолжает раздавать прежний каталог, пока переключение не завершено.
 
 ## 4. Откат
 
 ```bash
-scripts/deploy-static.sh rollback /srv/sreda/releases /srv/sreda/current
-scripts/deploy-static.sh verify https://sreda.sielom.ru /srv/sreda/releases/<предыдущий>
+bash ~/sreda-production/deploy-static.sh rollback ~/sreda-production/releases ~/sreda-production/current
+bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru ~/sreda-production/releases/<предыдущий>
 ```
 
-Откат — это переключение symlink на предыдущий релиз, этот каталог не пересобирается. Если previous-указателя нет, скрипт останавливается с ошибкой: в таком случае используется список `/srv/sreda/releases` и ручное переключение с фиксацией действия в журнале инцидента.
+Откат — это переключение symlink на предыдущий релиз, этот каталог не пересобирается. Если previous-указателя нет, скрипт останавливается с ошибкой: в таком случае используется список `~/sreda-production/releases` и ручное переключение с фиксацией действия в журнале инцидента.
 
 ## 5. Признаки инцидента
 
@@ -65,7 +73,7 @@ scripts/deploy-static.sh verify https://sreda.sielom.ru /srv/sreda/releases/<п�
 ## 6. Реагирование
 
 1. Зафиксировать время, адрес и симптом; открыть карточку инцидента.
-2. Проверить, что `current` указывает на ожидаемый релиз: `readlink /srv/sreda/current`.
+2. Проверить, что `current` указывает на ожидаемый релиз: `readlink ~/sreda-production/current`.
 3. Проверить главную и 404 через `scripts/deploy-static.sh verify ...`.
 4. При подозрении на плохой артефакт выполнить откат по §4.
 5. При недоступности VPS целиком — использовать независимую точку проверки (внешний мониторинг); она ещё не настроена, это открытая зависимость этапа 0.1 (#14).
@@ -103,6 +111,35 @@ Grafana provisioning лежит строго в подпапках
 
 При настройке мониторинга обязательны: дедупликация уведомлений, защита от alert storm, проверка восстановления после недоступности, документирование ограничения при падении VPS и фактические расходы (память/CPU/диск/стоимость).
 
+
+### Общий Loki на club-server
+
+Loki для CMS staging работает в Compose-проекте PyBot. После переименования
+контейнер называется `sreda-loki`. Alloy и Grafana используют сетевой адрес
+`http://loki:3100`, а история хранится в volume `pybot_loki_data_prod`.
+
+Проверка из сети клиента: `docker exec pybot-grafana-1 wget -qO- http://loki:3100/ready`.
+После изменения повторяйте её раз в минуту пять минут. Для ответа `503`
+сохраните UTC-время и тело, проверьте `docker logs --since 10m sreda-loki`,
+состояние контейнера и свободное место. До переименования имя можно получить
+командой `docker compose -p pybot ps loki` в каталоге PyBot.
+
+Для проверки доставки выполните GET на
+`https://cms.sr3da.ru/api/v1/users/` без учётных данных. Сохраните время,
+HTTP-статус и заголовок `X-Request-Id`. Найдите `request_finished` с этим
+ID в stdout CMS и затем в Loki за окно проверки.
+
+```logql
+{compose_project="sreda-cms-staging",service="cms-api"}
+  | json
+  | event="request_finished"
+  | request_id="<X-Request-Id>"
+```
+
+До переименования, 7 декабря 2026 года, маршрут из Grafana вернул `ready`.
+В 12:07:29 по Екатеринбургу CMS вернула `401`, событие с тем же ID и статусом
+найдено в stdout и Loki. Исторический `503` не блокирует приёмку.
+Вернитесь к его диагностике, если ошибка повторится.
 
 <a id="cms-glitchtip"></a>
 ### Приёмка GlitchTip для CMS
@@ -198,7 +235,7 @@ CONFIRM=1 just restore-obs <UTC-метка>
 
 Резервная репетиция `just backup-drill` запускается ночью workflow `backup-drill.yml` (только `DRY_RUN`, вне обязательного статуса). Документация проверяется ежедневно заданием `docs-check` в `docs-pages.yml` через `mkdocs build --strict` без публикации; та же strict-сборка входит в `just verify` через `just docs-build` и работает во временном каталоге.
 
-Выкладка описана кодом в `.github/workflows/deploy.yml`: `workflow_dispatch`, Environment `sreda-production`, сборка витрины, подготовка хэша/подписи (`sign-artifact.sh`), сверка (`verify-artifact.sh`), атомарная выкладка (`deploy-static.sh`) и smoke. Workflow ничего не публикует без `ENABLE_DEPLOY=true` и явного `dry_run=false`; до Q-1 и появления `apps/site` в main он останавливается на проверке исходников. Smoke отдельно запускается командой `just smoke <url>`: главная ожидает 200, несуществующая страница 404, при заданном `SREDA_SMOKE_MARKER` проверяется маркер контента.
+Выкладка описана кодом в `.github/workflows/deploy.yml`: при push в main с изменениями `apps/site/**` (а также вручную через `workflow_dispatch`) собирается витрина, Environment `sreda-production`, подготовка хэша/подписи (`sign-artifact.sh`), сверка (`verify-artifact.sh`), передача артефакта на сервер по SSH ключом `SREDA_DEPLOY_KEY` в приёмник `ci-deploy.sh` (forced command: ключ может только распаковать артефакт и переключить `current`), затем smoke на `https://sreda.sielom.ru`. Хост закреплён в `SREDA_DEPLOY_KNOWN_HOSTS`. Workflow ничего не публикует без `ENABLE_DEPLOY=true`; ручной запуск по умолчанию dry-run, выкладка — только при явном `dry_run=false`. Smoke отдельно запускается командой `just smoke <url>`: главная ожидает 200, несуществующая страница 404, при заданном `SREDA_SMOKE_MARKER` проверяется маркер контента.
 
 Репетиция provisioning алертов по расписанию — `alert-drill.yml` (по понедельникам, `continue-on-error`, проверяет provisioning без изменения маршрутов). Конфигурация Docker Compose и корневого `Dockerfile` проверяется неблокирующими шагами в `supply-chain.yml` (`docker compose config` и hadolint). Dependency review и OSV-сканирование работают в отдельном неблокирующем `dependency-review.yml` и не влияют на обязательный статус `ci`.
 
@@ -206,7 +243,6 @@ CONFIRM=1 just restore-obs <UTC-метка>
 
 ## 10. Открытые зависимости
 
-- Q-1 с Артёмом — финальный домен и адрес выкладки.
 - PR #16 — собираемый Astro-сайт в main.
 - #14 — мониторинг, уведомления, Grafana/Alloy/Loki, GlitchTip, backup/restore.
 - #41 — конфигурация Django для `deploy-strict` (относится к CMS, не к витрине).
