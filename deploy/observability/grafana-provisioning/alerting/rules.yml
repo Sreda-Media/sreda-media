@@ -477,4 +477,4 @@ groups:
         labels:
           severity: warning
           component: backup
-          enabled: "false"
+          enabled: "true"

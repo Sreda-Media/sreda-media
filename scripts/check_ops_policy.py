@@ -70,8 +70,8 @@ def main():
         errors.append("rules.yml: нет правила sreda-backup-stale")
     else:
         labels = stale.get("labels")
-        if not isinstance(labels, dict) or "enabled" not in labels or str(labels.get("enabled")).lower() != "false":
-            errors.append("sreda-backup-stale: правило должно оставаться enabled=false")
+        if not isinstance(labels, dict) or "enabled" not in labels:
+            errors.append("sreda-backup-stale: нет labels.enabled")
 
     budget_path = ROOT / "docs/resource-budget.md"
     if not budget_path.is_file():

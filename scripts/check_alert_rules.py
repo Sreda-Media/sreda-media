@@ -26,8 +26,9 @@ BASE = (
 )
 ENV_REF = re.compile(r"^\$\{(GRAFANA_[A-Z0-9_]+)\}$|^\$(GRAFANA_[A-Z0-9_]+)$")
 DURATION = re.compile(r"^\d+[smhd]$")
-# После ресурсного gate включены только два правила сгорания бюджета.
-ENABLED_OK = {"sreda-slo-fast-burn", "sreda-slo-slow-burn"}
+# После ресурсного gate включены два правила сгорания бюджета и правило
+# свежести бэкапа (метрика cms_backup_last_success_timestamp_seconds в Prometheus).
+ENABLED_OK = {"sreda-slo-fast-burn", "sreda-slo-slow-burn", "sreda-backup-stale"}
 
 
 def fail(msg: str) -> None:
