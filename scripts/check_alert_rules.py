@@ -21,9 +21,8 @@ except ImportError as exc:  # pragma: no cover
 
 BASE = (
     Path(__file__).resolve().parent.parent
-    / "deploy/observability/grafana-provisioning/alerting"
+    / "deploy/observability"
 )
-FILES = ("contact-points.yml", "policies.yml", "rules.yml")
 ENV_REF = re.compile(r"^\$\{(GRAFANA_[A-Z0-9_]+)\}$|^\$(GRAFANA_[A-Z0-9_]+)$")
 DURATION = re.compile(r"^\d+[smhd]$")
 
@@ -34,7 +33,7 @@ def fail(msg: str) -> None:
 
 
 def load(name: str) -> dict:
-    path = BASE / name
+    path = BASE / ("grafana-provisioning/alerting" if name == "rules.yml" else "telegram") / name
     if not path.is_file():
         fail(f"нет файла {path.relative_to(BASE.parent.parent.parent)}")
     try:
@@ -66,9 +65,8 @@ def check_contacts() -> set[str]:
             if receiver.get("type") != "telegram":
                 fail(f"контакт {name}: ожидается type=telegram")
             settings = receiver.get("settings") or {}
-            secure = receiver.get("secure_settings") or {}
             chatid = str(settings.get("chatid", ""))
-            token = str(secure.get("bottoken", ""))
+            token = str(settings.get("bottoken", ""))
             if not ENV_REF.match(chatid):
                 fail(f"контакт {name}: chatid должен быть env-ссылкой GRAFANA_*")
             if not ENV_REF.match(token):
@@ -85,9 +83,18 @@ def check_policies(contact_names: set[str]) -> None:
         receiver = policy.get("receiver")
         if receiver not in contact_names:
             fail(f"policies.yml: receiver {receiver!r} нет среди контактов")
-        matchers = policy.get("object_matchers") or []
-        if ["enabled", "=", "true"] not in matchers:
-            fail("policies.yml: нужен object_matchers ['enabled', '=', 'true']")
+        routes = policy.get("routes", [])
+        if policy.get("object_matchers") or routes != [
+            {"receiver": receiver, "object_matchers": [["enabled", "=", "true"]]},
+            {"receiver": receiver, "mute_time_intervals": ["sreda-always-muted"]},
+        ]:
+            fail("policies.yml: Telegram requires enabled=true and a muted fallback")
+        if data.get("muteTimes") != [{
+            "orgId": 1,
+            "name": "sreda-always-muted",
+            "time_intervals": [{"times": [{"start_time": "00:00", "end_time": "24:00"}]}],
+        }]:
+            fail("policies.yml: fallback must be muted all day")
         for key in ("group_wait", "group_interval", "repeat_interval"):
             value = str(policy.get(key, ""))
             if not DURATION.match(value):

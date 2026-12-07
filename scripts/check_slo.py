@@ -49,13 +49,35 @@ def main() -> None:
     if len(dash.get("panels", [])) != 4:
         fail("дашборд slo.json: ожидается 4 панели")
 
-    uids = {r.get("uid") for g in data.get("groups", []) for r in g.get("rules", [])}
+    rules = {r["uid"]: r for group in data["groups"] for r in group["rules"]}
     for uid in slo.get("rule_uids", []):
-        if uid not in uids:
+        if uid not in rules:
             fail(f"rules.yml: нет правила {uid}")
-        rule = next(r for g in data["groups"] for r in g["rules"] if r.get("uid") == uid)
+        rule = rules[uid]
         if rule.get("labels", {}).get("enabled") != "false":
             fail(f"{uid}: labels.enabled должен быть \"false\"")
+    for uid, window, threshold in (
+        ("sreda-slo-fast-burn", "1h", 0.856),
+        ("sreda-slo-slow-burn", "6h", 0.94),
+    ):
+        rule = rules[uid]
+        models = {query["refId"]: query["model"] for query in rule["data"]}
+        expected = f'avg_over_time(probe_success{{job="sreda-external"}}[{window}])'
+        if models["A"]["expr"] != expected or models["A"].get("instant") is not True:
+            fail(f"{uid}: требуется числовая доступность за {window}")
+        if models["B"].get("type") != "threshold" or rule["noDataState"] != "NoData":
+            fail(f"{uid}: проверьте порог и обработку пустой выборки")
+        evaluator = models["B"]["conditions"][0]["evaluator"]
+        if evaluator != {"type": "lt", "params": [threshold]}:
+            fail(f"{uid}: ожидается порог строго ниже {threshold}")
+    external = json.loads(DASH.with_name("slo-external.json").read_text(encoding="utf-8"))
+    for dashboard in (dash, external):
+        probes = [
+            target["expr"] for panel in dashboard["panels"] for target in panel["targets"]
+            if "probe_" in target.get("expr", "")
+        ]
+        if not probes or any('job="sreda-external"' not in query for query in probes):
+            fail(f"{dashboard['uid']}: проверьте селектор внешней пробы")
     print("ok: SLO — цели, дашборд и три выключенных правила согласованы")
 
 

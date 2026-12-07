@@ -81,14 +81,11 @@ CMS входит в `deploy/host/docker-compose.prod.yaml` под профиле
 
 Grafana provisioning лежит в подпапках
 `deploy/observability/grafana-provisioning/{datasources,dashboards,alerting}/`.
-Правила `alerting/rules.yml` и Telegram-контакт `alerting/contact-points.yml`
-подготовлены, но у всех правил стоит label `enabled="false"` и они не попадают
-под маршрут из `alerting/policies.yml`, поэтому уведомлений нет. Включение внешних
-мониторов и алертов — после PR #16 (`apps/site` в main) и Q-1 (адрес/DNS).
-Provisioning проверяется рецептом `just check-alerts` внутри `verify`: секреты Telegram
-должны быть env-ссылками, правила — отключены (`enabled="false"`), маршрут политик —
-только для `enabled=true`. Шаблон env-переменных лежит в
-`deploy/observability/.env.example`. Бэкап PostgreSQL/Grafana и восстановление описаны
+Оба SLO-дашборда используют `sreda-external`. Пробу запускают после проверки
+ресурсов. Профиль Telegram подключается отдельным Compose-файлом после
+заполнения серверного env. Маршрут принимает только `enabled="true"`.
+Постоянные уведомления двух burn-rate правил включают после сверки доставки в чате.
+Порядок выкладки и репетиции приведён в [runbook](runbook.md). Бэкап PostgreSQL/Grafana и восстановление описаны
 в [runbook](runbook.md) (этап 0.2).
 Локальный контур для разработчиков с высокими портами и отдельными volume описан в
 [DEV-OBSERVABILITY.md](DEV-OBSERVABILITY.md): он не монтирует системные логи и не

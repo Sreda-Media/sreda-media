@@ -1,0 +1,6 @@
+# Add after configuring the Telegram credentials in .env.
+services:
+  grafana:
+    volumes:
+      - ./telegram/contact-points.yml:/etc/grafana/provisioning/alerting/contact-points.yml:ro
+      - ./telegram/policies.yml:/etc/grafana/provisioning/alerting/policies.yml:ro

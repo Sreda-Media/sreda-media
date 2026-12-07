@@ -4,7 +4,7 @@
   "schemaVersion": 39,
   "version": 1,
   "editable": true,
-  "tags": ["gated", "external"],
+  "tags": ["external"],
   "panels": [
     {
       "id": 1,

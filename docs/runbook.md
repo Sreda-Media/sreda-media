@@ -87,22 +87,17 @@ scripts/deploy-static.sh verify https://sreda.sielom.ru /srv/sreda/releases/<п�
 
 Grafana provisioning лежит строго в подпапках
 `deploy/observability/grafana-provisioning/{datasources,dashboards,alerting}/`.
-Правила в `alerting/rules.yml` и контакт `alerting/contact-points.yml` подготовлены,
-но все правила имеют label `enabled="false"` и не попадают под маршрут из
-`alerting/policies.yml`, поэтому уведомлений нет. Подготовленные правила: рост
-ошибок в stdout, отказ health/readiness, откат выкладки, ошибки Grafana, ошибки
-приёма в Loki, провал backup и мало свободного места на диске (последнее требует
-профиля `logs` с node_exporter). Включение алертов — после PR #16 и Q-1: заменить
-label на `enabled="true"` и задать `GRAFANA_TELEGRAM_CHAT_ID`
-и `GRAFANA_TELEGRAM_BOT_TOKEN` переменными окружения на VPS. Provisioned-ресурсы
-редактируются только в этих файлах, не в UI Grafana.
+После ресурсного gate задайте `SREDA_SITE_URL` в серверном `.env` (права 0600).
+После каждой синхронизации каталога заново отрендерите конфигурацию перед запуском Prometheus.
+В каталоге проекта выполните `(set -a; . ./.env; envsubst '${SREDA_SITE_URL}' < prometheus-external.yml.template > prometheus.yml)` и `docker compose --profile logs config -q`.
+На общем хосте отмените публикацию портов 9090 и 9100 через `!reset []` в override. В `extra_hosts` blackbox-exporter сопоставьте имя из URL с `host-gateway`. Так проверяются TLS и Caddy с хоста.
+Запустите Loki, Grafana и три сервиса профиля logs по именам. При повторном рендере пересоздайте сервис Prometheus, чтобы обновился файловый bind mount.
+Проверьте конфиг командой `docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml`.
+В том же контейнере запросите через `promtool query instant http://127.0.0.1:9090` метрики `up`, `probe_success` и `probe_http_status_code` с селектором `{job="sreda-external"}`. Ожидаются 1, 1 и 200 для выбранного URL. Проверьте панели обоих SLO-дашбордов через datasource Grafana.
 
-Проверка provisioning — `uvx --from rust-just just check-alerts` (входит в `verify`):
-сверяет `apiVersion`, env-ссылки для `chatid`/`bottoken`, наличие receiver в политике,
-`object_matchers ['enabled', '=', 'true']` и то, что все правила по-прежнему имеют
-`enabled="false"`. Негативный тест (временная замена `enabled` на `true`) должен
-падать с exit 1. Шаблон переменных — `deploy/observability/.env.example`; заполненный
-`.env` создаётся на VPS и в репозиторий не попадает.
+После заполнения двух Telegram-переменных добавьте `docker-compose.telegram.yml` в серверный `COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.telegram.yml`. Проверьте `docker compose config -q` и пересоздайте только Grafana через `docker compose up -d --no-deps --force-recreate grafana`. Секреты передаются только из серверного env.
+Проверьте бота и чат, выполните один тест contact point, затем создайте временное правило с уникальным названием, `vector(1)` и `enabled="true"`. Сверьте Firing в целевом чате, переключите выражение на `vector(0)`, дождитесь Resolved и удалите правило. Проверьте отсутствие дублей за интервал группировки 5 минут. При неопределённом исходе отправки сначала сверьте чат.
+Только после этой проверки включайте два правила сгорания бюджета. Все остальные события попадают в круглосуточно заглушённую ветку.
 
 Репетиция канала — `uvx --from rust-just just alert-drill`: тот же статический контроль плюс тестовая запись в Loki и проверка, что она читается запросом. Если локальный Loki не поднят, инъекция честно пропускается, а статическая проверка всё равно обязательна. Правила при этом остаются отключёнными. Здоровье уже поднятого контура проверяется командой `just obs-health` — это только чтение `docker compose ps` и HTTP-эндпоинтов; `DRY_RUN=1` печатает план без обращений.
 
@@ -205,7 +200,7 @@ CONFIRM=1 just restore-obs <UTC-метка>
 
 Выкладка описана кодом в `.github/workflows/deploy.yml`: `workflow_dispatch`, Environment `sreda-production`, сборка витрины, подготовка хэша/подписи (`sign-artifact.sh`), сверка (`verify-artifact.sh`), атомарная выкладка (`deploy-static.sh`) и smoke. Workflow ничего не публикует без `ENABLE_DEPLOY=true` и явного `dry_run=false`; до Q-1 и появления `apps/site` в main он останавливается на проверке исходников. Smoke отдельно запускается командой `just smoke <url>`: главная ожидает 200, несуществующая страница 404, при заданном `SREDA_SMOKE_MARKER` проверяется маркер контента.
 
-Репетиция provisioning алертов по расписанию — `alert-drill.yml` (по понедельникам, `continue-on-error`, правила остаются `enabled=false`). Конфигурация Docker Compose и корневого `Dockerfile` проверяется неблокирующими шагами в `supply-chain.yml` (`docker compose config` и hadolint). Dependency review и OSV-сканирование работают в отдельном неблокирующем `dependency-review.yml` и не влияют на обязательный статус `ci`.
+Репетиция provisioning алертов по расписанию — `alert-drill.yml` (по понедельникам, `continue-on-error`, проверяет provisioning без изменения маршрутов). Конфигурация Docker Compose и корневого `Dockerfile` проверяется неблокирующими шагами в `supply-chain.yml` (`docker compose config` и hadolint). Dependency review и OSV-сканирование работают в отдельном неблокирующем `dependency-review.yml` и не влияют на обязательный статус `ci`.
 
 Для полного гейда CMS API локально нужен PostgreSQL 18: `just api-db-up` поднимает контейнер на `127.0.0.1:55432`, `just verify` использует этот порт автоматически, `just api-db-down` останавливает его. Подробности — [DEV-API.md](DEV-API.md). В CI рецепт пропускается: там свой сервис на 5432.
 

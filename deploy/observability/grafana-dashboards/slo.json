@@ -9,7 +9,7 @@
       "id": 1,
       "type": "stat",
       "title": "Availability 30d (%)",
-      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "avg_over_time(probe_success{job=\"sreda\"}[30d]) * 100"}],
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "avg_over_time(probe_success{job=\"sreda-external\"}[30d]) * 100"}],
       "gridPos": {"h": 8, "w": 6, "x": 0, "y": 0}
     },
     {
@@ -30,7 +30,7 @@
       "id": 4,
       "type": "stat",
       "title": "Error budget remaining (%)",
-      "targets": [{"refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "clamp_min((1 - (1 - avg_over_time(probe_success{job=\"sreda\"}[30d])) / 0.01) * 100, 0)"}],
+      "targets": [{"refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "clamp_min((1 - (1 - avg_over_time(probe_success{job=\"sreda-external\"}[30d])) / 0.01) * 100, 0)"}],
       "gridPos": {"h": 8, "w": 6, "x": 18, "y": 0}
     }
   ]

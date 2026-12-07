@@ -120,7 +120,7 @@ just smoke https://sreda.sielom.ru   # только после Q-1
 | Манифест релиза | Готов как рецепт, но не входит в CI | `just release-manifest dist` после появления артефакта |
 | Отчёт `release-readiness` | Вердикт `NO-GO` — нормальное состояние до слияния PR #16 и адреса Q-1: нет артефакта, флагов и QA-адреса | После PR #16/Q-1 и появления артефакта `just release-readiness` пересчитает таблицу и покажет `READY` |
 | Prometheus, node_exporter и blackbox_exporter | Метричный контур под `--profile logs`; по умолчанию не поднимается | Только после ресурсного gate ADR 0006 §4, `docker compose --profile logs up -d` |
-| Внешняя проба `sreda-external` | `job` лежит в шаблоне с `${SREDA_SITE_URL}` и не активен | После PR #16/Q-1: `envsubst` в `prometheus.yml` и перезапуск profiled-сервиса |
+| Внешняя проба `sreda-external` | Шаблон для URL CMS и два дашборда подготовлены | Подтвердить свежие выборки из контейнерного Prometheus после ресурсного gate |
 
 ## Блокирующие зависимости
 
@@ -164,18 +164,7 @@ just smoke https://sreda.sielom.ru   # только после Q-1
 
 ## Порядок включения SLO-алертов
 
-Включение — отдельный коммит, только после слияния PR #16 и получения адреса Q-1:
-
-1. Заполнить Telegram contact point через env `GRAFANA_TELEGRAM_BOT_TOKEN` и `GRAFANA_TELEGRAM_CHAT_ID`.
-2. В `deploy/observability/grafana-provisioning/alerting/rules.yml` заменить `labels.enabled: "false"` на `"true"` только у трёх SLO-правил.
-3. В ТОМ ЖЕ коммите включения обновить `scripts/check_alert_rules.py` и
-   `scripts/check_slo.py`: разрешить `enabled: "true"` ровно для трёх UID из
-   `deploy/observability/slo.json` (`rule_uids`), для остальных правил оставить
-   `"false"`. Затем запустить `just check-alerts`, `just check-slo` и `just verify`
-   и убедиться, что все проверки зелёные. Пока проверки не обновлены, шаг 3
-   завершится FAIL — это ожидаемое поведение текущего контура.
-4. Применить `deploy/observability/grafana-dashboards-gated/slo-external.json` после настройки внешнего probe: файл лежит ВНЕ каталога `grafana-dashboards/`, который монтируется в Grafana, поэтому сейчас он не попадает в авто-провизионинг. Job `sreda-external` должен быть настроен в blackbox-экспортере — сейчас его нет ни в одном scrape-конфиге.
-5. Записать дату включения в этот раздел.
-
-До выполнения этих шагов алерты остаются выключенными, а `just check-alerts`
-проверяет именно выключенное состояние.
+1. Проверить запас RAM и развернуть пробу выбранного URL по [runbook](runbook.md). Сохранить значения `up`, `probe_success` и `probe_http_status_code`.
+2. Подключить Telegram и сверить один Firing и один Resolved в целевом чате.
+3. После приёмки включить только `sreda-slo-fast-burn` и `sreda-slo-slow-burn` отдельным коммитом вместе с проверками. Правило backup ждёт метрики последнего успешного бэкапа.
+4. Записать дату, состояния обоих правил и идентификатор нового ресурсного замера.
