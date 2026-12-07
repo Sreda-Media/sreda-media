@@ -62,7 +62,7 @@ def main() -> None:
     ):
         rule = rules[uid]
         models = {query["refId"]: query["model"] for query in rule["data"]}
-        expected = f'avg_over_time(probe_success{{job="sreda-external"}}[{window}])'
+        expected = f'avg_over_time(probe_success{{job="sreda-external",instance="https://sreda.sielom.ru/"}}[{window}])'
         if models["A"]["expr"] != expected or models["A"].get("instant") is not True:
             fail(f"{uid}: требуется числовая доступность за {window}")
         if models["B"].get("type") != "threshold" or rule["noDataState"] != "NoData":

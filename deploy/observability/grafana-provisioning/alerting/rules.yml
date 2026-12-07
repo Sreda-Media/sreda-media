@@ -346,7 +346,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: avg_over_time(probe_success{job="sreda-external"}[1h])
+              expr: avg_over_time(probe_success{job="sreda-external",instance="https://sreda.sielom.ru/"}[1h])
               instant: true
               range: false
               refId: A
@@ -394,7 +394,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: avg_over_time(probe_success{job="sreda-external"}[6h])
+              expr: avg_over_time(probe_success{job="sreda-external",instance="https://sreda.sielom.ru/"}[6h])
               instant: true
               range: false
               refId: A
