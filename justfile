@@ -281,3 +281,10 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Разовый нагрузочный smoke (issue #71); k6 не ставится автоматически.
+k6-site:
+    DRY_RUN="${DRY_RUN:-0}" bash scripts/run-k6.sh site
+
+k6-api:
+    DRY_RUN="${DRY_RUN:-0}" bash scripts/run-k6.sh cms-api
