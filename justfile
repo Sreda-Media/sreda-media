@@ -280,3 +280,20 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Прод/стендовый контур наблюдаемости (deploy/observability). Требует env-файл/переменные.
+obs-stack-up:
+    docker compose -f deploy/observability/docker-compose.yml up -d
+
+obs-stack-down:
+    docker compose -f deploy/observability/docker-compose.yml down --remove-orphans
+
+obs-stack-ps:
+    docker compose -f deploy/observability/docker-compose.yml ps
+
+# GlitchTip (профиль errors) — только после ресурсного gate #114 и настройки секретов.
+glitchtip-up:
+    docker compose -f deploy/observability/docker-compose.yml --profile errors up -d
+
+glitchtip-down:
+    docker compose -f deploy/observability/docker-compose.yml --profile errors down --remove-orphans
