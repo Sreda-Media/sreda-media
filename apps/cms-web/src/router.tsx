@@ -1,6 +1,7 @@
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { AppLayout } from "@/components/layout/AppLayout";
+import { LoadingState } from "@/components/layout/LoadingState";
 import { CandidatesListPage } from "@/pages/CandidatesListPage";
 import { CuratorDashboardPage } from "@/pages/CuratorDashboardPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -14,6 +15,7 @@ export function createRouter() {
       {
         path: "/",
         element: <AppLayout />,
+        hydrateFallbackElement: <LoadingState label="???????? ???????????" />,
         children: [
           {
             index: true,
