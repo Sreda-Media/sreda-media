@@ -38,6 +38,21 @@ def ping(suffix=""):
             raise RuntimeError("heartbeat rejected")
 
 
+def heartbeat_enabled():
+    return bool(os.environ.get("CMS_BACKUP_PING_URL"))
+
+
+def write_metric(state, start):
+    # node_exporter работает не от владельца: каталог должен быть traversable,
+    # snapshots внутри остаются 0700.
+    os.chmod(state, 0o755)
+    metrics = state / "cms_backup.prom.tmp"
+    metrics.write_text(f'cms_backup_last_success_timestamp_seconds {start.timestamp()}\n')
+    os.chmod(metrics, 0o644)
+    metrics.replace(state / "cms_backup.prom")
+    os.chmod(state / "cms_backup.prom", 0o644)
+
+
 def s3():
     return boto3.client("s3", config=Config(retries={"mode": "standard", "max_attempts": 4}))
 
@@ -186,14 +201,15 @@ def main():
                     for old in copies[30:]:
                         shutil.rmtree(old)
                     event("local_backup_saved", run=run, path=str(destination), sha256=digest)
+                    write_metric(state, start)
+                    if heartbeat_enabled():
+                        ping()
                     return
                 upload(s3(), os.environ["CMS_BACKUP_BUCKET"], path, start, run)
-                metrics = state / "cms_backup.prom.tmp"
-                metrics.write_text(f'cms_backup_last_success_timestamp_seconds {start.timestamp()}\n')
-                metrics.replace(state / "cms_backup.prom")
+                write_metric(state, start)
                 ping()
             except Exception:
-                if args.command == "backup":
+                if args.command == "backup" or (args.command == "local" and heartbeat_enabled()):
                     try:
                         ping("/fail")
                     except Exception:

@@ -31,7 +31,7 @@ python3 -m venv ~/.local/share/sreda-cms-backup/venv
 
 В файле `~/.config/sreda-cms-backup/local.env` (0600) задать `SREDA_BACKUP_AGE_RECIPIENT` и при необходимости `CMS_BACKUP_PING_URL` для внешнего heartbeat. Никогда не включать shell trace.
 
-После успеха создаётся `~/.local/state/sreda-cms-backup/cms_backup.prom`. При подключении к node_exporter смонтировать каталог только для чтения и настроить textfile collector с правом чтения этого файла. Правило свежести (`sreda-backup-stale`) использует `cms_backup_last_success_timestamp_seconds`, учитывает возраст более 86400 секунд и отсутствие ряда. Внешний heartbeat покрывает потерю всего хоста.
+После успеха создаётся `~/.local/state/sreda-cms-backup/cms_backup.prom` (0644; сам каталог `0755`, чтобы node_exporter мог его прочитать, snapshots внутри остаются `0700`). При подключении к node_exporter смонтировать каталог только для чтения и настроить textfile collector с правом чтения этого файла. Правило свежести (`sreda-backup-stale`) использует `cms_backup_last_success_timestamp_seconds`, учитывает возраст более 86400 секунд и отсутствие ряда. Внешний heartbeat покрывает потерю всего хоста.
 
 ## Восстановление и приёмка
 

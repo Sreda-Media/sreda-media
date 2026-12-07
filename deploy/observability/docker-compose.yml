@@ -82,9 +82,11 @@ services:
     image: prom/node-exporter:v1.10.2
     profiles: ["logs"]
     restart: unless-stopped
-    command: --path.rootfs=/host
+    command: --path.rootfs=/host --collector.textfile.directory=/textfile
     volumes:
       - /:/host:ro,rslave
+      # Textfile-метрика бэкапа CMS (cms_backup_last_success_timestamp_seconds).
+      - ${SREDA_BACKUP_STATE_DIR:-/srv/sreda/backup-state}:/textfile:ro
     ports:
       - "127.0.0.1:9100:9100"
     logging: *default-logging

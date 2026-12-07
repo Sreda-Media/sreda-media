@@ -1,0 +1,28 @@
+name: Backup heartbeat (external)
+
+# Внешний dead-man check без отдельного платного сервиса: если хост или
+# публичная витрина недоступны, job падает и GitHub отправляет письмо
+# maintainer'у. Свежесть самого бэкапа на живом хосте проверяет правило
+# sreda-backup-stale по метрике cms_backup_last_success_timestamp_seconds.
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Public site reachable
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sreda site responds 200
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 https://sreda.sielom.ru/ || true)
+          echo "sreda.sielom.ru: HTTP $code"
+          test "$code" = "200"
