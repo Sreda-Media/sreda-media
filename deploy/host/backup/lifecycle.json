@@ -1,0 +1,40 @@
+{
+  "Rules": [
+    {
+      "ID": "cms-daily",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "cms/sreda-cms-staging/daily/"
+      },
+      "Expiration": {
+        "Days": 30
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 1
+      }
+    },
+    {
+      "ID": "cms-monthly",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "cms/sreda-cms-staging/monthly/"
+      },
+      "Expiration": {
+        "Days": 93
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 1
+      }
+    },
+    {
+      "ID": "cms-delete-markers",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "cms/sreda-cms-staging/"
+      },
+      "Expiration": {
+        "ExpiredObjectDeleteMarker": true
+      }
+    }
+  ]
+}

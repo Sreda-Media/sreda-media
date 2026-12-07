@@ -1,4 +1,8 @@
-# The generic-api-key detector matched the public image tag valkey/valkey:8.0.13-alpine.
+# False positives: variable names and runtime-generated values, not secrets.
+# docs/adr/0021 mentions CMS_THROTTLE_REDIS_PASSWORD as a variable name.
+3ef43303e7ad919442b96c8e206d09947c4c9f60:docs/adr/0021-valkey-for-throttling.md:generic-api-key:29
+# tests build a redis:// URL with a random per-run password.
 4e9e81e61acf672c21dd66d0d8ef4701e21f7a62:apps/cms-api/tests/test_auth_valkey.py:generic-api-key:169
 4e9e81e61acf672c21dd66d0d8ef4701e21f7a62:deploy/host/docker-compose.prod.yaml:generic-api-key:103
-25573d091f2058dc02bb4696dce91ce1bafdad2d:docs/adr/0021-valkey-for-throttling.md:generic-api-key:29
+9959346a85e9f0b0568ab13b7f72f36cf47f9d2f:deploy/host/docker-compose.prod.yaml:generic-api-key:103
+9959346a85e9f0b0568ab13b7f72f36cf47f9d2f:apps/cms-api/tests/test_auth_valkey.py:generic-api-key:169

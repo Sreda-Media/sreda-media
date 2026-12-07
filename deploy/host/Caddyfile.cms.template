@@ -1,0 +1,133 @@
+# deploy/host/Caddyfile.cms.template
+#
+# Полный vhost CMS на одном origin с публичной витриной (ADR 0006 / 0016 / 0017).
+# Заменяет «сниппет-only» подход: маршрутизация, заголовки, логи и сжатие
+# описаны явно, как того требует ADR 0017 § 3 («~40 прозрачных строк под VCS»).
+#
+# Проверки конфигурации:
+#   caddy validate --config Caddyfile.cms --adapter caddyfile
+#   docker compose config
+#
+# Плейсхолдеры подставляет render-cms-caddy.py:
+#   {{SREDA_SITE_URL}}     https://sreda.sielom.ru
+#   {{CMS_API_UPSTREAM}}   cms-api:8000              (сервис из docker-compose.prod.yaml)
+#   {{CMS_WEB_ROOT}}       /srv/cms/current          (сборка React, base=/cms/)
+#   {{SITE_ROOT}}          /srv/sreda/current        (Astro, см. DEPLOYMENT.md)
+#
+# Синтаксис проверен по официальной документации Caddy:
+#   log / log_append ............ https://caddyserver.com/docs/caddyfile/directives/log
+#   format filter / query ...... https://caddyserver.com/docs/caddyfile/directives/log
+#   reverse_proxy / header_up .. https://caddyserver.com/docs/caddyfile/directives/reverse_proxy
+#   log_append ................. https://caddyserver.com/docs/caddyfile/directives/log_append
+#   {http.request.uuid} ........ https://github.com/caddyserver/caddy/pull/4285
+#   format filter / query ...... deploy/host/cms-log-redaction.snippet
+#
+# ВАЖНО: объявление сниппета должно идти ДО первого использования,
+# иначе Caddy падает с `File to import not found: cms-redact-auth-query`.
+import cms-log-redaction.snippet
+
+{
+	# ДВА логгера. http.log.error НЕ проходит через site-level `log`,
+	# поэтому 5xx и ошибки upstream иначе уйдут в логи с полным query.
+	# exclude/include убирают дублирование одной и той же записи.
+	log default {
+		output stdout
+		exclude http.log.error
+	}
+	log errors {
+		output stdout
+		include http.log.error
+		# Тот же фильтр, что и у access-логов: один источник правды.
+		import cms-redact-auth-query
+	}
+}
+
+(cms-django-request) {
+	header_up X-Request-Id {http.request.uuid}
+	{{EDGE_HEADERS}}
+}
+
+{{SREDA_SITE_URL}} {
+	log {
+		output stdout
+		import cms-redact-auth-query
+	}
+	log_skip /healthz
+	log_skip /readyz
+	# Caddy генерирует UUID на запрос; Django получает его в X-Request-Id
+	# (жёсткая перезапись недоверенного входящего значения, ADR 0017 § 3).
+	log_append request_id {http.request.uuid}
+
+	# --- React CMS (/cms/) ---
+	# Страница /cms/login получает invite-токен в location.hash.
+	# CSP разрешает только свои скрипты: никакой аналитики на входной странице.
+	handle /cms {
+		redir /cms/ 308
+	}
+	handle /cms/* {
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+			Referrer-Policy "no-referrer"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+		}
+		uri strip_prefix /cms
+		root * {{CMS_WEB_ROOT}}
+		try_files {path} /index.html
+		file_server
+	}
+
+	# --- Django: API / admin / docs / probes ---
+	# НЕ сжимаем ответы API. Caddy при `encode` сам корректно переписывает
+	# сильный ETag ("abc" -> "abc-gzip") и снимает суффикс с If-None-Match,
+	# поэтому 304 не ломается. Но (a) If-Match для условных ЗАПИСЕЙ (ADR 0019,
+	# 412/428 в 0.4) в этом механизме не описан, (b) у сжатого ответа нет
+	# Content-Length/Accept-Ranges, (c) дефолтный match `encode` включает
+	# application/json*, т.е. глобальный encode сжал бы и API. Держим API
+	# несжатым: JSON там копеечный, а семантика ETag/If-Match — критична.
+	# ETag/If-Match проходят через reverse_proxy без изменений.
+	handle /api/* {
+		reverse_proxy {{CMS_API_UPSTREAM}} {
+			import cms-django-request
+			header_down Referrer-Policy "no-referrer"
+			header_down X-Content-Type-Options "nosniff"
+		}
+	}
+	handle /admin {
+		redir /admin/ 308
+	}
+	@djangoAdmin path /admin/* /static/admin/*
+	handle @djangoAdmin {
+		reverse_proxy {{CMS_API_UPSTREAM}} {
+			import cms-django-request
+		}
+	}
+	handle /docs/* {
+		reverse_proxy {{CMS_API_UPSTREAM}} {
+			import cms-django-request
+		}
+	}
+	handle /healthz {
+		reverse_proxy {{CMS_API_UPSTREAM}} {
+			import cms-django-request
+		}
+	}
+	handle /readyz {
+		reverse_proxy {{CMS_API_UPSTREAM}} {
+			import cms-django-request
+		}
+	}
+
+	# --- Публичная витрина (Astro, статика) ---
+	# encode ТОЛЬКО здесь: статике ETag не нужен, а API выше не сжимается.
+	handle {
+		root * {{SITE_ROOT}}
+		encode gzip zstd
+		file_server
+	}
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}

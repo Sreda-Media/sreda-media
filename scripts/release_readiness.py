@@ -87,16 +87,20 @@ def alerts_row(rows):
     for group in groups:
         if isinstance(group, dict) and isinstance(group.get("rules"), list):
             rules.extend(rule for rule in group["rules"] if isinstance(rule, dict))
+    enabled_ok = {"sreda-slo-fast-burn", "sreda-slo-slow-burn"}
     enabled = []
+    unexpected = []
     for rule in rules:
         labels = rule.get("labels")
         level = labels.get("enabled", "false") if isinstance(labels, dict) else "false"
         if str(level).lower() == "true":
             enabled.append(str(rule.get("uid", "без uid")))
-    if enabled:
-        add(rows, "алерты", "NO", "включены: " + ", ".join(enabled))
+    unexpected = [uid for uid in enabled if uid not in enabled_ok]
+    if unexpected:
+        add(rows, "алерты", "NO", "неожиданно включены: " + ", ".join(unexpected))
     else:
-        add(rows, "алерты", "OK", f"{len(rules)} правил, все выключены")
+        add(rows, "алерты", "OK",
+            f"{len(rules)} правил, активны: " + (", ".join(enabled) or "нет"))
 
 
 def pr_row(rows):

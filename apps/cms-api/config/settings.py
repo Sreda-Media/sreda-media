@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     # Модули доменной логики и ядра
     "apps.core",
     "apps.users",
+    "apps.accounts",
     # Django-modern-rest (необходим для статики и шаблонов Swagger UI / OpenAPI)
     "dmr",
     # Стандартные приложения Django
@@ -53,6 +54,14 @@ if os.environ.get("DJANGO_QUALITY_GATE") == "1":
     INSTALLED_APPS.append("django_migration_linter")
 
 CSRF_FAILURE_VIEW = "config.api_problems.api_csrf_failure"
+# React отделён от Django (Caddy), поэтому доверённые origin задаёт typed config.
+CSRF_TRUSTED_ORIGINS = list(_runtime.csrf_trusted_origins)
+
+# NFR-SEC-02 / ADR 0009 §4: DB-сессии, host-only cookie, без broad Domain.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+# CSRF cookie читается React (штатно не HttpOnly); session cookie не разделяется с ним.
+CSRF_COOKIE_SAMESITE = "Lax"
 
 MIDDLEWARE = [
     "config.http_logging.request_logging",
@@ -80,7 +89,7 @@ ASGI_APPLICATION = "config.asgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -119,20 +128,8 @@ DATABASES = {
 # Для приложения 'apps.users' стандартным app_label остаётся 'users'
 AUTH_USER_MODEL = "users.CustomUser"
 
-AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
-    },
-]
+# Парольный вход закрыт (NFR-SEC-01): unusable password создаётся только
+# OIDC-flow, валидаторы паролей не нужны и оставляют ложный след парольного API.
 
 
 # Internationalization
@@ -171,6 +168,17 @@ DMR_SETTINGS = {
 
 
 # Email: SMTP и в dev, и в prod — console/locmem дают mail.E001 в check --deploy.
+# Throttling auth-эндпоинтов: счётчики DMR живут в штатном Django cache.
+# По умолчанию LocMemCache (per-process, временно). На проде с >1 воркером
+# заменить на RedisCache через CMS_CACHE_BACKEND / CMS_CACHE_LOCATION — код
+# контроллеров и провайдеров при этом не меняется (ADR 0015: Redis не запрещён).
+CACHES = {
+    "default": {
+        "BACKEND": _runtime.cache_backend,
+        "LOCATION": _runtime.cache_location,
+    },
+}
+
 MAILERS = {
     "default": {
         "BACKEND": _runtime.email_backend,

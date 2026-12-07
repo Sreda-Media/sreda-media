@@ -1,0 +1,38 @@
+# Санитизация access-логов Caddy для CMS (AUTH-01–04, ADR 0005/0019).
+#
+# ВЕРИФИЦИРОВАНО по официальной документации Caddy:
+#   https://caddyserver.com/docs/caddyfile/directives/log
+# `format filter` и фильтр `query` входят в ядро Caddy (не требуют xcaddy).
+#
+# ПОЧЕМУ: GET /api/v1/auth/telegram/callback/?code=…&state=… по умолчанию
+# попадает в `request>uri` JSON-лога Caddy, откуда Alloy уносит его в Loki
+# (deploy/observability/alloy-config.alloy: «забираем как есть»). code/state —
+# одноразовые секреты входа; их сохранение в логах = утечка (спека § 6).
+#
+# КАК ПРИМЕНЯТЬ (зона Костяна, CONTRIBUTING.md, ADR 0016/0017):
+#   1. Файл импортируется `Caddyfile.cms.template` (там же два логгера —
+#      access и http.log.error). Сниппет — единственный источник правил.
+#   2. Canary-проверка после deploy: запрос с синтетическими code/state,
+#      затем grep по stdout Caddy И Loki — значений быть не должно.
+#
+# Что СОХРАНЯЕМ (прозрачность не страдает): путь, метод, status, duration,
+# request_id, X-Request-Id, `error` (безопасная категория отказа провайдера).
+# Удаляем только значения, а не сам факт запроса.
+#
+# `invitation_token` здесь НЕ удаляем: он приходит в теле POST (§ 2) или в
+# URL fragment (#invite=...), а fragment вообще не отправляется на сервер и
+# не попадает в request>uri. Правило было мёртвым — срезано. Если фронт
+# когда-нибудь начнёт класть токен в query, правило надо вернуть.
+
+(cms-redact-auth-query) {
+	format filter {
+		request>uri query {
+			delete code
+			delete state
+			delete error_description
+		}
+		# Referer может унести query callback при дальнейшей навигации.
+		request>headers>Referer delete
+		wrap json
+	}
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypted offsite PostgreSQL backup of Sreda CMS
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/sreda-cms-backup/venv/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/sreda-cms-backup/env
+ExecStart=%h/.local/share/sreda-cms-backup/venv/bin/python %h/.local/share/sreda-cms-backup/cms_backup.py backup
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=yes
+TimeoutStartSec=2h

@@ -81,7 +81,7 @@ def main():
             budget = budget_path.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
             fail_all([f"resource-budget.md: не удалось прочитать: {exc}"])
-        for needle in ("500", "20%", "ADR 0006", "idle", "peak"):
+        for needle in ("500", "512", "ADR 0006", "idle", "peak"):
             if needle not in budget:
                 errors.append(f"resource-budget.md: нет '{needle}'")
 

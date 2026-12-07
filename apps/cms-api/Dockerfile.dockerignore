@@ -1,0 +1,12 @@
+**
+!pyproject.toml
+!uv.lock
+!apps/cms-api/pyproject.toml
+!apps/cms-api/README.md
+!apps/cms-api/.env.deploy-check
+!apps/cms-api/manage.py
+!apps/cms-api/apps/**
+!apps/cms-api/config/**
+!apps/cms-api/templates/**
+**/__pycache__
+**/*.pyc

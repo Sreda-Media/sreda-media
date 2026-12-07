@@ -1,8 +1,8 @@
 # DevOps — текущий статус
 
-> **Ветка:** `observability/foundation`  
-> **Обновлено:** 25.11.2026  
-> **Ответственный:** Костян (Zisvit), DevOps  
+> **Ветка:** `feat/cms-telegram-auth-redis-staging`  
+> **Обновлено:** 08.12.2026  
+> **Ответственный:** Костян (Zisvit), DevOps; актуализация по фактическому контуру — Илья  
 > **Принцип:** готовим заранее, включаем только когда объект и адрес существуют.
 
 Эта страница — короткий срез последних DevOps-задач: что уже лежит в ветке, что
@@ -14,6 +14,11 @@
 
 | Коммит | Тема | Суть |
 | --- | --- | --- |
+| `3b88595` | `fix(ci): install pnpm and Node before building the site in deploy workflow` | `pnpm/action-setup`, Node 22, `pnpm install` перед `just build-site`; иначе CI падал. |
+| `5457e94` | `feat(backup): emit freshness metric and heartbeat from local mode` | `cms_backup.prom` в local-режиме, textfile collector, GitHub dead-man check. |
+| `04e9412` | `feat(observability): add filtered Alloy and docker-socket-proxy` | Только `sreda-*` контейнеры, чужие логи не текут. |
+| `ddcc32f` | `fix(observability): make Telegram contact point provision on shared host` | Block scalar для `chatid`, proxy для Telegram API. |
+| `1602978` | `feat(deploy): auto-deploy site to production on merge` | Push в `main` → SSG → SSH forced-command → atomic release → smoke. |
 | `b3651cc` | `chore(devops): add deploy gates and non-blocking CI drills` | Deploy workflow как код, smoke-проверка, периодические алерты, Docker lint, dependency review и OSV, MkDocs в `verify`. |
 | `3c631b7` | `chore(devops): add local guards, caches and coverage drills` | Кеши инструментов, coverage, link checker, валидация Uptime Kuma, `pre-commit`, `verify-artifact`, ротация секретов. |
 | `6a1f51c` | `chore(devops): add uptime kuma config and ci drills` | `monitors.json`, provision-скрипт, restore-drill, Lighthouse-заготовка, Trivy v0.35.0. |
@@ -44,40 +49,40 @@
 | --- | --- | --- | --- |
 | `ci` | `ci.yml`, PR и `push main` | Да | Единственный обязательный статус в ruleset. |
 | `log-schema`, `workflows-lint`, `conventions`, `config-lint`, `secrets`, `ops-checks`, `tests`, `site-build`, `cms-api` | внутри `ci.yml` | Да | Базовые проверки и `ops-checks` идут всегда; компонентные — path-aware, пропуск допустим только если проверка не применима. |
-| `check-image-pins`, `check-host-config`, `check-runbook`, `check-uptime`, `check-ops-policy` | `ops-checks.yml` (через `just`), внутри `ci` | Да | Те же рецепты доступны локально в `just verify`; зелёный `ci` покрывает `deploy/`, `scripts/` и команды runbook. |
-| `check-alerts`, `check-slo`, `check-alert-runbooks`, `check-env-contract`, `check-ports`, `audit-workflows`, `audit-hardening`, `docs-build` | `just verify` | Нет | Только локально; в обязательный статус `ci` не входят. |
+| `check-image-pins`, `check-host-config`, `check-runbook`, `check-uptime`, `check-ops-policy`, `check-alerts`, `check-alert-runbooks`, `check-slo`, `logs-profile-check`, `check-env-contract`, `check-ports` | `ops-checks.yml` (через `just`), внутри `ci` | Да | Те же рецепты доступны локально в `just verify`; зелёный `ci` покрывает `deploy/`, `scripts/` и команды runbook. |
+| `audit-workflows`, `audit-hardening` | `workflows-lint.yml` (через `just`), внутри `ci` | Да | SHA-пины и права workflow проверяются вместе с actionlint/zizmor. |
+| `docs-build` | `conventions.yml` (через `just`), внутри `ci` | Да | MkDocs strict собирается на каждом PR, а не только в ежедневном `docs-pages`. |
+| `just verify` | Локально | — | Полный локальный gate; каждый его рецепт входит в один из job'ов `ci` (часть — path-aware). |
 | `supply-chain`, `dependency-review`, `coverage`, `docs-links`, `backup-drill`, `alert-drill`, `lighthouse`, `restore-drill` | Отдельные workflow | Нет | `continue-on-error` или вне `needs` агрегатора. |
-| `deploy.yml` | `workflow_dispatch` | Нет | Guard `ENABLE_DEPLOY`, `dry_run=true` по умолчанию. |
+| `deploy.yml` | `push main` (`apps/site/**`) + `workflow_dispatch` | Нет | Guard `ENABLE_DEPLOY`; push выкладывает сразу, ручной запуск по умолчанию `dry_run=true`. |
 | `docs-pages.yml` | `workflow_dispatch` + ежедневный `docs-check` | Нет | Публикация только при `ENABLE_DOCS_PAGES=true`. |
 
 ## Новые проверки готового контура
 
 | Проверка | Запуск | Суть |
 | --- | --- | --- |
-| `check-host-config` | `just verify` | Хостовые шаблоны Caddy/Docker/journald как код, без секретов и реального домена. |
-| `check-slo` | `just verify` | Сверка `docs/slo.md`, `slo.json`, дашборда и выключенных правил алертов. |
-| `check-runbook` | `just verify` | Команды `just` и `scripts/*` в bash-блоках `docs/*.md` сверены с репозиторием. |
-| `audit-workflows` | `just verify` | SHA-пины внешних GitHub Actions в workflow. |
-| `audit-hardening` | `just verify` (обязательно) | Права workflow, persist-credentials, отсутствие github.event.* в run:. |
-| `check-alert-runbooks` | `just verify` (обязательно) | Каждое правило алерта ссылается на существующий якорь в runbook. |
+| `check-host-config` | `just verify` / CI | Хостовые шаблоны Caddy/Docker/journald как код, без секретов и реального домена. |
+| `check-slo` | `just verify` / CI | Сверка `docs/slo.md`, `slo.json`, дашборда и выключенных правил алертов. |
+| `check-runbook` | `just verify` / CI | Команды `just` и `scripts/*` в bash-блоках `docs/*.md` сверены с репозиторием. |
+| `audit-workflows` | `just verify` / CI | SHA-пины внешних GitHub Actions в workflow. |
+| `audit-hardening` | `just verify` / CI | Права workflow, persist-credentials, отсутствие github.event.* в run:. |
+| `check-alert-runbooks` | `just verify` / CI | Каждое правило алерта ссылается на существующий якорь в runbook. |
 | `doctor` | Отдельно | Справка по инструментам, всегда exit 0; ничего не включает. |
 | `dr-drill` | Отдельно | DR-репетиция во временном каталоге, без `/srv` и systemd. |
 | `check-github-policy` | Отдельно, read-only | Только чтение защиты `main`; GitHub не меняется. |
 | `release-manifest` | Вручную, вне `verify` и CI | Манифест артефакта как код, без подписи и выкладки. |
-| `check-env-contract` | `just verify` | Имена `${VAR}` сверены с шаблонами окружения, значения не печатаются. |
-| `check-ports` | `just verify` | Карта портов dev/prod, только `127.0.0.1`, без коллизий. |
-| `check-image-pins` | `just verify` | Образы зафиксированы; `latest` запрещён кроме GLITCHTIP. |
-| `check-ops-policy` | `just verify` | Backup 24ч, ресурсный gate ADR 0006 §4, дефолты логирования. |
+| `check-env-contract` | `just verify` / CI | Имена `${VAR}` сверены с шаблонами окружения, значения не печатаются. |
+| `check-ports` | `just verify` / CI | Карта портов dev/prod, только `127.0.0.1`, без коллизий. |
+| `check-image-pins` | `just verify` / CI | Образы зафиксированы по тегу или digest; `latest` запрещён. |
+| `check-ops-policy` | `just verify` / CI | Backup 24ч, ресурсный gate ADR 0006 §4, дефолты логирования. |
 | `release-readiness` | Вручную, вне `verify` и CI | Таблица готовности с вердиктом `READY`/`NO-GO`; ничего не включает. |
 | `check-commits` | Вручную, вне `verify` и CI | Subject, тело и `Refs:` новых коммитов. |
 | `check-issues` | Вручную, вне `verify` и CI | Read-only отчёт о карточках без label/assignee и stale. |
 
-Все проверки подготовлены, но ничего не включают в прод: правила алертов
-остаются выключенными, выкладка и включение мониторов — отдельные решения после
-адреса и PR #16. Хостовые шаблоны, SLO/DR, DX-утилиты и read-only политика
-реализованы этим набором коммитов, поэтому в разделе «Идеи на потом» остались
-только нереализованные пункты. SBOM уже загружается как артефакт в
-`supply-chain.yml`; повторно добавлять его не нужно.
+Правила алертов остаются выключенными до ресурсного gate; Telegram-доставка уже
+проверена. Выкладка активируется после PR/merge CD-ветки. Хостовые шаблоны,
+SLO/DR, DX-утилиты и read-only политика реализованы; SBOM загружается как
+артефакт в `supply-chain.yml`.
 
 ## Локальные команды
 
@@ -102,38 +107,52 @@ just logs-profile-check  # profiles/logs и датасорс Grafana без за
 just build-site
 just sign-artifact dist
 just verify-artifact dist
-just smoke https://sreda.sielom.ru   # только после Q-1
+just smoke https://sreda.sielom.ru
 ```
+
+## Статус на 08.12.2026
+
+| Задача | Что сделано | Что осталось |
+| --- | --- | --- |
+| CD витрины | Production-витрина работает (`https://sreda.sielom.ru`, HTTPS + smoke). SSH-приёмник `ci-deploy.sh` с forced-command установлен и проверен. `deploy.yml` дополнен узлом/`pnpm` и запушен в ветку; `ENABLE_DEPLOY=true`, ключ и known_hosts в environment `sreda-production`. | Провести через PR в `main`; затем dry run, штатная выкладка и rollback с публичным smoke. |
+| CD CMS staging | `cms-staging.yml` и релиз с Valkey лежат в ветке; Environment `cms-staging`, переменные и SSH-секреты заведены. Стенд работает на предыдущем релизе. | Провести через PR в `main`; вручную прогнать workflow, проверить вход на Valkey и совместимость отката. |
+| Ресурсный gate | Активный замер v2 завершён 08.12.2026: 43 samples, стек **376–392 MiB RAM**, CPU 3.4–3.8% одного ядра, диск +29 MiB, Loki принял 18 000/18 000 строк, OOM/рестартов 0. Вердикт — **PASS**, подробности в [gate-report.md](gate-report.md). | Решение по `logs` зафиксировано (оставить), по `sql` — не включать. |
+| `sreda-external` и правила | Проба активна на `https://sreda.sielom.ru/` через `host-gateway`: `up=1`, `probe_success=1`, HTTP 200. Оба SLO-дашборда получают данные из `prometheus` (проверено `/api/ds/query`). Выражения закреплены на prod `instance`. **08.12.2026 включены `sreda-slo-fast-burn` и `sreda-slo-slow-burn`** (health: ok, state: inactive); `sreda-backup-stale` выключен и ждёт метрику. | Проверки конфигурации зелёные; `gate-report.md` приложен. |
+| Доставка алертов | Серверный contact point `sreda-telegram` провизионится. Telegram API с хоста недоступен напрямую — добавлен `HTTPS_PROXY`/`HTTP_PROXY` и `NO_PROXY` для внутренних датасорсов. Один Test вернул HTTP 200, сообщение пришло в чат. | Ничего; критерий — одно тестовое сообщение. |
+| Offsite-бэкап CMS | Yandex Object Storage исключён из-за бюджета. Локальный cron + age + SHA-256 работает; `local`-режим пишет `cms_backup.prom` (`cms_backup_last_success_timestamp_seconds`), метрика уже скрейпится Prometheus. Добавлен ежедневный GitHub-чек доступности сайта (потеря хоста) и поддержка `CMS_BACKUP_PING_URL`. | Опционально задать `CMS_BACKUP_PING_URL` (HealthAPI/healthchecks.io/Uptime Kuma) для push-heartbeat. |
 
 ## Подготовлено, но не включено
 
 | Что | Почему выключено | Как включить |
 | --- | --- | --- |
-| Реальная выкладка через `deploy.yml` | Нет сайта в `main` (PR #16) и финального адреса (Q-1) | `ENABLE_DEPLOY=true`, `dry_run=false`, `base_url` |
-| Публикация MkDocs на GitHub Pages | Нужно решение по адресу и budgets | `ENABLE_DOCS_PAGES=true` + dispatch |
-| Uptime Kuma мониторы | Предполагают существующий URL | Применить `scripts/provision-uptime-kuma.sh` после Q-1 |
-| Правила Grafana Alerting | Не хотим алертов о несуществующем сайте | Заменить `labels.enabled` на `"true"` и задать Telegram env |
-| Внешняя независимая точка проверки | Один VPS = одна точка отказа | Отдельный провайдер или сервис после решения Ильи |
-| Реальный smoke и Lighthouse | Ждут `apps/site` и адрес | После слияния PR #16 и Q-1 |
+| Мерж CD-ветки в `main` | Изменения запушены в `feat/cms-telegram-auth-redis-staging`; `main` пока со старым `deploy.yml` | PR → merge; после merge push в `apps/site/**` выкладывает сам |
+| Uptime Kuma мониторы | Требуется настройка мониторов для production URL | Применить `scripts/provision-uptime-kuma.sh` |
+| Два правила сгорания бюджета | **Включены 08.12.2026** после gate (health: ok, state: inactive) | Ничего |
+| `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён) | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
+| Внешняя независимая точка проверки | Один VPS = одна точка отказа | Отдельный провайдер/сервис или ежедневный GitHub-чек (уже добавлен для потери хоста) |
+| Lighthouse для production | Требуется настройка проверки для подтверждённого URL | Использовать `https://sreda.sielom.ru` |
 | Keyless provenance | `workflow_dispatch` c guard `ENABLE_PROVENANCE`, включается решением по ADR 0006 | `ENABLE_PROVENANCE=true` + dispatch на main |
-| Синтетическая проверка | Без `SREDA_SITE_URL` честно сообщает «проверка не настроена» | Задать `SREDA_SITE_URL` после Q-1 |
+| Синтетическая проверка | Без `SREDA_SITE_URL` честно сообщает «проверка не настроена» | Задать `SREDA_SITE_URL` в окружении хоста после Q-1 (это не GitHub variable) |
 | Манифест релиза | Готов как рецепт, но не входит в CI | `just release-manifest dist` после появления артефакта |
-| Отчёт `release-readiness` | Вердикт `NO-GO` — нормальное состояние до слияния PR #16 и адреса Q-1: нет артефакта, флагов и QA-адреса | После PR #16/Q-1 и появления артефакта `just release-readiness` пересчитает таблицу и покажет `READY` |
-| Prometheus, node_exporter и blackbox_exporter | Метричный контур под `--profile logs`; по умолчанию не поднимается | Только после ресурсного gate ADR 0006 §4, `docker compose --profile logs up -d` |
-| Внешняя проба `sreda-external` | `job` лежит в шаблоне с `${SREDA_SITE_URL}` и не активен | После PR #16/Q-1: `envsubst` в `prometheus.yml` и перезапуск profiled-сервиса |
+| Отчёт `release-readiness` | Вердикт зависит от флагов и артефакта | Пересчитать после merge и первой выкладки |
+| Push-heartbeat бэкапа | Код поддержан, URL не задан | `CMS_BACKUP_PING_URL` в `~/.config/sreda-cms-backup/local.env` (HealthAPI/healthchecks.io/Uptime Kuma) |
+
+Публикация MkDocs Pages уже включена (`ENABLE_DOCS_PAGES=true`): ежедневный `docs-check` идёт, вопрос по адресу и бюджету закрыт.
+
+Q-1 для витрины закрыт 7 декабря 2026 года. DNS, HTTPS и ручной smoke
+проверены из внешней сети. [Подробности проверки](DEPLOYMENT.md).
 
 ## Блокирующие зависимости
 
-- **PR #16** — минимальный Astro-сайт в `main`; без него `build-site` честно пропускается.
-- **Q-1 с Артёмом** — домен, DNS и тестовый адрес выкладки.
-- **ENABLE_DEPLOY / ENABLE_DOCS_PAGES** — флаги включаются отдельно, не «по умолчанию».
-- **ADR 0006** — финальное решение о хостинге остаётся за Ильёй; включение метрик (`--profile logs`) дополнительно ждёт ресурсного gate §4.
-- **#14** — независимый мониторинг и уведомления после появления объекта наблюдения.
+- **PR #16** — влит, `apps/site` в `main`; `build-site` больше не пропускается.
+- **ENABLE_DEPLOY** — включён (`true`), секреты и переменные environment заданы; остался PR/merge CD-ветки.
+- **ADR 0006** — финальное решение о хостинге за Ильёй; `--profile logs` уже запущен, активный gate v2 измеряет стоимость стека на shared-host.
+- **#14** — независимый мониторинг и уведомления: Telegram-доставка подтверждена, правила ждут gate.
 
 ## Правила работы в этой ветке
 
 1. `serv` — личный сервер пользователя, не используется и не трогается.
-2. Новый PR не создаётся: работа продолжается в существующей ветке `observability/foundation`.
+2. Работа продолжается в ветке `feat/cms-telegram-auth-redis-staging`; PR — после стабилизации CD/Valkey-части.
 3. Версия Ильи авторитетна: `check_log_schema.py`, `justfile`, `ci.yml` и `CONTRIBUTING.md` взяты из PR #45.
 4. Коммиты — conventional commits с подробным телом: вся контекстная информация в коммите, не в PR-описании.
 5. Ничего не включаем в прод до адреса и явного решения: подготовка ≠ включение.
@@ -149,6 +168,7 @@ just smoke https://sreda.sielom.ru   # только после Q-1
 - [Шаблон инцидента](incidents/template.md) — влияние, хронология, корень проблемы и action items.
 - [Ротация ключа бэкапов](BACKUP-KEY-ROTATION.md) — смена `age`-ключа и перешифрование бэкапов.
 - `docs/resource-budget.md` — лимиты и gate включения метрик по ADR 0006 §4.
+- [gate-report.md](gate-report.md) — результаты активного замера и вердикт.
 - [ADR 0005](adr/0005-observability-glitchtip.md) — логи и стек наблюдаемости.
 - [ADR 0015](adr/0015-runtime-and-data-operations.md) — неизменяемые артефакты и операции.
 - [Issue #9](https://github.com/Sreda-Media/sreda-media/issues/9) — эпик CI и выкладки.
@@ -164,18 +184,7 @@ just smoke https://sreda.sielom.ru   # только после Q-1
 
 ## Порядок включения SLO-алертов
 
-Включение — отдельный коммит, только после слияния PR #16 и получения адреса Q-1:
-
-1. Заполнить Telegram contact point через env `GRAFANA_TELEGRAM_BOT_TOKEN` и `GRAFANA_TELEGRAM_CHAT_ID`.
-2. В `deploy/observability/grafana-provisioning/alerting/rules.yml` заменить `labels.enabled: "false"` на `"true"` только у трёх SLO-правил.
-3. В ТОМ ЖЕ коммите включения обновить `scripts/check_alert_rules.py` и
-   `scripts/check_slo.py`: разрешить `enabled: "true"` ровно для трёх UID из
-   `deploy/observability/slo.json` (`rule_uids`), для остальных правил оставить
-   `"false"`. Затем запустить `just check-alerts`, `just check-slo` и `just verify`
-   и убедиться, что все проверки зелёные. Пока проверки не обновлены, шаг 3
-   завершится FAIL — это ожидаемое поведение текущего контура.
-4. Применить `deploy/observability/grafana-dashboards-gated/slo-external.json` после настройки внешнего probe: файл лежит ВНЕ каталога `grafana-dashboards/`, который монтируется в Grafana, поэтому сейчас он не попадает в авто-провизионинг. Job `sreda-external` должен быть настроен в blackbox-экспортере — сейчас его нет ни в одном scrape-конфиге.
-5. Записать дату включения в этот раздел.
-
-До выполнения этих шагов алерты остаются выключенными, а `just check-alerts`
-проверяет именно выключенное состояние.
+1. Пройти ресурсный gate: активный замер (~43 мин) с нагрузкой 2/5/10/15 RPS и log-burst, guard только по памяти. Сохранить `up`, `probe_success`, `probe_http_status_code` и маржинальную RAM стека.
+2. Проверить Telegram одним тестовым сообщением contact point (критерий — ровно одно сообщение в нужном чате; Firing/Resolved не гоняем, чтобы не спамить).
+3. После приёмки включены только `sreda-slo-fast-burn` и `sreda-slo-slow-burn` (08.12.2026, вместе с проверками). `sreda-backup-stale` ждёт метрику `cms_backup_last_success_timestamp_seconds`.
+4. Записать дату, состояния обоих правил и идентификатор нового ресурсного замера.
