@@ -442,7 +442,7 @@ groups:
               to: 0
             datasourceUid: prometheus
             model:
-              expr: time() - backup_last_success_timestamp > 24 * 3600
+              expr: time() - cms_backup_last_success_timestamp_seconds > 24 * 3600
               queryType: instant
               refId: A
           - refId: B
