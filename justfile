@@ -280,3 +280,19 @@ chaos-drill:
 # Демо-дайджест по фиксированным локальным событиям, без сети и секретов.
 sre-digest:
     python3 scripts/log_digest.py
+
+# Локальный HTTPS-preview статики (Caddy internal CA, самоподписанный сертификат).
+# Требует Docker и собранный dist/ (just build-site).
+serve-https:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ ! -d dist ]; then
+        echo "Нет dist/. Сначала соберите статику: uvx --from rust-just just build-site" >&2
+        exit 1
+    fi
+    echo "HTTPS preview: https://localhost:8443 (сертификат локальный, используйте curl -k)"
+    docker run --rm --name sreda-caddy-local \
+      -p 8443:8443 \
+      -v "$PWD/dist:/srv/sreda/current:ro" \
+      -v "$PWD/deploy/host/Caddyfile.dev:/etc/caddy/Caddyfile:ro" \
+      caddy:2-alpine
