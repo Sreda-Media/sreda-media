@@ -61,13 +61,13 @@ def _free_port():
 
 
 @contextmanager
-def _replica(redis_url, log_file):
+def _replica(valkey_url, log_file):
     port = _free_port()
     db = connection.settings_dict
     env = os.environ | {
         "DJANGO_ENV": "dev",
         "DJANGO_ALLOWED_HOSTS": "127.0.0.1",
-        "CMS_THROTTLE_REDIS_URL": redis_url,
+        "CMS_THROTTLE_REDIS_URL": valkey_url,
         **{f"POSTGRES_{key}": str(db[key]) for key in ("USER", "PASSWORD", "HOST", "PORT")},
         "POSTGRES_DB": db["NAME"],
     }
@@ -110,7 +110,7 @@ def _limited_request(origin, path, ip):
         return _login_post(client, origin, path, body, ip)
 
 
-def _assert_shared_limits(origins, redis_client):
+def _assert_shared_limits(origins, valkey_client):
     for path, limit, permitted in [(START, 10, 200), (CALLBACK, 20, 400), (INVITATIONS, 30, 401)]:
         with ThreadPoolExecutor(max_workers=12) as executor:
             futures = [executor.submit(_limited_request, origins[i % 2], path, "192.0.2.1") for i in range(limit + 8)]
@@ -119,16 +119,16 @@ def _assert_shared_limits(origins, redis_client):
         assert all(int(response.headers["Retry-After"]) > 0 for response in responses if response.status_code == 429)
         assert _limited_request(origins[1], path, "192.0.2.2").status_code == permitted
 
-    keys = list(redis_client.scan_iter(match="ClientAddr::*"))
+    keys = list(valkey_client.scan_iter(match="ClientAddr::*"))
     assert len(keys) == 6
     for key in keys:
-        assert 0 < redis_client.ttl(key) <= 60
-        redis_client.pexpire(key, 1)
-    _wait_for(lambda: not list(redis_client.scan_iter(match="ClientAddr::*")))
+        assert 0 < valkey_client.ttl(key) <= 60
+        valkey_client.pexpire(key, 1)
+    _wait_for(lambda: not list(valkey_client.scan_iter(match="ClientAddr::*")))
     assert _limited_request(origins[0], START, "192.0.2.1").status_code == 200
 
 
-def _assert_outage(origin, client, box, redis_client):
+def _assert_outage(origin, client, box, valkey_client):
     container = box.get_wrapped_container()
     container.pause()
     try:
@@ -150,35 +150,35 @@ def _assert_outage(origin, client, box, redis_client):
     for _ in range(10):
         assert _limited_request(origin, START, "192.0.2.4").status_code == 200
     container.restart(timeout=5)
-    _wait_for(redis_client.ping)
+    _wait_for(valkey_client.ping)
     assert _limited_request(origin, START, "192.0.2.4").status_code == 429
 
 
 @pytest.mark.django_db(transaction=True)
-def test_real_redis_and_postgres_across_replicas(tmp_path):
+def test_real_valkey_and_postgres_across_replicas(tmp_path):
     if not _docker_available():
         if os.environ.get("CI") == "true":
-            pytest.fail("Docker must be available in CI for the two-replica Redis check")
-        pytest.skip("Two-replica Redis check requires Docker")
+            pytest.fail("Docker must be available in CI for the two-replica Valkey check")
+        pytest.skip("Two-replica Valkey check requires Docker")
 
     invite = InvitationService(get_settings(), SystemClock()).issue_system_invitation("admin")
     token = parse_qs(urlsplit(invite).fragment)["invite"][0]
     password = secrets.token_hex(24)
     port = _free_port()
     with (
-        DockerContainer("redis:8.6.9-alpine")
-        .with_command(f"redis-server --appendonly yes --appendfsync everysec --requirepass {password}")
+        DockerContainer("valkey/valkey:8.0.13-alpine")
+        .with_command(f"valkey-server --appendonly yes --appendfsync everysec --requirepass {password}")
         .with_bind_ports(6379, port) as box
     ):
-        redis_url = f"redis://:{password}@{box.get_container_host_ip()}:{port}/0"
+        valkey_url = f"redis://:{password}@{box.get_container_host_ip()}:{port}/0"
         with (
-            Redis.from_url(redis_url, socket_timeout=1) as redis_client,
+            Redis.from_url(valkey_url, socket_timeout=1) as valkey_client,
             httpx.Client(timeout=5, trust_env=False) as client,
-            _replica(redis_url, tmp_path / "replica-b.log") as replica_b,
+            _replica(valkey_url, tmp_path / "replica-b.log") as replica_b,
         ):
-            _wait_for(redis_client.ping)
-            with _replica(redis_url, tmp_path / "replica-a.log") as replica_a:
-                _assert_shared_limits((replica_a, replica_b), redis_client)
+            _wait_for(valkey_client.ping)
+            with _replica(valkey_url, tmp_path / "replica-a.log") as replica_a:
+                _assert_shared_limits((replica_a, replica_b), valkey_client)
                 started = _login_post(client, replica_a, START, {"invitation_token": token}, "192.0.2.5")
                 assert started.status_code == 200
                 state = parse_qs(urlsplit(started.json()["authorization_url"]).query)["state"][0]
@@ -190,8 +190,8 @@ def test_real_redis_and_postgres_across_replicas(tmp_path):
             profile = client.get(replica_b + ME).json()
             assert profile["role"] == "admin"
             assert Invitation.objects.filter(consumed_at__isnull=False).count() == 1
-            with _replica(redis_url, tmp_path / "replica-a-restarted.log") as restarted:
+            with _replica(valkey_url, tmp_path / "replica-a-restarted.log") as restarted:
                 assert client.get(restarted + ME).json() == profile
                 assert _limited_request(restarted, START, "192.0.2.5").status_code == 429
-            _assert_outage(replica_b, client, box, redis_client)
+            _assert_outage(replica_b, client, box, valkey_client)
             assert Invitation.objects.count() == 1

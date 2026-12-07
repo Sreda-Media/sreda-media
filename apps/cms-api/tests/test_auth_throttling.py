@@ -3,7 +3,7 @@
 import pytest
 from django.test import Client
 from dmr.throttling import AsyncThrottle
-from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import ConnectionError as ValkeyConnectionError
 
 from apps.users.models import CustomUser
 from config.runtime import get_settings
@@ -12,9 +12,9 @@ START = "/api/v1/auth/telegram/start/"
 
 
 @pytest.mark.django_db
-def test_redis_failure_returns_service_unavailable(monkeypatch, fake_oidc):
+def test_valkey_failure_returns_service_unavailable(monkeypatch, fake_oidc):
     async def unavailable(*_args):
-        raise RedisConnectionError
+        raise ValkeyConnectionError
 
     monkeypatch.setattr(AsyncThrottle, "__call__", unavailable)
     response = Client().post(START, {}, content_type="application/json")

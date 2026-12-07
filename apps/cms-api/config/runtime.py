@@ -104,6 +104,7 @@ class AppSettings(BaseSettings):
     auth_flow_ttl_seconds: int = Field(default=600, ge=30, validation_alias="AUTH_FLOW_TTL_SECONDS")
 
     # --- Throttling auth-эндпоинтов (ADR 0017 § 3) ---
+    #: Valkey/Redis URL. Схема остаётся ``redis://``: это протокол, а не сервер.
     throttle_redis_url: SecretStr = Field(default=SecretStr(""), validation_alias="CMS_THROTTLE_REDIS_URL")
     cache_backend: str = Field(
         default="django.core.cache.backends.locmem.LocMemCache",

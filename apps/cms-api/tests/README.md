@@ -24,8 +24,8 @@ dev-группе `pyproject.toml`. Тесты конфигурации и лог
 | `test_auth_concurrency.py` | Настоящая гонка: два потока, две независимые транзакции PostgreSQL, один invite; ASGI-стек через `AsyncClient` (сессионная попытка однократна, logout, деактивация → 403). Выполняется всегда. |
 | `test_auth_containers.py` | Те же сценарии на PostgreSQL из Docker (`testcontainers`). **Скипается без демона Docker** — это не замена `test_auth_concurrency.py`, а воспроизводимый CI-дубль. В CI с Docker оба набора обязаны быть зелёными. |
 | `test_auth_policy.py` | RBAC + объектные проверки по связям (AC-7) на фиктивном контракте `MaterialRelation`; интеграция с реальным `Content` — отдельный PR (#25/#30). |
-| `test_auth_throttling.py` | Контракт `429` с `Retry-After` и `503` с типом ошибки Redis. |
-| `test_auth_redis.py` | Два процесса Daphne делят Redis и PostgreSQL. Проверяются параллельные запросы, TTL, вход через разные реплики, перезапуск, сбой и восстановление Redis. В CI отсутствие Docker считается ошибкой. |
+| `test_auth_throttling.py` | Контракт `429` с `Retry-After` и `503` с типом ошибки Valkey. |
+| `test_auth_valkey.py` | Два процесса Daphne делят Valkey и PostgreSQL. Проверяются параллельные запросы, TTL, вход через разные реплики, перезапуск, сбой и восстановление Valkey. В CI отсутствие Docker считается ошибкой. |
 
 Запуск только контейнерных тестов при наличии Docker:
-`uv run pytest tests/test_auth_containers.py tests/test_auth_redis.py -q -rs`.
+`uv run pytest tests/test_auth_containers.py tests/test_auth_valkey.py -q -rs`.
