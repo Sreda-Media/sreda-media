@@ -249,6 +249,11 @@ alert-drill:
 sign-artifact path:
     ./scripts/sign-artifact.sh "{{path}}"
 
+# Рендер Caddyfile для будущего сайта (авто-HTTPS Let's Encrypt при публичном DNS + 80/443).
+# Пример: SREDA_SITE_URL=sreda.example.ru SREDA_ACME_EMAIL=ops@example.ru just render-caddyfile
+render-caddyfile output="/tmp/sreda-Caddyfile":
+    ./scripts/render-caddyfile.sh "{{output}}"
+
 # Локальный просмотр документации MkDocs (публикация всё ещё под ENABLE_DOCS_PAGES).
 docs-serve:
     uvx --from mkdocs-material==9.8.2 mkdocs serve

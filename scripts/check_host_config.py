@@ -35,14 +35,20 @@ def check_files(base: Path) -> None:
 
 def check_caddy(base: Path) -> str:
     text = (base / FILES[0]).read_text(encoding="utf-8")
-    if "{{SREDA_SITE_URL}}" not in text:
-        fail("Caddyfile.template: нужен плейсхолдер {{SREDA_SITE_URL}}")
+    for placeholder in ("{{SREDA_SITE_URL}}", "{{SREDA_ACME_EMAIL}}"):
+        if placeholder not in text:
+            fail(f"Caddyfile.template: нужен плейсхолдер {placeholder}")
     if "sreda.sielom.ru" in text or "://" in text:
         fail("Caddyfile.template: не храним реальный адрес или схему в шаблоне")
-    for needle in ("root * /srv/sreda/current", "file_server", "404.html", "format json"):
+    for needle in ("root * /srv/sreda/current", "file_server", "404.html", "format json", "email {{SREDA_ACME_EMAIL}}"):
         if needle not in text:
             fail(f"Caddyfile.template: нет обязательной строки {needle!r}")
-    return text.replace("{{SREDA_SITE_URL}}", "https://sreda.invalid")
+    rendered = text.replace("{{SREDA_SITE_URL}}", "https://sreda.invalid").replace(
+        "{{SREDA_ACME_EMAIL}}", "ops@sreda.invalid"
+    )
+    if "{{" in rendered or "}}" in rendered:
+        fail("Caddyfile.template: остались не заменённые плейсхолдеры")
+    return rendered
 
 
 def check_daemon(base: Path) -> None:

@@ -1,3 +1,7 @@
+{
+	email {{SREDA_ACME_EMAIL}}
+}
+
 {{SREDA_SITE_URL}} {
     root * /srv/sreda/current
     encode gzip zstd
