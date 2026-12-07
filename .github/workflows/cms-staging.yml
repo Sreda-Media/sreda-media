@@ -39,10 +39,7 @@ jobs:
           pnpm verify:cms
           pnpm test:cms
           pnpm build:cms
-          python3 scripts/validate_content.py
-          pnpm --filter site build
           mkdir staging-assets
-          mv apps/site/dist staging-assets/site
           mv apps/cms-web/dist staging-assets/cms
       - name: Package staging release
         run: |
@@ -70,6 +67,8 @@ jobs:
           drill=''
           if [[ "$ROLLBACK_DRILL" == true ]]; then drill=--rollback-drill; fi
           before=$(ssh sreda-staging 'cd ~/sreda-cms-staging/site && sha256sum current/index.html')
+          # The validated origin and Actions release ID are runner-side values.
+          # shellcheck disable=SC2029
           ssh sreda-staging \
             "mkdir -p \$HOME/sreda-cms-staging/releases && mkdir \$HOME/sreda-cms-staging/releases/$release && tar -xzf - -C \$HOME/sreda-cms-staging/releases/$release && bash \$HOME/sreda-cms-staging/releases/$release/scripts/deploy-cms-staging.sh \$HOME/sreda-cms-staging/releases/$release '$ORIGIN' '$EDGE' '$drill'" \
             < "$RUNNER_TEMP/sreda-cms.tar.gz"

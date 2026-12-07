@@ -55,6 +55,8 @@ jobs:
           [[ "$incoming" =~ ^/tmp/sreda-site\.[a-zA-Z0-9]+$ ]]
           trap 'ssh sreda-staging "rm -rf -- $incoming"' EXIT
           scp scripts/{stage-site,deploy-static}.sh "sreda-staging:$incoming/"
+          # The temporary path is validated above and modes are fixed literals.
+          # shellcheck disable=SC2029
           run_remote() { ssh sreda-staging "bash $incoming/stage-site.sh $1 $incoming"; }
           active() { ssh sreda-staging 'cd ~/sreda-cms-staging/site && readlink current && sha256sum current/index.html'; }
           smoke() {
