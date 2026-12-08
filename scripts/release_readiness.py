@@ -12,6 +12,12 @@ ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).reso
 REPO = "Sreda-Media/sreda-media"
 RULES = ROOT / "deploy/observability/grafana-provisioning/alerting/rules.yml"
 FLAGS = ("ENABLE_DEPLOY", "ENABLE_DOCS_PAGES", "ENABLE_PROVENANCE", "SREDA_SITE_URL")
+CONFIRMED_RUNS = {
+    "ENABLE_DEPLOY": ("deploy.yml", "Deploy static (gated)"),
+    "ENABLE_DOCS_PAGES": ("docs-pages.yml", "Docs (GitHub Pages)"),
+    "ENABLE_PROVENANCE": ("provenance.yml", "Provenance (gated)"),
+    "SREDA_SITE_URL": ("lighthouse.yml", "Lighthouse readiness (non-blocking)"),
+}
 DOCS = (
     "docs/DEVOPS-STATUS.md",
     "docs/runbook.md",
@@ -71,11 +77,49 @@ def artifact_row(rows):
 
 
 def flags_row(rows, values):
-    unset = [name for name in FLAGS if not values.get(name)]
-    if unset:
-        add(rows, "флаги", "NO", "не заданы: " + ", ".join(unset))
+    states = [f"{name}={'задан' if values.get(name) else 'пусто'}" for name in FLAGS]
+    state = "OK" if all(values.get(name) for name in FLAGS) else "NO"
+    add(rows, "флаги", state, "; ".join(states))
+
+
+def runs_row(rows, values):
+    expected = [
+        (workflow, label)
+        for name, (workflow, label) in CONFIRMED_RUNS.items()
+        if values.get(name)
+    ]
+    if not expected:
+        add(rows, "прогоны", "SKIP", "флаги не включены, подтверждать нечего")
+        return
+    confirmed = []
+    missing = []
+    for workflow, label in expected:
+        proc, err = run([
+            "gh", "run", "list", "--repo", REPO, "--workflow", workflow,
+            "--branch", "main", "--status", "success", "--limit", "1",
+            "--json", "createdAt",
+        ])
+        if proc is None:
+            add(rows, "прогоны", "SKIP", err or "gh недоступен")
+            return
+        if proc.returncode != 0:
+            detail = (proc.stderr.strip().splitlines() or ["gh недоступен"])[0]
+            add(rows, "прогоны", "SKIP", detail)
+            return
+        try:
+            runs = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            add(rows, "прогоны", "SKIP", "не удалось разобрать ответ gh")
+            return
+        if runs:
+            created = str(runs[0].get("createdAt", ""))[:10]
+            confirmed.append(f"{label} ({created})" if created else label)
+        else:
+            missing.append(label)
+    if missing:
+        add(rows, "прогоны", "NO", "нет успешного прогона на main: " + ", ".join(missing))
     else:
-        add(rows, "флаги", "OK", "ENABLE_* и SREDA_SITE_URL заданы")
+        add(rows, "прогоны", "OK", "на main: " + ", ".join(confirmed))
 
 
 def alerts_row(rows):
@@ -164,6 +208,7 @@ def main():
     git_row(rows)
     artifact_row(rows)
     flags_row(rows, values)
+    runs_row(rows, values)
     alerts_row(rows)
     pr_row(rows)
     docs_row(rows)
