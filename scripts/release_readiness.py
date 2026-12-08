@@ -12,11 +12,12 @@ ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).reso
 REPO = "Sreda-Media/sreda-media"
 RULES = ROOT / "deploy/observability/grafana-provisioning/alerting/rules.yml"
 FLAGS = ("ENABLE_DEPLOY", "ENABLE_DOCS_PAGES", "ENABLE_PROVENANCE", "SREDA_SITE_URL")
+GITHUB_FLAGS = ("ENABLE_DEPLOY", "ENABLE_DOCS_PAGES", "ENABLE_PROVENANCE")
+TRUE_VALUES = {"true", "1", "yes", "on"}
 CONFIRMED_RUNS = {
     "ENABLE_DEPLOY": ("deploy.yml", "Deploy static (gated)"),
     "ENABLE_DOCS_PAGES": ("docs-pages.yml", "Docs (GitHub Pages)"),
     "ENABLE_PROVENANCE": ("provenance.yml", "Provenance (gated)"),
-    "SREDA_SITE_URL": ("lighthouse.yml", "Lighthouse readiness (non-blocking)"),
 }
 DOCS = (
     "docs/DEVOPS-STATUS.md",
@@ -73,17 +74,46 @@ def artifact_row(rows):
     add(rows, "артефакт", "OK", "index/404/tar/sha256 на месте; подпись: " + ("есть" if signed else "нет"))
 
 
-def flags_row(rows, values):
-    states = [f"{name}={'задан' if values.get(name) else 'пусто'}" for name in FLAGS]
-    state = "OK" if all(values.get(name) for name in FLAGS) else "NO"
-    add(rows, "флаги", state, "; ".join(states))
+def flag_enabled(name, value):
+    value = (value or "").strip().lower()
+    if name == "SREDA_SITE_URL":
+        return bool(value)
+    return value in TRUE_VALUES
+
+
+def github_flags():
+    proc, err = run([
+        "gh", "variable", "list", "--repo", REPO, "--json", "name,value"
+    ])
+    if proc is None:
+        return None, err or "gh недоступен"
+    if proc.returncode != 0:
+        detail = (proc.stderr.strip().splitlines() or ["gh недоступен"])[0]
+        return None, detail
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return None, "не удалось разобрать ответ gh"
+    if not isinstance(data, list):
+        return None, "неожиданный ответ gh"
+    return {
+        str(item.get("name", "")): str(item.get("value", ""))
+        for item in data
+        if isinstance(item, dict)
+    }, None
+
+
+def flags_row(rows, values, source):
+    states = [f"{name}={values.get(name) or 'пусто'}" for name in FLAGS]
+    state = "OK" if all(flag_enabled(name, values.get(name)) for name in FLAGS) else "NO"
+    add(rows, "флаги", state, "; ".join(states) + f" ({source})")
 
 
 def runs_row(rows, values):
     expected = [
         (workflow, label)
         for name, (workflow, label) in CONFIRMED_RUNS.items()
-        if values.get(name)
+        if flag_enabled(name, values.get(name))
     ]
     if not expected:
         add(rows, "прогоны", "SKIP", "флаги не включены, подтверждать нечего")
@@ -201,10 +231,17 @@ def qa_row(rows, site_url):
 
 def main():
     values = {name: os.environ.get(name, "") for name in FLAGS}
+    repo_values, repo_err = github_flags()
+    if repo_values is None:
+        source = f"env; GitHub variables недоступны: {repo_err}"
+    else:
+        for name in GITHUB_FLAGS:
+            values[name] = repo_values.get(name, "")
+        source = "GitHub variables + env SREDA_SITE_URL"
     rows = []
     git_row(rows)
     artifact_row(rows)
-    flags_row(rows, values)
+    flags_row(rows, values, source)
     runs_row(rows, values)
     alerts_row(rows)
     pr_row(rows)
