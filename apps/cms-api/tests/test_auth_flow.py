@@ -124,6 +124,12 @@ def test_ac1_invite_login_logout_and_repeat_login(fake_oidc, client):
     identity = ProviderIdentity.objects.get()
     assert identity.subject == fake_oidc.identity.subject
     assert identity.telegram_id == fake_oidc.identity.telegram_id
+    assert identity.preferred_username == fake_oidc.identity.preferred_username
+    staff = CustomUser.objects.get(role=CustomUser.Role.AUTHOR)
+    # Provider-данные остаются в Identity: доменный username — локальный плейсхолдер.
+    assert staff.username.startswith("staff-")
+    assert str(fake_oidc.identity.telegram_id) not in staff.username
+    assert staff.first_name == fake_oidc.identity.name
     assert CustomUser.objects.filter(role=CustomUser.Role.AUTHOR).count() == 1
     assert Invitation.objects.get().consumed_at is not None
 

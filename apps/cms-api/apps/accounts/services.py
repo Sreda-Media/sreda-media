@@ -3,7 +3,7 @@
 from datetime import timedelta
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from asgiref.sync import sync_to_async
 from django.contrib.sessions.models import Session as DbSession
@@ -137,6 +137,16 @@ def _audit(
         invitation=invitation,
         request_id=_current_request_id(),
     )
+
+
+def _placeholder_username() -> str:
+    """Локальный username CMS без provider-данных (ADR 0009 § 1).
+
+    Telegram-идентичность живёт только в ``ProviderIdentity``. ``username`` —
+    legacy-поле Django, не ключ входа, поэтому не должен содержать ни числовой
+    Telegram ID, ни ник из provider.
+    """
+    return f"staff-{uuid4().hex}"
 
 
 class InvitationService:
@@ -305,7 +315,7 @@ class LoginService:
 
         try:
             user = CustomUser.objects.create(
-                username=f"tg-{identity.telegram_id}",
+                username=_placeholder_username(),
                 first_name=identity.name[:150],
                 role=invitation.role,
                 is_active=True,

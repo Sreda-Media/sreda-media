@@ -32,7 +32,7 @@ class CustomUserAdmin(UserAdmin):
     )
     readonly_fields = ("uid", "is_staff", "is_superuser", "last_login", "date_joined")
     add_fieldsets = ()
-    list_display = ("username", "role", "is_active", "is_staff")
+    list_display = ("username", "first_name", "role", "is_active", "is_staff")
     list_filter = ("role", "is_active")
     actions = (
         "deactivate_accounts",
