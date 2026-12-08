@@ -140,6 +140,13 @@ def check_rules() -> int:
             model_b = queries["B"].get("model") or {}
             if model_b.get("expression") != "A":
                 fail(f"{uid}: B должен ссылаться на A")
+            model_type = model_b.get("type")
+            if model_type not in {"reduce", "threshold"}:
+                fail(f"{uid}: неизвестный тип B {model_type!r}")
+            if model_type == "reduce":
+                reducer = model_b.get("reducer")
+                if not isinstance(reducer, dict) or not reducer.get("type"):
+                    fail(f"{uid}: reduce B требует reducer.type")
             for key in ("title", "annotations"):
                 if not rule.get(key):
                     fail(f"{uid}: нет {key}")
