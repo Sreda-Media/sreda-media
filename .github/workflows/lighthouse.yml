@@ -1,31 +1,79 @@
 name: Lighthouse readiness (non-blocking)
 
-# Подготовка по ADR 0015 §7. Пока apps/site нет в main — честно пропускаем.
+# Регулярный smoke и реальный аудит Lighthouse по согласованному публичному
+# адресу (issue #104). Проверка информационная: не входит в обязательный ci
+# и не блокирует merge.
 on:
   schedule:
     - cron: '53 3 * * *'
   workflow_dispatch:
+    inputs:
+      url:
+        description: 'Базовый URL для smoke и Lighthouse'
+        type: string
+        required: false
+        default: 'https://cms.sr3da.ru'
 
 permissions:
   contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   lighthouse:
     name: Site quality probes
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TARGET_URL: ${{ github.event.inputs.url || 'https://cms.sr3da.ru' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Build static site when available
+      - name: Smoke static site
         run: |
           set -euo pipefail
-          if [ ! -d apps/site ]; then
-            echo "lighthouse: apps/site пока нет (PR #16) — пропуск"
-            exit 0
-          fi
-          echo "lighthouse: сайт появился, сборка и аудит требуют отдельного адреса"
-      - name: Lighthouse (pending address)
-        continue-on-error: true
-        run: >-
-          echo "lighthouse/a11y/SEO включается после PR #16 и тестового адреса (Q-1)"
+          ./scripts/smoke-static.sh "$TARGET_URL"
+          {
+            echo "### Smoke"
+            echo ""
+            echo "- URL: $TARGET_URL"
+            echo "- Главная: 200"
+            echo "- Несуществующая страница: 404"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Setup Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.23.2'
+      - name: Lighthouse audit
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          npx --yes lighthouse@12.8.2 "$TARGET_URL" \
+            --output=json \
+            --output=html \
+            --output-path=reports/lighthouse \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --chrome-flags="--headless --no-sandbox --disable-gpu" \
+            --quiet
+          json=$(find reports -maxdepth 1 -name '*.json' -print -quit)
+          test -n "$json"
+          {
+            echo "### Lighthouse"
+            echo ""
+            echo "- URL: $TARGET_URL"
+            echo ""
+            echo "| Категория | Оценка |"
+            echo "| --- | --- |"
+            jq -r '.categories | to_entries[] | "| \(.key) | \((.value.score * 100) | round) |"' "$json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: reports/
+          if-no-files-found: warn
