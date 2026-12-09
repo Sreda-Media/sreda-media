@@ -11,6 +11,7 @@ ASSIGN = re.compile(r"^\s*#?\s*([A-Z][A-Z0-9_]*)\s*=", re.M)
 TOKEN = re.compile(r"\b([A-Z][A-Z0-9_]{3,})\b")
 SHELL_LOCAL = {
     "PREFIX", "RETENTION_DAYS", "TS", "SQL_FILE", "GRAFANA_FILE", "SREDA_SITE_URL",
+    "SREDA_ACME_EMAIL", "SREDA_DOMAIN", "SREDA_EMAIL",
 }
 SCAN_DIRS = ("deploy", ".github", "scripts")
 SCAN_FILES = ("justfile",)

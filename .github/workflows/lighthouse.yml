@@ -12,7 +12,7 @@ on:
         description: 'Базовый URL для smoke и Lighthouse'
         type: string
         required: false
-        default: 'https://cms.sr3da.ru'
+        default: 'https://sreda.sielom.ru'
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      TARGET_URL: ${{ github.event.inputs.url || 'https://cms.sr3da.ru' }}
+      TARGET_URL: ${{ github.event.inputs.url || 'https://sreda.sielom.ru' }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

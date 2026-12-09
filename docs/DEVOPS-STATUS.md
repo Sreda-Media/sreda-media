@@ -125,10 +125,11 @@ just smoke https://sreda.sielom.ru
 | Демо-адрес и HTTPS | #83 закрыт: `https://sreda.sielom.ru` и `https://cms.sr3da.ru` отвечают по HTTPS, HTTP → 308, сертификаты Let's Encrypt валидны, smoke `200/404`. Production работает на nginx + certbot; вариант с Caddy закрыт как дублирующий. | Ничего |
 | Umami / SITE-14 | #107 закрыт решением: в текущий релиз не входит (PRD SITE-14 — приоритет C, версия «Позже»). Ресурсный gate измерял наблюдаемость, а не Umami + PostgreSQL. | Отдельная задача при подтверждённой редакционной потребности: владелец, доступ, домен, backup, лимит ресурсов, privacy (152-ФЗ / READER-05) |
 
-Открытые DevOps-PR на 08.12.2026: #137 (Grafana reducers), #136 (Lighthouse,
-#104), #135 (release readiness, #106), #133 (cosign bundle, #105), #122
-(local HTTPS preview), #121 (obs/uptime recipes). Все — draft, проверки
-зелёные, ждут review; ничего не смержено.
+Открытые DevOps-PR (актуально на 08.12.2026): #138 (обновление статус-доков, #106),
+#136 (Lighthouse, #104), #135 (release readiness, #106). PR #133 (cosign bundle, #105)
+уже смержен в `main`; после merge нужен ручной успешный `workflow_dispatch` Provenance
+на `main` при `ENABLE_PROVENANCE=true` (последние прогоны до merge были неуспешны).
+Проверки PR зелёные; review/merge — по решению владельца.
 
 ## Подготовлено, но не включено
 
@@ -137,13 +138,13 @@ just smoke https://sreda.sielom.ru
 | Uptime Kuma мониторы | #103: нет внешнего хоста и `UPTIME_KUMA_URL`/`UPTIME_KUMA_TOKEN`; Kuma на том же VPS не даёт независимую точку | Развернуть на внешнем хосте, применить `scripts/provision-uptime-kuma.sh`, подтвердить down/up-алерты |
 | Umami (SITE-14) | Вне текущего релиза по PRD: приоритет C, версия «Позже» (#107) | Отдельная задача при подтверждённой потребности: владелец, доступ, домен, backup, лимит ресурсов, privacy |
 | Два правила сгорания бюджета | **Включены 08.12.2026** после gate (health: ok, state: inactive) | Ничего |
-| `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён); PR #137 исправляет структуру reduce-правила | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
+| `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён) | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
 | Внешняя независимая точка проверки | Один VPS = одна точка отказа | Отдельный провайдер/сервис или ежедневный GitHub-чек (уже добавлен для потери хоста) |
-| Lighthouse | Реальный smoke + аудит готовы в PR #136 (draft), ежедневный запуск по `cms.sr3da.ru`; ждёт review/merge | После merge при необходимости сменить URL на `https://sreda.sielom.ru` |
-| Keyless provenance | `ENABLE_PROVENANCE=true`, но PR #133 (draft) ещё не в `main`: подпись переводится на cosign bundle | Merge #133, затем ручной `workflow_dispatch` на `main` и ссылка на успешный прогон |
+| Lighthouse | Реальный smoke + аудит готовы в PR #136, ежедневный запуск по `https://sreda.sielom.ru`; ждёт review/merge | После merge подтвердить зелёный прогон и отчёт в Actions |
+| Keyless provenance | `ENABLE_PROVENANCE=true`, PR #133 смержен в `main`: подпись переведена на cosign bundle | Нужен ручной успешный `workflow_dispatch` Provenance на `main` и ссылка на прогон (последние прогоны до merge — failure) |
 | Синтетическая проверка | Без `SREDA_SITE_URL` честно сообщает «проверка не настроена» | Задать `SREDA_SITE_URL` в окружении хоста после Q-1 (это не GitHub variable) |
 | Манифест релиза | Готов как рецепт, но не входит в CI | `just release-manifest dist` после появления артефакта |
-| Отчёт `release-readiness` | PR #135 (draft): читает фактические GitHub variables и подтверждённые прогоны | Merge #135; после выкладки пересчитать отчёт |
+| Отчёт `release-readiness` | PR #135: читает фактические GitHub variables и подтверждённые прогоны | Merge #135; после выкладки пересчитать отчёт |
 | Push-heartbeat бэкапа | Код поддержан, URL не задан | `CMS_BACKUP_PING_URL` в `~/.config/sreda-cms-backup/local.env` (HealthAPI/healthchecks.io/Uptime Kuma) |
 
 Публикация MkDocs Pages уже включена (`ENABLE_DOCS_PAGES=true`): ежедневный `docs-check` идёт, вопрос по адресу и бюджету закрыт.
