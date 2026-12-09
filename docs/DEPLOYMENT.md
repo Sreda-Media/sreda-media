@@ -63,6 +63,36 @@ Caddy должен раздавать `~/sreda-production/current`, а не са
 Для проверки отката по #7 публикуются две различимые сборки, проверяются
 главная и 404, затем выполняется откат к первой.
 
+## Автоматический HTTPS (Caddy)
+
+Шаблон `deploy/host/Caddyfile.template` рассчитан на автоматический выпуск и продление сертификата Let's Encrypt через Caddy (ACME HTTP-01). Отдельный certbot/ручной выпуск не нужен.
+
+Что должно быть готово **вне репозитория** (DNS/сеть — зона владельца домена/инфраструктуры): публичный A/AAAA для будущего домена на VPS и открытые порты 80/443.
+
+Что делает репозиторий:
+
+```bash
+# Рендер готового Caddyfile (без схемы в SREDA_SITE_URL, только домен)
+SREDA_SITE_URL=sreda.example.ru SREDA_ACME_EMAIL=ops@example.ru \
+  just render-caddyfile /tmp/Caddyfile.sreda
+
+# Проверка шаблона/юнитов (read-only)
+python3 scripts/check_host_config.py
+
+# Установка на VPS (после review): скопировать Caddyfile в /etc/caddy/Caddyfile и перезагрузить Caddy
+# sudo install -m 0644 /tmp/Caddyfile.sreda /etc/caddy/Caddyfile
+# sudo systemctl reload caddy
+```
+
+Проверка после DNS/открытых портов:
+
+```bash
+curl -I http://sreda.example.ru      # должен быть 308/301 на https
+curl -I https://sreda.example.ru     # 200, сертификат Let's Encrypt
+```
+
+Локальный self-signed preview (без публичного DNS) — отдельный контур: `deploy/host/Caddyfile.dev` + `just serve-https` (см. PR/ветку local HTTPS).
+
 ## Секреты
 
 Build-токены и ключи не должны попадать в статический артефакт (ADR 0015). Проверка секретов в истории — `just secrets` (gitleaks); в CI задачи выполняются с минимальными `permissions: contents: read`.
