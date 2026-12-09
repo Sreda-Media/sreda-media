@@ -76,6 +76,7 @@
 | `check-image-pins` | `just verify` / CI | Образы зафиксированы по тегу или digest; `latest` запрещён. |
 | `check-ops-policy` | `just verify` / CI | Backup 24ч, ресурсный gate ADR 0006 §4, дефолты логирования. |
 | `release-readiness` | Вручную, вне `verify` и CI | Таблица готовности с вердиктом `READY`/`NO-GO`; ничего не включает. |
+| `deploy-drill` | Отдельно, dispatch + PR paths | Полная локальная репетиция выкладки во временном каталоге, без `/srv` и гейтов. |
 | `check-commits` | Вручную, вне `verify` и CI | Subject, тело и `Refs:` новых коммитов. |
 | `check-issues` | Вручную, вне `verify` и CI | Read-only отчёт о карточках без label/assignee и stale. |
 
