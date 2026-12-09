@@ -12,6 +12,7 @@ TOKEN = re.compile(r"\b([A-Z][A-Z0-9_]{3,})\b")
 SHELL_LOCAL = {
     "PREFIX", "RETENTION_DAYS", "TS", "SQL_FILE", "GRAFANA_FILE", "SREDA_SITE_URL",
     "SREDA_ACME_EMAIL", "SREDA_DOMAIN", "SREDA_EMAIL",
+    "ERROR_RATE", "P95_MS", "VUS", "BASE",
 }
 SCAN_DIRS = ("deploy", ".github", "scripts")
 SCAN_FILES = ("justfile",)

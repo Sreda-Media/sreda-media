@@ -23,8 +23,8 @@ def main() -> None:
     checked_just = 0
     checked_scripts = 0
     for doc in sorted((ROOT / "docs").rglob("*.md")):
-        # Планы описывают ещё не созданные файлы и рецепты — не runbook.
-        if doc.relative_to(ROOT).parts[:3] == ("docs", "superpowers", "plans"):
+        # Планы/спеки описывают ещё не созданные файлы и рецепты — не runbook.
+        if doc.relative_to(ROOT).parts[:2] == ("docs", "superpowers"):
             continue
         for block in FENCE.findall(doc.read_text(encoding="utf-8", errors="replace")):
             for line in block.splitlines():
