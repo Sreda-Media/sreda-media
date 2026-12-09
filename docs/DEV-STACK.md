@@ -33,6 +33,8 @@ just dev-stack-up
 - Локальный Loki/Grafana в этот стек **не входит** — для live-логов используется
   Dozzle. Стек локальной наблюдаемости из `deploy/dev/docker-compose.yml`
   поднимается отдельно рецептами `just obs-up` / `just obs-down`.
-- Контракт health/readiness и схемы структурных логов CMS API согласовывается отдельно
-  в issue #68; этот стек его не изменяет.
+- Healthcheck `cms-api` использует фактический контракт Ильи: `/healthz` и
+  `/readyz`. Структурные логи проверяются по `correlation_id` UUIDv4 через
+  `just check-cms-health-contract`; эта проверка read-only и не доказывает
+  реальную доступность или попадание логов в Loki.
 - Реальный деплой, `ENABLE_*` и алерты не включаются.
