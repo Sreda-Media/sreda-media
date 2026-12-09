@@ -20,6 +20,14 @@
 ## Запуск
 
 ```bash
+just obs-up
+```
+
+Рецепт поднимает `deploy/dev/docker-compose.yml` (Loki/Alloy/Grafana) на `127.0.0.1`. По умолчанию используется dev-пароль Grafana `dev-only`; для другого значения задайте `GRAFANA_ADMIN_PASSWORD` перед запуском.
+
+Эквивалент вручную:
+
+```bash
 GRAFANA_ADMIN_PASSWORD=dev-only \
   docker compose -f deploy/dev/docker-compose.yml up -d
 ```
@@ -29,10 +37,10 @@ GRAFANA_ADMIN_PASSWORD=dev-only \
 Остановка без удаления данных:
 
 ```bash
-docker compose -f deploy/dev/docker-compose.yml down
+just obs-down
 ```
 
-Полная очистка локального стека:
+Полная очистка локального стека (удаляет volume):
 
 ```bash
 docker compose -f deploy/dev/docker-compose.yml down -v
