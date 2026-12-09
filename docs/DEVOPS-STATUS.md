@@ -14,7 +14,7 @@
 
 Таблица ниже описывает фундамент #47, а не текущий HEAD `main`.
 
-| Коммит | Тема | Суть |
+| Область | Состояние | Комментарий |
 | --- | --- | --- |
 | `3b88595` | `fix(ci): install pnpm and Node before building the site in deploy workflow` | `pnpm/action-setup`, Node 22, `pnpm install` перед `just build-site`; иначе CI падал. |
 | `5457e94` | `feat(backup): emit freshness metric and heartbeat from local mode` | `cms_backup.prom` в local-режиме, textfile collector, GitHub dead-man check. |
@@ -26,28 +26,9 @@
 | `6a1f51c` | `chore(devops): add uptime kuma config and ci drills` | `monitors.json`, provision-скрипт, restore-drill, Lighthouse-заготовка, Trivy v0.35.0. |
 | `386faa4` | `ci(devops): automate local API DB and scheduled drills` | Локальный PostgreSQL 18 на `55432`, ночной backup-drill, cosign, ежедневный `docs-check`. |
 
-### Что сделано в `3c631b7`
+## Открытые DevOps PR (Zisvit)
 
-- Кеш `actionlint`/`gitleaks` через `actions/cache@v4.2.0` — быстрее повторные прогоны.
-- Неблокирующий coverage: `scripts/collect_coverage.sh` + workflow `coverage.yml`.
-- Ежедневная проверка ссылок: `scripts/check_links.py` + `docs-links.yml`.
-- Валидация конфигурации Uptime Kuma как кода: `scripts/check_uptime_config.py`, рецепт `check-uptime` внутри `verify`.
-- Локальный `scripts/pre-commit.sh` и сверка артефакта `scripts/verify-artifact.sh`.
-- Памятка [Ротация секретов](SECRET-ROTATION.md).
-
-### Что сделано в `b3651cc`
-
-- `.github/workflows/deploy.yml`: ручной выкладки с `dry_run=true` по умолчанию и guard `ENABLE_DEPLOY=true`.
-- `scripts/smoke-static.sh`: главная `200`, несуществующая страница `404`, маркер контента.
-- `scripts/sign-artifact.sh`: хэш создаётся всегда, cosign-подпись опциональна.
-- `.github/workflows/alert-drill.yml`: еженедельная репетиция правил, алерты остаются выключенными.
-- Docker lint в `supply-chain.yml`: `docker compose config` и hadolint v3.5.0.
-- `.github/workflows/dependency-review.yml`: Dependency Review и OSV, оба неблокирующие.
-- `docs-build` добавлен в `just verify`: MkDocs `--strict` во временном каталоге, без публикации.
-
-## Карта проверок
-
-| Проверка | Где запускается | Блокирует `ci`? | Комментарий |
+| PR | Ветка | Суть | Статус CI на момент обновления |
 | --- | --- | --- | --- |
 | `ci` | `ci.yml`, PR и `push main` | Да | Единственный обязательный статус в ruleset. |
 | `log-schema`, `workflows-lint`, `conventions`, `config-lint`, `secrets`, `ops-checks`, `tests`, `site-build`, `cms-api` | внутри `ci.yml` | Да | Базовые проверки и `ops-checks` идут всегда; компонентные — path-aware, пропуск допустим только если проверка не применима. |
@@ -59,7 +40,9 @@
 | `deploy.yml` | `push main` (`apps/site/**`) + `workflow_dispatch` | Нет | Guard `ENABLE_DEPLOY`; push выкладывает сразу, ручной запуск по умолчанию `dry_run=true`. |
 | `docs-pages.yml` | `workflow_dispatch` + ежедневный `docs-check` | Нет | Публикация только при `ENABLE_DOCS_PAGES=true`. |
 
-## Новые проверки готового контура
+Примечание: PR #130 чинит full-history secrets-блокер для PR; после его merge
+остальные DevOps PR нужно перебазировать. OSV остаётся отдельным блокером
+(см. PR #120).
 
 | Проверка | Запуск | Суть |
 | --- | --- | --- |
@@ -89,13 +72,17 @@
 DX-утилиты и read-only политика реализованы; SBOM загружается как артефакт в
 `supply-chain.yml`.
 
-## Локальные команды
+- чистоту git-дерева и текущий HEAD;
+- наличие артефакта `dist/` (`index.html`, `404.html`, `artifact.tar.gz`, `artifact.sha256`, опционально cosign);
+- значения флагов `ENABLE_DEPLOY`, `ENABLE_DOCS_PAGES`, `ENABLE_PROVENANCE`, `SREDA_SITE_URL` (задан/пусто, без вывода значений);
+- что SLO-алерты выключены (`labels.enabled: "false"`);
+- состояние PR #16;
+- наличие подтверждённых прогонов (`ci`, `deploy`, `docs-pages`) на `main`;
+- наличие обязательных docs;
+- что QA/адреса заданы через переменные/плейсхолдеры, без хардкода.
 
-```bash
-# Полная проверка чистого checkout (PostgreSQL поднимается отдельно)
-just api-db-up
-just verify
-just api-db-down
+Ожидаемый текущий вердикт: **NO-GO** (нет production артефакта/флагов/адреса,
+deploy run не подтверждён). Это нормальное состояние до включения.
 
 # Точечные проверки
 just check-logs          # контракт структурированных логов
@@ -155,7 +142,7 @@ just smoke https://sreda.sielom.ru
 Q-1 для витрины закрыт 7 декабря 2026 года. DNS, HTTPS и ручной smoke
 проверены из внешней сети. [Подробности проверки](DEPLOYMENT.md).
 
-## Блокирующие зависимости
+### Внешние / серверные
 
 - **PR #16** — влит, `apps/site` в `main`; `build-site` больше не пропускается.
 - **ENABLE_DEPLOY** — включён (`true`), секреты и переменные environment заданы. `deploy.yml` в `main`, выкладка и smoke проходят.
