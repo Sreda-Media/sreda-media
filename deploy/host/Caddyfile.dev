@@ -1,0 +1,33 @@
+# Локальный HTTPS-preview статики с автоподписывающимся сертификатом Caddy (local CA).
+# Не для прода: публичный домен должен использовать automatic HTTPS/ACME (см. Caddyfile.template).
+#
+# Запуск (из корня репозитория, после сборки apps/site/dist/):
+#   docker run --rm --name sreda-caddy-local \
+#     -p 8443:8443 \
+#     -v "$PWD/apps/site/dist:/srv/sreda/current:ro" \
+#     -v "$PWD/deploy/host/Caddyfile.dev:/etc/caddy/Caddyfile:ro" \
+#     caddy:2-alpine
+#
+# Проверка:
+#   curl -kI https://localhost:8443/
+#   curl -kI https://localhost:8443/missing-page
+#
+# Сертификат самоподписан локальным CA Caddy (-k в curl). Для доверия браузером
+# на своей машине используйте `caddy trust` (локально, не на сервере и не в CI).
+
+https://localhost:8443 {
+    tls internal
+    root * /srv/sreda/current
+    encode gzip zstd
+    file_server
+
+    handle_errors {
+        rewrite * /404.html
+        file_server
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}

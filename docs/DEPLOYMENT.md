@@ -93,6 +93,19 @@ curl -I https://sreda.example.ru     # 200, сертификат Let's Encrypt
 
 Локальный self-signed preview (без публичного DNS) — отдельный контур: `deploy/host/Caddyfile.dev` + `just serve-https` (см. PR/ветку local HTTPS).
 
+## Локальный HTTPS (автоподписывающийся сертификат)
+
+Для локальной проверки HTTPS без публичного домена используется Caddy с internal CA (`tls internal`) — сертификат выпускается автоматически и является локально самоподписанным.
+
+```bash
+uvx --from rust-just just build-site
+just serve-https
+# Проверка (curl доверяет не CA, поэтому -k):
+curl -kI https://localhost:8443/
+```
+
+Конфиг: `deploy/host/Caddyfile.dev`. Это **только локальный preview**: для публичного домена используется `deploy/host/Caddyfile.template` с automatic HTTPS/ACME (ADR 0016), после согласования DNS/портов 80/443.
+
 ## Секреты
 
 Build-токены и ключи не должны попадать в статический артефакт (ADR 0015). Проверка секретов в истории — `just secrets` (gitleaks); в CI задачи выполняются с минимальными `permissions: contents: read`.
