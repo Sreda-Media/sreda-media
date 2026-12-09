@@ -28,7 +28,7 @@ def main():
     for rel, expected in EXPECTED.items():
         path = ROOT / "deploy" / rel
         try:
-            text = path.read_text(encoding="utf-8")
+            text_file = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
             errors.append(f"{rel}: не удалось прочитать: {exc}")
             continue
