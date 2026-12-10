@@ -6,7 +6,7 @@
 
 - Это `apps/site` — статическая витрина (`output: 'static'`, ADR 0001). Не подключай React, Vue, Svelte, `shadcn/ui` и тяжёлый клиентский JS без явного решения в ADR.
 - Не импортируй ничего из `apps/cms-api` или `apps/cms-web`. Общие пакеты (`packages/remark-directives`, `packages/article-styles`) подключаются через pnpm workspace (ADR 0007, 0014).
-- Не добавляй Tailwind CSS в `apps/site`, пока это не согласовано отдельно (сейчас в `apps/site/package.json` чистый Astro + Prettier).
+- Используй Tailwind CSS 4 через плагин Vite по [ADR 0022](../../docs/adr/0022-tailwind-for-public-site.md). Общие значения тем храни в CSS-переменных витрины.
 
 ## MCP и инструменты
 
