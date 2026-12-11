@@ -1,0 +1,420 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { articles } from "../../data/site";
+
+const categories = ["ВСЕ", "ЛОНГРИД", "ВИДЕО", "СТАТЬЯ", "ПОДКАСТ"] as const;
+const [featured, ...rest] = articles;
+---
+
+<SiteLayout
+  title="Статьи — Среда"
+  description="Все материалы онлайн-медиа Среда: лонгриды, статьи, видео и подкасты."
+  activeNav="articles"
+>
+  <section class="page-head">
+    <div class="container head-row">
+      <div>
+        <a class="back-link" href="/">← Главная</a>
+        <h1>Статьи</h1>
+        <p class="page-lead">
+          Разборы, инженерные заметки, видео и подкасты редакции.
+        </p>
+      </div>
+      <div class="filter-bar" role="tablist" aria-label="Фильтр по формату">
+        {categories.map((cat, idx) => (
+          <button
+            class:list={["filter-chip", idx === 0 && "is-active"]}
+            type="button"
+            data-cat={cat}
+            aria-pressed={idx === 0 ? "true" : "false"}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="articles-section">
+    <div class="container">
+      <a
+        class="featured-banner pixel-cut-lg reveal"
+        href={`/articles/${featured.slug}`}
+        data-cat={featured.category}
+      >
+        <div class="banner-visual">
+          <img
+            class="banner-photo"
+            src={featured.coverImage}
+            alt={featured.coverAlt}
+            loading="eager"
+          />
+          <span class="banner-meta">
+            {featured.category} / {featured.rubricName} / {featured.date}
+          </span>
+        </div>
+        <div class="banner-copy">
+          <h2>{featured.title}</h2>
+          <p>{featured.lead}</p>
+          <span class="banner-cta">Читать материал ↗</span>
+        </div>
+      </a>
+
+      <div class="articles-grid" id="articles-grid">
+        {rest.map((article, idx) => (
+          <div
+            class="article-slot reveal"
+            style={`--stagger: ${idx * 55}ms`}
+            data-cat={article.category}
+          >
+            <a
+              class="article-card pixel-cut-md"
+              href={`/articles/${article.slug}`}
+            >
+              <div class="card-thumb">
+                <img
+                  src={article.coverImage}
+                  alt={article.coverAlt}
+                  loading="lazy"
+                />
+              </div>
+              <div class="card-inner">
+                <div class="card-top">
+                  <span>
+                    {article.category} · {article.rubricName}
+                  </span>
+                  <span class="card-arrow" aria-hidden="true">↗</span>
+                </div>
+                <div class="card-mid">
+                  <h3>{article.title}</h3>
+                  <p>{article.excerpt}</p>
+                </div>
+                <div class="card-foot">
+                  <span>{article.date}</span>
+                  <span>{article.readTime}</span>
+                </div>
+              </div>
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  (() => {
+    const chips = document.querySelectorAll<HTMLButtonElement>(".filter-chip");
+    const items = document.querySelectorAll<HTMLElement>(
+      ".featured-banner, #articles-grid .article-slot",
+    );
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const cat = chip.dataset.cat || "ВСЕ";
+        chips.forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle("is-active", active);
+          c.setAttribute("aria-pressed", String(active));
+        });
+        items.forEach((el) => {
+          el.hidden = !(cat === "ВСЕ" || el.dataset.cat === cat);
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .page-head {
+    padding-block: clamp(44px, 6vw, 72px) clamp(26px, 4vw, 40px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .head-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .back-link:hover {
+    color: var(--accent-blue);
+  }
+
+  h1 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: clamp(64px, 8vw, 112px);
+    font-weight: 700;
+    line-height: 0.9;
+    color: var(--ink);
+  }
+
+  .page-lead {
+    margin: 0;
+    font-size: 17px;
+    color: var(--ink-muted);
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-chip {
+    padding: 9px 14px;
+    border: 1px solid rgba(36, 84, 198, 0.28);
+    background: rgba(255, 255, 255, 0.75);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition:
+      background-color 220ms var(--ease-out-expo),
+      color 220ms var(--ease-out-expo);
+  }
+
+  .filter-chip:hover,
+  .filter-chip.is-active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: var(--bg-bright);
+  }
+
+  .articles-section {
+    padding-block: clamp(36px, 5vw, 64px);
+  }
+
+  .featured-banner {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr);
+    gap: clamp(24px, 3vw, 44px);
+    padding: clamp(24px, 3.2vw, 40px);
+    margin-bottom: clamp(28px, 4vw, 44px);
+    background: linear-gradient(140deg, #344b7f 0%, #243560 58%, #1d2c52 100%);
+    color: var(--bg-bright);
+    position: relative;
+    overflow: hidden;
+    transition: transform 320ms var(--ease-out-expo);
+  }
+
+  .featured-banner[hidden] {
+    display: none;
+  }
+
+  .featured-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--grain-dark);
+    background-size: 160px 160px;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .featured-banner:hover {
+    transform: translateY(-4px);
+  }
+
+  .banner-visual,
+  .banner-copy {
+    position: relative;
+    z-index: 1;
+  }
+
+  .banner-visual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 240px;
+    border: 1px solid rgba(175, 199, 255, 0.22);
+    background: #101c38;
+    overflow: hidden;
+  }
+
+  .banner-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 520ms var(--ease-out-expo);
+  }
+
+  .featured-banner:hover .banner-photo {
+    transform: scale(1.04);
+  }
+
+  .banner-meta {
+    position: relative;
+    z-index: 1;
+    padding: 10px 14px;
+    background: rgba(16, 28, 56, 0.8);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: rgba(235, 243, 255, 0.92);
+  }
+
+  .banner-copy h2 {
+    margin: 0 0 14px;
+    font-size: clamp(26px, 2.8vw, 38px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .banner-copy p {
+    margin: 0 0 22px;
+    font-size: 16px;
+    color: rgba(226, 236, 255, 0.84);
+  }
+
+  .banner-cta {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 18px;
+    border: 1px solid rgba(134, 242, 209, 0.5);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #86f2d1;
+  }
+
+  .articles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 24px);
+  }
+
+  .article-slot {
+    filter: drop-shadow(0 10px 22px rgba(25, 40, 77, 0.12));
+    transition: filter 320ms var(--ease-out-expo);
+  }
+
+  .article-slot[hidden] {
+    display: none;
+  }
+
+  .article-slot:hover {
+    filter: drop-shadow(0 18px 34px rgba(25, 40, 77, 0.24));
+  }
+
+  .article-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 360px;
+    padding: 0;
+    overflow: hidden;
+    color: var(--ink);
+    background:
+      radial-gradient(rgba(36, 84, 198, 0.14) 1px, transparent 1px) 0 0 / 12px
+        12px,
+      linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.94) 0%,
+        rgba(214, 228, 252, 0.88) 100%
+      );
+    box-shadow: inset 0 0 0 1.5px rgba(36, 84, 198, 0.34);
+    transition:
+      transform 300ms var(--ease-out-expo),
+      background 280ms var(--ease-out-expo),
+      color 260ms var(--ease-out-expo);
+  }
+
+  .card-thumb {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #1b294c;
+  }
+
+  .card-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 500ms var(--ease-out-expo);
+  }
+
+  .article-card:hover .card-thumb img {
+    transform: scale(1.04);
+  }
+
+  .card-inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 20px 20px;
+  }
+
+  .article-card:hover {
+    transform: translateY(-4px);
+    background: linear-gradient(145deg, #3c5488 0%, #23345d 100%);
+    color: var(--bg-bright);
+  }
+
+  .card-top,
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  .article-card:hover .card-top,
+  .article-card:hover .card-foot {
+    color: rgba(214, 228, 255, 0.8);
+  }
+
+  .card-mid h3 {
+    margin: 0 0 10px;
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .card-mid p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .article-card:hover .card-mid p {
+    color: rgba(226, 236, 255, 0.85);
+  }
+
+  @media (max-width: 1024px) {
+    .featured-banner {
+      grid-template-columns: 1fr;
+    }
+
+    .articles-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 680px) {
+    .articles-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

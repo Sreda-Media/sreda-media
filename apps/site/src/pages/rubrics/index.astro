@@ -1,0 +1,381 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { articles, rubrics } from "../../data/site";
+
+const totalMaterials = rubrics.reduce((sum, item) => sum + item.count, 0);
+---
+
+<SiteLayout
+  title="Рубрики — Среда"
+  description="Все рубрики и лента материалов онлайн-медиа Среда."
+  activeNav="rubrics"
+>
+  <section class="page-head">
+    <div class="container head-row">
+      <div>
+        <a class="back-link" href="/">← Главная</a>
+        <h1>Рубрики</h1>
+        <p class="page-lead">
+          Шесть направлений клуба: от архитектуры и код-ревью до железа, учёбы и
+          подкастов.
+        </p>
+      </div>
+      <div class="count-badge pixel-cut-md" aria-label="Всего материалов">
+        <span class="count-num">{totalMaterials}</span>
+        <span class="count-label">материалов</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="rubrics-block">
+    <div class="container">
+      <div class="rubric-grid">
+        {rubrics.map((rubric, index) => (
+          <div class="rubric-slot reveal" style={`--stagger: ${index * 55}ms`}>
+            <a class="rubric-card pixel-cut-md" href={`/rubrics/${rubric.slug}`}>
+              <div class="rubric-top">
+                <span class="rubric-num">
+                  {rubric.count} · {rubric.tag}
+                </span>
+                <span class="rubric-arrow" aria-hidden="true">↗</span>
+              </div>
+              <div class="rubric-bottom">
+                <span class="rubric-title">{rubric.name}</span>
+                <span class="rubric-desc">{rubric.description}</span>
+                <span class="rubric-count">{rubric.label}</span>
+              </div>
+              <span class="rubric-pixel-accent" aria-hidden="true"></span>
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="feed-section" aria-labelledby="feed-title">
+    <div class="container">
+      <div class="feed-head reveal">
+        <h2 id="feed-title">Лента</h2>
+        <div class="filter-bar" role="tablist" aria-label="Фильтр по рубрикам">
+          <button
+            class="filter-chip is-active"
+            type="button"
+            data-filter="all"
+            aria-pressed="true"
+          >
+            Все
+          </button>
+          {rubrics.map((r) => (
+            <button
+              class="filter-chip"
+              type="button"
+              data-filter={r.slug}
+              aria-pressed="false"
+            >
+              {r.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="feed-list" id="feed-list">
+        {articles.map((article, idx) => (
+          <a
+            class="feed-row reveal"
+            style={`--stagger: ${idx * 45}ms`}
+            href={`/articles/${article.slug}`}
+            data-rubric={article.rubricSlug}
+          >
+            <div class="feed-meta">
+              <span class="feed-cat">{article.category}</span>
+              <span class="feed-rubric">{article.rubricName}</span>
+              <span class="feed-date">{article.date}</span>
+            </div>
+            <div class="feed-title-wrap">
+              <h3>{article.title}</h3>
+              <p>{article.excerpt}</p>
+            </div>
+            <div class="feed-right">
+              <span class="feed-time">{article.readTime}</span>
+              <span class="feed-arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  (() => {
+    const chips = document.querySelectorAll<HTMLButtonElement>(".filter-chip");
+    const rows = document.querySelectorAll<HTMLElement>("#feed-list .feed-row");
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const filter = chip.dataset.filter || "all";
+        chips.forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle("is-active", active);
+          c.setAttribute("aria-pressed", String(active));
+        });
+        rows.forEach((row) => {
+          const match = filter === "all" || row.dataset.rubric === filter;
+          row.hidden = !match;
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .page-head {
+    padding-block: clamp(44px, 6vw, 76px) clamp(28px, 4vw, 44px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .head-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    transition: color 200ms var(--ease-out-expo);
+  }
+
+  .back-link:hover {
+    color: var(--accent-blue);
+  }
+
+  h1 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: clamp(64px, 8vw, 112px);
+    font-weight: 700;
+    line-height: 0.9;
+    color: var(--ink);
+  }
+
+  .page-lead {
+    margin: 0;
+    max-width: 560px;
+    font-size: 17px;
+    color: var(--ink-muted);
+  }
+
+  .count-badge {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 156px;
+    padding: 18px 24px;
+    background: linear-gradient(145deg, #344b7f 0%, #23345d 100%);
+    color: var(--bg-bright);
+  }
+
+  .count-num {
+    font-family: var(--font-display);
+    font-size: 52px;
+    line-height: 0.9;
+    font-weight: 700;
+  }
+
+  .count-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(214, 228, 255, 0.78);
+  }
+
+  .rubrics-block {
+    padding-block: clamp(36px, 5vw, 60px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .rubric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(14px, 1.8vw, 22px);
+  }
+
+  .rubric-card {
+    min-height: 210px;
+  }
+
+  .rubric-desc {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    transition: color 260ms var(--ease-out-expo);
+  }
+
+  .rubric-card:hover .rubric-desc,
+  .rubric-card:focus-visible .rubric-desc {
+    color: rgba(226, 236, 255, 0.88);
+  }
+
+  .feed-section {
+    padding-block: clamp(44px, 6vw, 76px);
+  }
+
+  .feed-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .feed-head h2 {
+    margin: 0;
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-chip {
+    padding: 8px 14px;
+    border: 1px solid rgba(36, 84, 198, 0.28);
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition:
+      background-color 220ms var(--ease-out-expo),
+      color 220ms var(--ease-out-expo),
+      border-color 220ms var(--ease-out-expo);
+  }
+
+  .filter-chip:hover,
+  .filter-chip.is-active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: var(--bg-bright);
+  }
+
+  .feed-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+  }
+
+  .feed-row {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) 150px;
+    gap: 24px;
+    align-items: center;
+    padding: 22px 16px;
+    border-bottom: 1px solid var(--line);
+    transition:
+      background-color 240ms var(--ease-out-expo),
+      transform 240ms var(--ease-out-expo);
+  }
+
+  .feed-row[hidden] {
+    display: none;
+  }
+
+  .feed-row:hover {
+    background: rgba(255, 255, 255, 0.65);
+  }
+
+  .feed-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  .feed-cat {
+    color: var(--accent-blue);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+
+  .feed-title-wrap h3 {
+    margin: 0 0 6px;
+    font-size: clamp(19px, 1.8vw, 24px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    transition: color 220ms var(--ease-out-expo);
+  }
+
+  .feed-row:hover .feed-title-wrap h3 {
+    color: var(--accent-blue);
+  }
+
+  .feed-title-wrap p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .feed-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .feed-arrow {
+    font-size: 18px;
+    transition: transform 240ms var(--ease-out-expo);
+  }
+
+  .feed-row:hover .feed-arrow {
+    color: var(--accent-blue);
+    transform: translate(3px, -3px);
+  }
+
+  @media (max-width: 1024px) {
+    .rubric-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .feed-row {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .feed-meta {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .feed-right {
+      justify-content: space-between;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .rubric-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
