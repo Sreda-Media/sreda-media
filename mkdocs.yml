@@ -85,6 +85,7 @@ nav:
       - 0019 Ошибки HTTP API (Problem Details): adr/0019-api-problem-details.md
       - 0020 Сбор исключений CMS в GlitchTip: adr/0020-cms-error-reporting.md
       - 0021 Valkey для throttling: adr/0021-valkey-for-throttling.md
+      - 0022 Tailwind CSS для витрины: adr/0022-tailwind-for-public-site.md
       - Шаблон ADR: adr-template.md
   - Спецификации:
       - Рубрики сайта: specs/site-04-rubrics.md

@@ -1,0 +1,107 @@
+---
+import SiteWordmark from "./SiteWordmark.astro";
+
+const navigation: { label: string; href?: string }[] = [
+  { label: "Главная", href: "/" },
+  { label: "Рубрики" },
+  { label: "Команда" },
+  { label: "Контакты" },
+];
+---
+
+<header class="border-b border-divider bg-chrome">
+  <div class="mx-auto grid max-w-site grid-cols-[1fr_auto] items-center gap-x-4 px-5 md:min-h-24 md:grid-cols-[1fr_auto_auto] md:gap-x-8 lg:px-14">
+    <SiteWordmark class="col-start-1 row-start-1 flex min-h-15.5 w-fit items-center py-3 text-[1.625rem] lg:text-4xl" />
+
+    <nav
+      aria-label="Основная навигация"
+      class="col-span-2 col-start-1 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1"
+    >
+      <ul
+        role="list"
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-muted md:gap-x-6 md:font-mono md:text-base md:uppercase lg:gap-x-12"
+      >
+        {navigation.map(({ label, href }) => (
+          <li>
+            {href ? (
+              <a
+                class="inline-flex min-h-11 items-center hover:underline"
+                href={href}
+                aria-current={Astro.url.pathname === href ? "page" : undefined}
+              >
+                {label}
+              </a>
+            ) : (
+              <span class="inline-flex min-h-11 items-center">{label}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <button
+      id="theme-toggle"
+      type="button"
+      aria-label="Тёмная тема"
+      aria-pressed="false"
+      hidden
+      class="group col-start-2 row-start-1 flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-link hover:text-ink md:col-start-3"
+    >
+      <svg
+        class="size-5 group-aria-pressed:hidden"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"></path>
+      </svg>
+      <svg
+        class="hidden size-5 group-aria-pressed:block"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
+
+  if (toggle) {
+    const root = document.documentElement;
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const isDark = () =>
+      root.classList.contains("dark") ||
+      (!root.classList.contains("light") && system.matches);
+
+    const updatePressed = () =>
+      toggle.setAttribute("aria-pressed", String(isDark()));
+
+    updatePressed();
+    toggle.hidden = false;
+    system.addEventListener("change", updatePressed);
+    toggle.addEventListener("click", () => {
+      const dark = !isDark();
+      root.classList.toggle("dark", dark);
+      root.classList.toggle("light", !dark);
+      updatePressed();
+
+      try {
+        localStorage.setItem("sreda-theme", dark ? "dark" : "light");
+      } catch {
+        // The theme can still be changed for the current page.
+      }
+    });
+  }
+</script>

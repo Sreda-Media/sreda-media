@@ -1,8 +1,10 @@
 # Публичная витрина Sreda Media
 
-Статический сайт на Astro 6. Материалы лежат в [`src/content/articles`](src/content/articles), а коллекция и правила проверки полей определены в [`src/content.config.ts`](src/content.config.ts).
+Статический сайт на Astro 7. Материалы лежат в [`src/content/articles`](src/content/articles), а коллекция и правила проверки полей определены в [`src/content.config.ts`](src/content.config.ts).
 
-Для разработки нужны Node.js 22.12 или новее (поддерживаемая чётная версия) и pnpm 12.23.0, указанный в корневом `package.json`. Выполнение команды из корня репозитория.
+Стили собираются Tailwind CSS 4 через Vite по [ADR 0022](../../docs/adr/0022-tailwind-for-public-site.md). Общие переменные тем находятся в [`src/styles/index.css`](src/styles/index.css).
+
+Для разработки нужны Node.js 22.23.4 или новее (поддерживаемая чётная версия) и pnpm 12.23.0. Выполняйте команды из корня репозитория.
 
 ```bash
 pnpm install --frozen-lockfile

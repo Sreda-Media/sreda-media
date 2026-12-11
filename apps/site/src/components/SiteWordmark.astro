@@ -1,0 +1,15 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<a
+  href="/"
+  aria-label="Среда — главная"
+  class:list={["site-wordmark whitespace-nowrap leading-none", className]}
+>
+  <span class="site-wordmark-text">Среда</span>
+</a>
