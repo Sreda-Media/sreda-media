@@ -33,15 +33,14 @@ api_v1_router = Router(
     ],
 )
 
-# Схема OpenAPI строится из роутера
-schema = build_schema(
-    api_v1_router,
-    config=OpenAPIConfig(
-        title="Sreda Media API",
-        version="1.0.0",
-        description="REST API платформы Sreda Media.",
-    ),
+OPENAPI_CONFIG = OpenAPIConfig(
+    title="Sreda Media API",
+    version="1.0.0",
+    description="REST API платформы Sreda Media.",
 )
+
+# Runtime-схема содержит только смонтированные ниже операции.
+schema = build_schema(api_v1_router, config=OPENAPI_CONFIG)
 
 urlpatterns = [
     # Классическая админка: вход только через проверенную OIDC-identity (AUTH-04).
