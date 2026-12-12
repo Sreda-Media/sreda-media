@@ -1,0 +1,426 @@
+---
+interface Props {
+  src: string;
+  poster?: string;
+  title?: string;
+  id?: string;
+  compact?: boolean;
+  showBackBtn?: boolean;
+}
+
+const {
+  src,
+  poster,
+  title = "sreda.mp4",
+  id = "pixel-player",
+  compact = false,
+  showBackBtn = false,
+} = Astro.props;
+---
+
+<div
+  class:list={["px-player", compact && "is-compact"]}
+  data-pixel-player
+  id={id}
+>
+  <div class="px-player-head">
+    <div class="px-head-left">
+      <span class="px-dots" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="px-filename">{title}</span>
+    </div>
+    {showBackBtn && (
+      <button
+        class="px-back-btn"
+        type="button"
+        data-player-back
+        aria-label="Вернуть окно кода"
+      >
+        ← sreda.ts
+      </button>
+    )}
+  </div>
+
+  <div class="px-stage">
+    <video
+      class="px-video"
+      src={src}
+      poster={poster}
+      preload="metadata"
+      playsinline
+      data-video
+    ></video>
+
+    <button
+      class="px-big-play"
+      type="button"
+      data-big-play
+      aria-label="Воспроизвести видео"
+    >
+      <span class="px-play-tri" aria-hidden="true">▶</span>
+    </button>
+  </div>
+
+  <div class="px-controls">
+    <button
+      class="px-ctrl-btn"
+      type="button"
+      data-toggle-play
+      aria-label="Воспроизвести или поставить на паузу"
+    >
+      ▶
+    </button>
+
+    <div
+      class="px-progress"
+      role="slider"
+      tabindex="0"
+      aria-label="Позиция воспроизведения"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      data-progress
+    >
+      <div class="px-progress-fill" data-progress-fill></div>
+      <div class="px-progress-knob" data-progress-knob></div>
+    </div>
+
+    <span class="px-time" data-time>00:00 / 00:00</span>
+
+    <button
+      class="px-ctrl-btn px-mute-btn"
+      type="button"
+      data-toggle-mute
+      aria-label="Звук"
+    >
+      SND
+    </button>
+
+    <button
+      class="px-ctrl-btn"
+      type="button"
+      data-toggle-fs
+      aria-label="На весь экран"
+    >
+      [ ]
+    </button>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const formatTime = (sec: number) => {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    };
+
+    document.querySelectorAll<HTMLElement>("[data-pixel-player]").forEach((root) => {
+      if (root.dataset.bound === "1") return;
+      root.dataset.bound = "1";
+
+      const video = root.querySelector<HTMLVideoElement>("[data-video]");
+      const bigPlay = root.querySelector<HTMLButtonElement>("[data-big-play]");
+      const togglePlay = root.querySelector<HTMLButtonElement>("[data-toggle-play]");
+      const progress = root.querySelector<HTMLElement>("[data-progress]");
+      const fill = root.querySelector<HTMLElement>("[data-progress-fill]");
+      const knob = root.querySelector<HTMLElement>("[data-progress-knob]");
+      const timeEl = root.querySelector<HTMLElement>("[data-time]");
+      const muteBtn = root.querySelector<HTMLButtonElement>("[data-toggle-mute]");
+      const fsBtn = root.querySelector<HTMLButtonElement>("[data-toggle-fs]");
+
+      if (!video) return;
+
+      const syncState = () => {
+        const playing = !video.paused && !video.ended;
+        root.classList.toggle("is-playing", playing);
+        if (togglePlay) togglePlay.textContent = playing ? "❚❚" : "▶";
+        if (muteBtn) muteBtn.textContent = video.muted ? "MUTE" : "SND";
+      };
+
+      const syncTime = () => {
+        const dur = video.duration || 0;
+        const cur = video.currentTime || 0;
+        const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+        if (fill) fill.style.width = `${pct}%`;
+        if (knob) knob.style.left = `${pct}%`;
+        if (progress) progress.setAttribute("aria-valuenow", String(Math.round(pct)));
+        if (timeEl) timeEl.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      };
+
+      const doToggle = () => {
+        if (video.paused || video.ended) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      };
+
+      bigPlay?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        doToggle();
+      });
+
+      video.addEventListener("click", (e) => {
+        e.stopPropagation();
+        doToggle();
+      });
+
+      togglePlay?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        doToggle();
+      });
+
+      muteBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        video.muted = !video.muted;
+        syncState();
+      });
+
+      fsBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (root.requestFullscreen) {
+          root.requestFullscreen().catch(() => {});
+        } else {
+          video.requestFullscreen?.().catch(() => {});
+        }
+      });
+
+      const seekAt = (clientX: number) => {
+        if (!progress || !video.duration) return;
+        const rect = progress.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        video.currentTime = ratio * video.duration;
+        syncTime();
+      };
+
+      let dragging = false;
+      progress?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        dragging = true;
+        seekAt(e.clientX);
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (dragging) seekAt(e.clientX);
+      });
+      window.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+
+      video.addEventListener("play", syncState);
+      video.addEventListener("pause", syncState);
+      video.addEventListener("ended", syncState);
+      video.addEventListener("loadedmetadata", syncTime);
+      video.addEventListener("timeupdate", syncTime);
+
+      syncState();
+      syncTime();
+    });
+  })();
+</script>
+
+<style>
+  .px-player {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background: linear-gradient(140deg, #32497c 0%, #243560 56%, #1b294c 100%);
+    color: #eaf2ff;
+    border: 1px solid rgba(175, 199, 255, 0.24);
+    overflow: hidden;
+  }
+
+  .px-player.is-compact {
+    height: 100%;
+  }
+
+  .px-player-head {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(175, 199, 255, 0.16);
+    background: rgba(18, 30, 58, 0.52);
+  }
+
+  .px-head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .px-dots {
+    display: inline-flex;
+    gap: 5px;
+  }
+
+  .px-dots i {
+    display: block;
+    width: 6px;
+    height: 6px;
+    background: rgba(215, 229, 255, 0.65);
+  }
+
+  .px-filename {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: #c7dafb;
+  }
+
+  .px-back-btn {
+    padding: 4px 10px;
+    border: 1px solid rgba(134, 242, 209, 0.45);
+    background: rgba(134, 242, 209, 0.1);
+    color: #86f2d1;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
+  }
+
+  .px-back-btn:hover {
+    background: #86f2d1;
+    color: #19284d;
+  }
+
+  .px-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: #101b36;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .px-player:not(.is-compact) .px-stage {
+    aspect-ratio: 16 / 9;
+  }
+
+  .px-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .px-big-play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 66px;
+    height: 66px;
+    border: 2px solid #86f2d1;
+    background: rgba(25, 40, 77, 0.78);
+    color: #86f2d1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 4px 4px 0 rgba(16, 27, 54, 0.8);
+    transition:
+      opacity 220ms ease,
+      transform 220ms ease,
+      background-color 220ms ease;
+  }
+
+  .px-big-play:hover {
+    transform: scale(1.06);
+    background: #86f2d1;
+    color: #19284d;
+  }
+
+  .px-play-tri {
+    font-size: 22px;
+    margin-left: 3px;
+    line-height: 1;
+  }
+
+  .px-player.is-playing .px-big-play {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .px-controls {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(18, 30, 58, 0.85);
+    border-top: 1px solid rgba(175, 199, 255, 0.16);
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+  }
+
+  .px-ctrl-btn {
+    min-width: 30px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid rgba(175, 199, 255, 0.28);
+    background: rgba(52, 75, 127, 0.4);
+    color: #eaf2ff;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    line-height: 1;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .px-ctrl-btn:hover {
+    border-color: #86f2d1;
+    color: #86f2d1;
+    background: rgba(134, 242, 209, 0.12);
+  }
+
+  .px-progress {
+    position: relative;
+    flex: 1;
+    height: 8px;
+    background: rgba(175, 199, 255, 0.2);
+    border: 1px solid rgba(175, 199, 255, 0.2);
+  }
+
+  .px-progress-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0%;
+    background: linear-gradient(90deg, #6ea0f5 0%, #86f2d1 100%);
+  }
+
+  .px-progress-knob {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 10px;
+    height: 14px;
+    background: #f6faff;
+    border: 1px solid #19284d;
+    transform: translate(-50%, -50%);
+  }
+
+  .px-time {
+    color: rgba(214, 228, 255, 0.82);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 520px) {
+    .px-time {
+      display: none;
+    }
+  }
+</style>
