@@ -1,11 +1,11 @@
 # DevOps — текущий статус
 
-> **Ветка:** `feat/cms-telegram-auth-redis-staging`  
+> **Контур:** `main` (изменения — отдельными PR)  
 > **Обновлено:** 08.12.2026  
 > **Ответственный:** Костян (Zisvit), DevOps; актуализация по фактическому контуру — Илья  
 > **Принцип:** готовим заранее, включаем только когда объект и адрес существуют.
 
-Эта страница — короткий срез последних DevOps-задач: что уже лежит в ветке, что
+Эта страница — короткий срез последних DevOps-задач: что уже лежит в `main`, что
 проверено, что намеренно выключено и где искать детали. Полные процедуры остаются
 в [Runbook](runbook.md), [Мониторинге](monitoring.md) и
 [DEPLOYMENT](DEPLOYMENT.md).
@@ -62,7 +62,7 @@
 | Проверка | Запуск | Суть |
 | --- | --- | --- |
 | `check-host-config` | `just verify` / CI | Хостовые шаблоны Caddy/Docker/journald как код, без секретов и реального домена. |
-| `check-slo` | `just verify` / CI | Сверка `docs/slo.md`, `slo.json`, дашборда и выключенных правил алертов. |
+| `check-slo` | `just verify` / CI | Сверка `docs/slo.md`, `slo.json`, дашборда и набора включённых правил алертов. |
 | `check-runbook` | `just verify` / CI | Команды `just` и `scripts/*` в bash-блоках `docs/*.md` сверены с репозиторием. |
 | `audit-workflows` | `just verify` / CI | SHA-пины внешних GitHub Actions в workflow. |
 | `audit-hardening` | `just verify` / CI | Права workflow, persist-credentials, отсутствие github.event.* в run:. |
@@ -79,10 +79,12 @@
 | `check-commits` | Вручную, вне `verify` и CI | Subject, тело и `Refs:` новых коммитов. |
 | `check-issues` | Вручную, вне `verify` и CI | Read-only отчёт о карточках без label/assignee и stale. |
 
-Правила алертов остаются выключенными до ресурсного gate; Telegram-доставка уже
-проверена. Выкладка активируется после PR/merge CD-ветки. Хостовые шаблоны,
-SLO/DR, DX-утилиты и read-only политика реализованы; SBOM загружается как
-артефакт в `supply-chain.yml`.
+После ресурсного gate включены только `sreda-slo-fast-burn` и
+`sreda-slo-slow-burn`; остальные правила выключены. Telegram-доставка проверена.
+Выкладка витрины работает на `main`: push в `apps/site/**` собирает и публикует
+сайт, ручной запуск по умолчанию идёт в `dry_run`. Хостовые шаблоны, SLO/DR,
+DX-утилиты и read-only политика реализованы; SBOM загружается как артефакт в
+`supply-chain.yml`.
 
 ## Локальные команды
 
@@ -94,7 +96,7 @@ just api-db-down
 
 # Точечные проверки
 just check-logs          # контракт структурированных логов
-just check-alerts        # Grafana provisioning, правила должны быть выключены
+just check-alerts        # Grafana provisioning, активны только два SLO-правила
 just check-uptime        # Uptime Kuma monitors.json
 just link-check          # относительные ссылки в docs/
 just docs-build          # mkdocs build --strict без публикации
@@ -114,27 +116,34 @@ just smoke https://sreda.sielom.ru
 
 | Задача | Что сделано | Что осталось |
 | --- | --- | --- |
-| CD витрины | Production-витрина работает (`https://sreda.sielom.ru`, HTTPS + smoke). SSH-приёмник `ci-deploy.sh` с forced-command установлен и проверен. `deploy.yml` дополнен узлом/`pnpm` и запушен в ветку; `ENABLE_DEPLOY=true`, ключ и known_hosts в environment `sreda-production`. | Провести через PR в `main`; затем dry run, штатная выкладка и rollback с публичным smoke. |
-| CD CMS staging | `cms-staging.yml` и релиз с Valkey лежат в ветке; Environment `cms-staging`, переменные и SSH-секреты заведены. Стенд работает на предыдущем релизе. | Провести через PR в `main`; вручную прогнать workflow, проверить вход на Valkey и совместимость отката. |
-| Ресурсный gate | Активный замер v2 завершён 08.12.2026: 43 samples, стек **376–392 MiB RAM**, CPU 3.4–3.8% одного ядра, диск +29 MiB, Loki принял 18 000/18 000 строк, OOM/рестартов 0. Вердикт — **PASS**, подробности в [gate-report.md](gate-report.md). | Решение по `logs` зафиксировано (оставить), по `sql` — не включать. |
-| `sreda-external` и правила | Проба активна на `https://sreda.sielom.ru/` через `host-gateway`: `up=1`, `probe_success=1`, HTTP 200. Оба SLO-дашборда получают данные из `prometheus` (проверено `/api/ds/query`). Выражения закреплены на prod `instance`. **08.12.2026 включены `sreda-slo-fast-burn` и `sreda-slo-slow-burn`** (health: ok, state: inactive); `sreda-backup-stale` выключен и ждёт метрику. | Проверки конфигурации зелёные; `gate-report.md` приложен. |
+| CD витрины | Production-витрина работает (`https://sreda.sielom.ru`, HTTPS + smoke). SSH-приёмник `ci-deploy.sh` с forced-command установлен и проверен. `deploy.yml` в `main`; `ENABLE_DEPLOY=true`, ключ и known_hosts в environment `sreda-production`. | Ничего: #109 закрыт, штатная выкладка и smoke проходят на `main`. |
+| CD CMS staging | `cms-staging.yml` и релиз с Valkey в `main`; Environment `cms-staging`, переменные и SSH-секреты заведены. Workflow прогнан успешно: Valkey развёрнут, `/healthz` и `/readyz` — ok, `/cms/login` — 200. | Ничего: #110 закрыт. |
+| Ресурсный gate | Активный замер v2 завершён 08.12.2026: 43 samples, стек **376–392 MiB RAM**, CPU 3.4–3.8% одного ядра, диск +29 MiB, Loki принял 18 000/18 000 строк, OOM/рестартов 0. Вердикт — **PASS**, подробности в [gate-report.md](gate-report.md). | Ничего: `logs` оставлен, `sql` не включаем. |
+| `sreda-external` и правила | Проба активна на `https://sreda.sielom.ru/` через `host-gateway`: `up=1`, `probe_success=1`, HTTP 200. Оба SLO-дашборда получают данные из `prometheus` (проверено `/api/ds/query`). Выражения закреплены на prod `instance`. **08.12.2026 включены `sreda-slo-fast-burn` и `sreda-slo-slow-burn`** (health: ok, state: inactive); `sreda-backup-stale` выключен и ждёт метрику. | Ничего: проверки конфигурации зелёные, `gate-report.md` приложен. |
 | Доставка алертов | Серверный contact point `sreda-telegram` провизионится. Telegram API с хоста недоступен напрямую — добавлен `HTTPS_PROXY`/`HTTP_PROXY` и `NO_PROXY` для внутренних датасорсов. Один Test вернул HTTP 200, сообщение пришло в чат. | Ничего; критерий — одно тестовое сообщение. |
 | Offsite-бэкап CMS | Yandex Object Storage исключён из-за бюджета. Локальный cron + age + SHA-256 работает; `local`-режим пишет `cms_backup.prom` (`cms_backup_last_success_timestamp_seconds`), метрика уже скрейпится Prometheus. Добавлен ежедневный GitHub-чек доступности сайта (потеря хоста) и поддержка `CMS_BACKUP_PING_URL`. | Опционально задать `CMS_BACKUP_PING_URL` (HealthAPI/healthchecks.io/Uptime Kuma) для push-heartbeat. |
+| Демо-адрес и HTTPS | #83 закрыт: `https://sreda.sielom.ru` и `https://cms.sr3da.ru` отвечают по HTTPS, HTTP → 308, сертификаты Let's Encrypt валидны, smoke `200/404`. Production работает на nginx + certbot; вариант с Caddy закрыт как дублирующий. | Ничего |
+| Umami / SITE-14 | #107 закрыт решением: в текущий релиз не входит (PRD SITE-14 — приоритет C, версия «Позже»). Ресурсный gate измерял наблюдаемость, а не Umami + PostgreSQL. | Отдельная задача при подтверждённой редакционной потребности: владелец, доступ, домен, backup, лимит ресурсов, privacy (152-ФЗ / READER-05) |
+
+Открытые DevOps-PR на 08.12.2026: #137 (Grafana reducers), #136 (Lighthouse,
+#104), #135 (release readiness, #106), #133 (cosign bundle, #105), #122
+(local HTTPS preview), #121 (obs/uptime recipes). Все — draft, проверки
+зелёные, ждут review; ничего не смержено.
 
 ## Подготовлено, но не включено
 
 | Что | Почему выключено | Как включить |
 | --- | --- | --- |
-| Мерж CD-ветки в `main` | Изменения запушены в `feat/cms-telegram-auth-redis-staging`; `main` пока со старым `deploy.yml` | PR → merge; после merge push в `apps/site/**` выкладывает сам |
-| Uptime Kuma мониторы | Требуется настройка мониторов для production URL | Применить `scripts/provision-uptime-kuma.sh` |
+| Uptime Kuma мониторы | #103: нет внешнего хоста и `UPTIME_KUMA_URL`/`UPTIME_KUMA_TOKEN`; Kuma на том же VPS не даёт независимую точку | Развернуть на внешнем хосте, применить `scripts/provision-uptime-kuma.sh`, подтвердить down/up-алерты |
+| Umami (SITE-14) | Вне текущего релиза по PRD: приоритет C, версия «Позже» (#107) | Отдельная задача при подтверждённой потребности: владелец, доступ, домен, backup, лимит ресурсов, privacy |
 | Два правила сгорания бюджета | **Включены 08.12.2026** после gate (health: ok, state: inactive) | Ничего |
-| `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён) | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
+| `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён); PR #137 исправляет структуру reduce-правила | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
 | Внешняя независимая точка проверки | Один VPS = одна точка отказа | Отдельный провайдер/сервис или ежедневный GitHub-чек (уже добавлен для потери хоста) |
-| Lighthouse для production | Требуется настройка проверки для подтверждённого URL | Использовать `https://sreda.sielom.ru` |
-| Keyless provenance | `workflow_dispatch` c guard `ENABLE_PROVENANCE`, включается решением по ADR 0006 | `ENABLE_PROVENANCE=true` + dispatch на main |
+| Lighthouse | Реальный smoke + аудит готовы в PR #136 (draft), ежедневный запуск по `cms.sr3da.ru`; ждёт review/merge | После merge при необходимости сменить URL на `https://sreda.sielom.ru` |
+| Keyless provenance | `ENABLE_PROVENANCE=true`, но PR #133 (draft) ещё не в `main`: подпись переводится на cosign bundle | Merge #133, затем ручной `workflow_dispatch` на `main` и ссылка на успешный прогон |
 | Синтетическая проверка | Без `SREDA_SITE_URL` честно сообщает «проверка не настроена» | Задать `SREDA_SITE_URL` в окружении хоста после Q-1 (это не GitHub variable) |
 | Манифест релиза | Готов как рецепт, но не входит в CI | `just release-manifest dist` после появления артефакта |
-| Отчёт `release-readiness` | Вердикт зависит от флагов и артефакта | Пересчитать после merge и первой выкладки |
+| Отчёт `release-readiness` | PR #135 (draft): читает фактические GitHub variables и подтверждённые прогоны | Merge #135; после выкладки пересчитать отчёт |
 | Push-heartbeat бэкапа | Код поддержан, URL не задан | `CMS_BACKUP_PING_URL` в `~/.config/sreda-cms-backup/local.env` (HealthAPI/healthchecks.io/Uptime Kuma) |
 
 Публикация MkDocs Pages уже включена (`ENABLE_DOCS_PAGES=true`): ежедневный `docs-check` идёт, вопрос по адресу и бюджету закрыт.
@@ -145,18 +154,18 @@ Q-1 для витрины закрыт 7 декабря 2026 года. DNS, HTTP
 ## Блокирующие зависимости
 
 - **PR #16** — влит, `apps/site` в `main`; `build-site` больше не пропускается.
-- **ENABLE_DEPLOY** — включён (`true`), секреты и переменные environment заданы; остался PR/merge CD-ветки.
-- **ADR 0006** — финальное решение о хостинге за Ильёй; `--profile logs` уже запущен, активный gate v2 измеряет стоимость стека на shared-host.
-- **#14** — независимый мониторинг и уведомления: Telegram-доставка подтверждена, правила ждут gate.
+- **ENABLE_DEPLOY** — включён (`true`), секреты и переменные environment заданы. `deploy.yml` в `main`, выкладка и smoke проходят.
+- **ADR 0006** — ресурсный gate v2 пройден (`PASS`); `--profile logs` оставлен, `sql` не включаем.
+- **#14** — Telegram-доставка подтверждена, два SLO-правила включены после gate. Независимая внешняя точка остаётся в #103.
+- **#105/#106** — repo-side готово в draft PR #133/#135; нужен review/merge, затем ручной Provenance-прогон.
 
-## Правила работы в этой ветке
+## Правила работы
 
 1. `serv` — личный сервер пользователя, не используется и не трогается.
-2. Работа продолжается в ветке `feat/cms-telegram-auth-redis-staging`; PR — после стабилизации CD/Valkey-части.
+2. Работа идёт из `main` отдельными PR; PR/ветки других авторов не трогаются.
 3. Версия Ильи авторитетна: `check_log_schema.py`, `justfile`, `ci.yml` и `CONTRIBUTING.md` взяты из PR #45.
 4. Коммиты — conventional commits с подробным телом: вся контекстная информация в коммите, не в PR-описании.
 5. Ничего не включаем в прод до адреса и явного решения: подготовка ≠ включение.
-6. Чужие PR и ветки, особенно PR #16, не трогаются.
 
 ## Ссылки
 
@@ -176,7 +185,7 @@ Q-1 для витрины закрыт 7 декабря 2026 года. DNS, HTTP
 
 ## Идеи на потом
 
-- Полноценная artifact provenance: cosign + attestations после появления реального артефакта.
+- Регулярный keyless provenance: после merge #133 подписывать и аттестовать каждый релизный артефакт (#105).
 - Alert-дрилл не только по Loki, но и по Grafana contact point с подтверждением доставки.
 - Тонкая настройка порогов алертов по фактическим метрикам, а не на глаз.
 - Dependabot/Renovate намеренно не добавляем: создают PR-флуд и мешают принятому trunk-based процессу.
