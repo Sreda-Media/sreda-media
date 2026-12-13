@@ -1,0 +1,1203 @@
+---
+interface Props {
+  src?: string;
+  poster?: string;
+  posterAlt?: string;
+  title?: string;
+  id?: string;
+  compact?: boolean;
+  showBackBtn?: boolean;
+  externalUrl?: string;
+  externalLabel?: string;
+}
+
+const {
+  src,
+  poster,
+  posterAlt = "Постер видеоматериала Среды",
+  title = "sreda_video",
+  id = "pixel-player",
+  compact = false,
+  showBackBtn = false,
+  externalUrl = "https://youtube.com/@sreda_media",
+  externalLabel = "VK / Rutube / YouTube",
+} = Astro.props;
+
+const hasDirectVideo = Boolean(src && src.trim().length > 0);
+---
+
+<div
+  class:list={[
+    "px-player",
+    compact && "is-compact",
+    !hasDirectVideo && "is-external-frame",
+  ]}
+  data-pixel-player
+  id={id}
+  tabindex="-1"
+>
+  <div class="px-player-head">
+    <div class="px-head-left">
+      <span class="px-dots" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="px-filename">{title}</span>
+    </div>
+    {showBackBtn && (
+      <button
+        class="px-back-btn"
+        type="button"
+        data-player-back
+        aria-label="Вернуть окно кода (Esc)"
+        title="Закрыть видео (Esc)"
+      >
+        ← sreda.ts
+      </button>
+    )}
+  </div>
+
+  <div class="px-stage">
+    {hasDirectVideo ? (
+      <>
+        <video
+          class="px-video"
+          src={src}
+          poster={poster}
+          preload="metadata"
+          playsinline
+          data-video
+        ></video>
+
+        <button
+          class="px-big-play"
+          type="button"
+          data-big-play
+          aria-label="Воспроизвести видео"
+        >
+          <span class="px-play-tri" aria-hidden="true">▶</span>
+        </button>
+      </>
+    ) : (
+      <div class="px-poster-frame">
+        {poster && (
+          <img
+            class="px-poster-img"
+            src={poster}
+            alt={posterAlt}
+            loading="lazy"
+          />
+        )}
+        <div class="px-poster-scrim" aria-hidden="true"></div>
+        <div class="px-poster-overlay">
+          <span class="px-external-badge">ВНЕШНИЙ ПЛЕЕР · {externalLabel}</span>
+          <a
+            class="px-external-cta"
+            href={externalUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span class="px-play-tri-sm" aria-hidden="true">▶</span>
+            <span>Смотреть на площадке ↗</span>
+          </a>
+        </div>
+      </div>
+    )}
+  </div>
+
+  {hasDirectVideo ? (
+    <div class="px-controls">
+      <button
+        class="px-ctrl-btn"
+        type="button"
+        data-toggle-play
+        aria-label="Воспроизвести или поставить на паузу (Пробел)"
+        title="Пауза / Старт (Пробел)"
+      >
+        ▶
+      </button>
+
+      <div
+        class="px-progress"
+        role="slider"
+        tabindex="0"
+        aria-label="Позиция воспроизведения"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        data-progress
+      >
+        <div class="px-progress-fill" data-progress-fill></div>
+        <div class="px-progress-knob" data-progress-knob></div>
+      </div>
+
+      <span class="px-time" data-time>00:00 / 00:00</span>
+
+      <div class="px-volume-group" data-volume-group>
+        <button
+          class="px-ctrl-btn px-mute-btn"
+          type="button"
+          data-toggle-mute
+          aria-label="Выключить звук"
+          title="Звук (M)"
+        >
+          <svg
+            class="px-vol-svg icon-vol-high"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="currentColor"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+          >
+            <rect x="1" y="6" width="3" height="4"></rect>
+            <rect x="4" y="4" width="2" height="8"></rect>
+            <rect x="6" y="2" width="2" height="12"></rect>
+            <rect x="10" y="5" width="2" height="6"></rect>
+            <rect x="13" y="3" width="2" height="10"></rect>
+          </svg>
+          <svg
+            class="px-vol-svg icon-vol-low"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="currentColor"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+          >
+            <rect x="1" y="6" width="3" height="4"></rect>
+            <rect x="4" y="4" width="2" height="8"></rect>
+            <rect x="6" y="2" width="2" height="12"></rect>
+            <rect x="10" y="6" width="2" height="4"></rect>
+          </svg>
+          <svg
+            class="px-vol-svg icon-vol-mute"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="currentColor"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+          >
+            <rect x="1" y="6" width="3" height="4"></rect>
+            <rect x="4" y="4" width="2" height="8"></rect>
+            <rect x="6" y="2" width="2" height="12"></rect>
+            <rect x="10" y="5" width="2" height="2"></rect>
+            <rect x="14" y="5" width="2" height="2"></rect>
+            <rect x="12" y="7" width="2" height="2"></rect>
+            <rect x="10" y="9" width="2" height="2"></rect>
+            <rect x="14" y="9" width="2" height="2"></rect>
+          </svg>
+        </button>
+
+        <div
+          class="px-volume"
+          role="slider"
+          tabindex="0"
+          aria-label="Громкость"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+          title="Громкость: 100%"
+          data-volume-slider
+        >
+          <div class="px-volume-fill" data-volume-fill></div>
+          <div class="px-volume-knob" data-volume-knob></div>
+        </div>
+
+        <span class="px-vol-val" data-volume-value aria-hidden="true">100%</span>
+      </div>
+
+      <button
+        class="px-ctrl-btn"
+        type="button"
+        data-toggle-fs
+        aria-label="На весь экран"
+        title="На весь экран"
+      >
+        [ ]
+      </button>
+    </div>
+  ) : (
+    <div class="px-controls px-controls-external">
+      <span class="px-external-meta">
+        Видео размещается на внешней площадке ({externalLabel})
+      </span>
+      <a
+        class="px-ctrl-link"
+        href={externalUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Открыть ↗
+      </a>
+    </div>
+  )}
+</div>
+
+<script>
+  (() => {
+    const VOL_STORAGE_KEY = "sreda-player-volume";
+
+    const formatTime = (sec: number) => {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    };
+
+    const loadSavedVolume = () => {
+      try {
+        const raw = localStorage.getItem(VOL_STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = Number(raw);
+          if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) {
+            return parsed;
+          }
+        }
+      } catch {}
+      return 1;
+    };
+
+    const saveVolume = (vol: number) => {
+      try {
+        localStorage.setItem(VOL_STORAGE_KEY, vol.toFixed(2));
+      } catch {}
+    };
+
+    interface PlayerController {
+      root: HTMLElement;
+      video: HTMLVideoElement | null;
+      togglePlay: () => void;
+      toggleMute: () => void;
+      adjustVolume: (delta: number) => void;
+      seekBy: (deltaSec: number) => void;
+      backBtn: HTMLButtonElement | null;
+    }
+
+    const win = window as Window & {
+      __sredaPlayers?: PlayerController[];
+      __sredaPlayerKeysBound?: boolean;
+      __sredaLastFsExit?: number;
+      __sredaLastActivePlayer?: HTMLElement | null;
+    };
+
+    if (!win.__sredaPlayers) {
+      win.__sredaPlayers = [];
+    }
+
+    document.querySelectorAll<HTMLElement>("[data-pixel-player]").forEach((root) => {
+      if (root.dataset.bound === "1") return;
+      root.dataset.bound = "1";
+
+      const video = root.querySelector<HTMLVideoElement>("[data-video]");
+      const bigPlay = root.querySelector<HTMLButtonElement>("[data-big-play]");
+      const togglePlayBtn = root.querySelector<HTMLButtonElement>("[data-toggle-play]");
+      const progress = root.querySelector<HTMLElement>("[data-progress]");
+      const fill = root.querySelector<HTMLElement>("[data-progress-fill]");
+      const knob = root.querySelector<HTMLElement>("[data-progress-knob]");
+      const timeEl = root.querySelector<HTMLElement>("[data-time]");
+      const muteBtn = root.querySelector<HTMLButtonElement>("[data-toggle-mute]");
+      const volSlider = root.querySelector<HTMLElement>("[data-volume-slider]");
+      const volFill = root.querySelector<HTMLElement>("[data-volume-fill]");
+      const volKnob = root.querySelector<HTMLElement>("[data-volume-knob]");
+      const volVal = root.querySelector<HTMLElement>("[data-volume-value]");
+      const fsBtn = root.querySelector<HTMLButtonElement>("[data-toggle-fs]");
+      const backBtn = root.querySelector<HTMLButtonElement>("[data-player-back]");
+
+      const markActive = () => {
+        win.__sredaLastActivePlayer = root;
+      };
+
+      root.addEventListener("pointerdown", () => {
+        markActive();
+      });
+
+      if (!video) {
+        win.__sredaPlayers?.push({
+          root,
+          video: null,
+          togglePlay: () => {},
+          toggleMute: () => {},
+          adjustVolume: () => {},
+          seekBy: () => {},
+          backBtn,
+        });
+        return;
+      }
+
+      const initialVol = loadSavedVolume();
+      let lastNonZeroVolume = initialVol > 0.02 ? initialVol : 0.7;
+      video.volume = initialVol;
+      if (initialVol === 0) {
+        video.muted = true;
+      }
+
+      const syncVolume = () => {
+        const effective = video.muted ? 0 : video.volume;
+        const pct = Math.round(effective * 100);
+        if (volFill) volFill.style.width = `${pct}%`;
+        if (volKnob) volKnob.style.left = `${pct}%`;
+        if (volVal) volVal.textContent = `${pct}%`;
+        if (volSlider) {
+          volSlider.setAttribute("aria-valuenow", String(pct));
+          volSlider.setAttribute("title", `Громкость: ${pct}%`);
+        }
+        const level = pct === 0 ? "mute" : pct <= 45 ? "low" : "high";
+        root.dataset.volLevel = level;
+        if (muteBtn) {
+          muteBtn.setAttribute(
+            "aria-label",
+            pct === 0 ? "Включить звук" : "Выключить звук",
+          );
+          muteBtn.setAttribute(
+            "title",
+            pct === 0 ? "Включить звук (M)" : "Выключить звук (M)",
+          );
+        }
+      };
+
+      const setVolume = (next: number) => {
+        const clamped = Math.max(0, Math.min(1, next));
+        video.volume = clamped;
+        if (clamped <= 0.01) {
+          video.muted = true;
+        } else {
+          video.muted = false;
+          lastNonZeroVolume = clamped;
+        }
+        saveVolume(video.muted ? 0 : clamped);
+        syncVolume();
+      };
+
+      const toggleMute = () => {
+        markActive();
+        if (video.muted || video.volume <= 0.01) {
+          video.muted = false;
+          video.volume = lastNonZeroVolume > 0.02 ? lastNonZeroVolume : 0.7;
+          saveVolume(video.volume);
+        } else {
+          lastNonZeroVolume = video.volume;
+          video.muted = true;
+          saveVolume(0);
+        }
+        syncVolume();
+      };
+
+      const syncState = () => {
+        const playing = !video.paused && !video.ended;
+        root.classList.toggle("is-playing", playing);
+        if (togglePlayBtn) togglePlayBtn.textContent = playing ? "❚❚" : "▶";
+        syncVolume();
+      };
+
+      const syncTime = () => {
+        const dur = video.duration || 0;
+        const cur = video.currentTime || 0;
+        const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+        if (fill) fill.style.width = `${pct}%`;
+        if (knob) knob.style.left = `${pct}%`;
+        if (progress) progress.setAttribute("aria-valuenow", String(Math.round(pct)));
+        if (timeEl) timeEl.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      };
+
+      const doToggle = () => {
+        markActive();
+        if (video.paused || video.ended) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      };
+
+      const seekBy = (deltaSec: number) => {
+        if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+        markActive();
+        video.currentTime = Math.max(
+          0,
+          Math.min(video.duration, video.currentTime + deltaSec),
+        );
+        syncTime();
+      };
+
+      bigPlay?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        doToggle();
+        root.focus({ preventScroll: true });
+      });
+
+      video.addEventListener("click", (e) => {
+        e.stopPropagation();
+        doToggle();
+        root.focus({ preventScroll: true });
+      });
+
+      togglePlayBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        doToggle();
+      });
+
+      muteBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleMute();
+      });
+
+      const setVolumeAt = (clientX: number) => {
+        if (!volSlider) return;
+        const rect = volSlider.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        setVolume(ratio);
+      };
+
+      let draggingVol = false;
+      volSlider?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        markActive();
+        draggingVol = true;
+        volSlider.classList.add("is-dragging");
+        setVolumeAt(e.clientX);
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (draggingVol) setVolumeAt(e.clientX);
+      });
+      window.addEventListener("pointerup", () => {
+        if (draggingVol) {
+          draggingVol = false;
+          volSlider?.classList.remove("is-dragging");
+        }
+      });
+
+      volSlider?.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          e.preventDefault();
+          e.stopPropagation();
+          setVolume((video.muted ? 0 : video.volume) - 0.1);
+        } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          e.preventDefault();
+          e.stopPropagation();
+          setVolume((video.muted ? 0 : video.volume) + 0.1);
+        }
+      });
+
+      let wasFs = false;
+      const syncFullscreen = () => {
+        const isFs =
+          document.fullscreenElement === root ||
+          document.fullscreenElement === video;
+        if (wasFs && !isFs) {
+          win.__sredaLastFsExit = performance.now();
+        }
+        wasFs = isFs;
+        root.classList.toggle("is-fullscreen", isFs);
+        if (fsBtn) fsBtn.textContent = isFs ? "><" : "[ ]";
+      };
+
+      fsBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        markActive();
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (root.requestFullscreen) {
+          root.requestFullscreen().catch(() => {});
+        } else {
+          video.requestFullscreen?.().catch(() => {});
+        }
+      });
+
+      document.addEventListener("fullscreenchange", syncFullscreen);
+
+      const seekAt = (clientX: number) => {
+        if (!progress || !video.duration) return;
+        const rect = progress.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        video.currentTime = ratio * video.duration;
+        syncTime();
+      };
+
+      let draggingSeek = false;
+      progress?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        markActive();
+        draggingSeek = true;
+        seekAt(e.clientX);
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (draggingSeek) seekAt(e.clientX);
+      });
+      window.addEventListener("pointerup", () => {
+        draggingSeek = false;
+      });
+
+      progress?.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          e.stopPropagation();
+          seekBy(-5);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          e.stopPropagation();
+          seekBy(5);
+        }
+      });
+
+      video.addEventListener("play", () => {
+        markActive();
+        syncState();
+      });
+      video.addEventListener("pause", syncState);
+      video.addEventListener("ended", syncState);
+      video.addEventListener("volumechange", syncVolume);
+      video.addEventListener("loadedmetadata", syncTime);
+      video.addEventListener("timeupdate", syncTime);
+
+      syncState();
+      syncTime();
+
+      win.__sredaPlayers?.push({
+        root,
+        video,
+        togglePlay: doToggle,
+        toggleMute,
+        adjustVolume: (delta: number) =>
+          setVolume((video.muted ? 0 : video.volume) + delta),
+        seekBy,
+        backBtn,
+      });
+    });
+
+    if (!win.__sredaPlayerKeysBound) {
+      win.__sredaPlayerKeysBound = true;
+
+      const isPlayerOpenAndVisible = (ctrl: PlayerController) => {
+        if (!document.body.contains(ctrl.root)) return false;
+        if (ctrl.root.closest('[aria-hidden="true"], [inert]')) return false;
+        const rect = ctrl.root.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return false;
+        return true;
+      };
+
+      const isInViewport = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        const visibleH = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+        return visibleH >= Math.min(120, r.height * 0.35);
+      };
+
+      const resolveActivePlayer = (allowViewportFallback: boolean): PlayerController | null => {
+        const list = (win.__sredaPlayers || []).filter(isPlayerOpenAndVisible);
+        if (list.length === 0) return null;
+
+        if (document.fullscreenElement) {
+          const fsMatch = list.find(
+            (c) =>
+              document.fullscreenElement === c.root ||
+              c.root.contains(document.fullscreenElement),
+          );
+          if (fsMatch) return fsMatch;
+        }
+
+        const active = document.activeElement;
+        if (active) {
+          const focusMatch = list.find((c) => c.root.contains(active));
+          if (focusMatch) return focusMatch;
+        }
+
+        const playingMatch = list.find(
+          (c) => c.video && !c.video.paused && !c.video.ended,
+        );
+        if (playingMatch) return playingMatch;
+
+        const openBackMatch = list.find((c) => Boolean(c.backBtn));
+        if (openBackMatch) return openBackMatch;
+
+        if (win.__sredaLastActivePlayer) {
+          const lastMatch = list.find(
+            (c) =>
+              c.root === win.__sredaLastActivePlayer && isInViewport(c.root),
+          );
+          if (lastMatch) return lastMatch;
+        }
+
+        if (allowViewportFallback) {
+          const visibleMatch = list.find((c) => isInViewport(c.root));
+          if (visibleMatch) return visibleMatch;
+        }
+
+        return null;
+      };
+
+      document.addEventListener(
+        "keydown",
+        (e: KeyboardEvent) => {
+          const target = e.target as HTMLElement | null;
+          if (
+            target &&
+            (target.tagName === "INPUT" ||
+              target.tagName === "TEXTAREA" ||
+              target.tagName === "SELECT" ||
+              target.isContentEditable)
+          ) {
+            return;
+          }
+
+          const isSpace = e.code === "Space" || e.key === " ";
+          const isEsc = e.key === "Escape";
+
+          if (isSpace) {
+            const focusedOutsideInteractive =
+              target &&
+              !target.closest("[data-pixel-player]") &&
+              Boolean(target.closest("a, button, [role='button'], [role='slider']"));
+            if (focusedOutsideInteractive) return;
+
+            const player = resolveActivePlayer(true);
+            if (!player || !player.video) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) {
+              player.togglePlay();
+            }
+            return;
+          }
+
+          if (isEsc) {
+            if (document.fullscreenElement) {
+              e.preventDefault();
+              document.exitFullscreen().catch(() => {});
+              return;
+            }
+            if (
+              win.__sredaLastFsExit &&
+              performance.now() - win.__sredaLastFsExit < 220
+            ) {
+              return;
+            }
+
+            const player = resolveActivePlayer(false);
+            if (!player) return;
+
+            if (player.backBtn) {
+              e.preventDefault();
+              e.stopPropagation();
+              player.backBtn.click();
+              return;
+            }
+
+            const focusedInside =
+              document.activeElement &&
+              player.root.contains(document.activeElement);
+            if ((player.video && !player.video.paused) || focusedInside) {
+              e.preventDefault();
+              player.video?.pause();
+              if (document.activeElement instanceof HTMLElement && focusedInside) {
+                document.activeElement.blur();
+              }
+            }
+            return;
+          }
+
+          const focusedOrFsPlayer = resolveActivePlayer(false);
+          if (!focusedOrFsPlayer || !focusedOrFsPlayer.video) return;
+          const isFocusedOrFs =
+            Boolean(
+              document.fullscreenElement &&
+                (document.fullscreenElement === focusedOrFsPlayer.root ||
+                  focusedOrFsPlayer.root.contains(document.fullscreenElement)),
+            ) ||
+            Boolean(
+              document.activeElement &&
+                focusedOrFsPlayer.root.contains(document.activeElement),
+            );
+          if (!isFocusedOrFs) return;
+
+          if (e.code === "KeyM" && !e.repeat) {
+            e.preventDefault();
+            focusedOrFsPlayer.toggleMute();
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            focusedOrFsPlayer.adjustVolume(0.1);
+          } else if (e.key === "ArrowDown") {
+            e.preventDefault();
+            focusedOrFsPlayer.adjustVolume(-0.1);
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            focusedOrFsPlayer.seekBy(-5);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            focusedOrFsPlayer.seekBy(5);
+          }
+        },
+        { capture: true },
+      );
+    }
+  })();
+</script>
+
+<style>
+  .px-player {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background: linear-gradient(140deg, #32497c 0%, #243560 56%, #1b294c 100%);
+    color: #eaf2ff;
+    border: 1px solid rgba(175, 199, 255, 0.24);
+    overflow: hidden;
+    outline: none;
+  }
+
+  .px-player:focus-visible {
+    outline: 2px solid #86f2d1;
+    outline-offset: -2px;
+  }
+
+  .px-player-head {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(175, 199, 255, 0.16);
+    background: rgba(18, 30, 58, 0.72);
+    flex-shrink: 0;
+  }
+
+  .px-head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .px-dots {
+    display: inline-flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .px-dots i {
+    display: block;
+    width: 6px;
+    height: 6px;
+    background: rgba(215, 229, 255, 0.65);
+  }
+
+  .px-filename {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: #c7dafb;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .px-back-btn {
+    padding: 4px 10px;
+    border: 1px solid rgba(134, 242, 209, 0.45);
+    background: rgba(134, 242, 209, 0.12);
+    color: #86f2d1;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
+  }
+
+  .px-back-btn:hover {
+    background: #86f2d1;
+    color: #19284d;
+  }
+
+  /* Strict 16:9 media frame; controls live strictly outside this box */
+  .px-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #101b36;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .px-video {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #0a1226;
+    transform: translateZ(0);
+  }
+
+  .px-poster-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .px-poster-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .px-poster-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(12, 22, 46, 0.25) 0%,
+      rgba(12, 22, 46, 0.62) 100%
+    );
+    pointer-events: none;
+  }
+
+  .px-poster-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .px-external-badge {
+    padding: 4px 10px;
+    background: rgba(12, 22, 46, 0.85);
+    border: 1px solid rgba(175, 199, 255, 0.35);
+    color: #c7dafb;
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .px-external-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border: 2px solid #86f2d1;
+    background: rgba(18, 30, 58, 0.9);
+    color: #86f2d1;
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    box-shadow: 4px 4px 0 rgba(10, 18, 38, 0.85);
+    transition:
+      transform 180ms ease,
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .px-external-cta:hover {
+    transform: translate(-1px, -1px);
+    background: #86f2d1;
+    color: #101b36;
+  }
+
+  .px-play-tri-sm {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .px-player:fullscreen,
+  .px-player.is-fullscreen {
+    width: 100vw;
+    height: 100vh;
+    border: none;
+    clip-path: none;
+    background: #070d1c;
+  }
+
+  .px-player:fullscreen .px-stage,
+  .px-player.is-fullscreen .px-stage {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+    background: #050a16;
+  }
+
+  :global(:root[data-theme="dark"]) .px-player {
+    background: linear-gradient(140deg, #1b2c54 0%, #132040 56%, #0d1730 100%);
+    border-color: rgba(140, 182, 255, 0.3);
+  }
+
+  :global(:root[data-theme="dark"]) .px-player-head,
+  :global(:root[data-theme="dark"]) .px-controls {
+    background: rgba(9, 16, 34, 0.88);
+    border-color: rgba(140, 182, 255, 0.2);
+  }
+
+  :global(:root[data-theme="dark"]) .px-stage {
+    background: #070e1f;
+  }
+
+  .px-big-play {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    margin: auto;
+    width: 66px;
+    height: 66px;
+    border: 2px solid #86f2d1;
+    background: rgba(25, 40, 77, 0.78);
+    color: #86f2d1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 4px 4px 0 rgba(16, 27, 54, 0.8);
+    transition:
+      opacity 220ms ease,
+      transform 220ms ease,
+      background-color 220ms ease;
+  }
+
+  .px-big-play:hover {
+    transform: scale(1.06);
+    background: #86f2d1;
+    color: #19284d;
+  }
+
+  .px-play-tri {
+    font-size: 22px;
+    margin-left: 3px;
+    line-height: 1;
+  }
+
+  .px-player.is-playing .px-big-play {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .px-controls {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: rgba(18, 30, 58, 0.88);
+    border-top: 1px solid rgba(175, 199, 255, 0.16);
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .px-controls-external {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .px-external-meta {
+    color: rgba(214, 228, 255, 0.84);
+    font-size: 11px;
+  }
+
+  .px-ctrl-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border: 1px solid rgba(134, 242, 209, 0.45);
+    color: #86f2d1;
+    font-size: 11px;
+    white-space: nowrap;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .px-ctrl-link:hover {
+    background: #86f2d1;
+    color: #101b36;
+  }
+
+  .px-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 28px;
+    padding: 0 7px;
+    flex-shrink: 0;
+    border: 1px solid rgba(175, 199, 255, 0.28);
+    background: rgba(52, 75, 127, 0.4);
+    color: #eaf2ff;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    line-height: 1;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .px-ctrl-btn:hover {
+    border-color: #86f2d1;
+    color: #86f2d1;
+    background: rgba(134, 242, 209, 0.12);
+  }
+
+  .px-progress {
+    position: relative;
+    flex: 1;
+    min-width: 48px;
+    height: 8px;
+    background: rgba(175, 199, 255, 0.2);
+    border: 1px solid rgba(175, 199, 255, 0.2);
+  }
+
+  .px-progress-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0%;
+    background: linear-gradient(90deg, #6ea0f5 0%, #86f2d1 100%);
+  }
+
+  .px-progress-knob {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 10px;
+    height: 14px;
+    background: #f6faff;
+    border: 1px solid #19284d;
+    transform: translate(-50%, -50%);
+  }
+
+  .px-time {
+    color: rgba(214, 228, 255, 0.82);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .px-volume-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .px-mute-btn {
+    width: 30px;
+    padding: 0;
+  }
+
+  .px-vol-svg {
+    display: none;
+  }
+
+  .px-player[data-vol-level="high"] .icon-vol-high,
+  .px-player:not([data-vol-level]) .icon-vol-high {
+    display: block;
+  }
+
+  .px-player[data-vol-level="low"] .icon-vol-low {
+    display: block;
+  }
+
+  .px-player[data-vol-level="mute"] .icon-vol-mute {
+    display: block;
+    color: #ff9b9b;
+  }
+
+  .px-volume {
+    position: relative;
+    width: 72px;
+    height: 8px;
+    background: rgba(175, 199, 255, 0.2);
+    border: 1px solid rgba(175, 199, 255, 0.26);
+    touch-action: none;
+  }
+
+  .px-player.is-compact .px-volume {
+    width: 54px;
+  }
+
+  .px-player.is-fullscreen .px-volume,
+  .px-player:fullscreen .px-volume {
+    width: 92px;
+  }
+
+  .px-volume-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    background: linear-gradient(90deg, #6ea0f5 0%, #86f2d1 100%);
+  }
+
+  .px-volume-knob {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 8px;
+    height: 14px;
+    background: #f6faff;
+    border: 1px solid #19284d;
+    transform: translate(-50%, -50%);
+    transition: background-color 140ms ease;
+  }
+
+  .px-volume:hover .px-volume-knob,
+  .px-volume.is-dragging .px-volume-knob {
+    background: #86f2d1;
+  }
+
+  .px-vol-val {
+    min-width: 32px;
+    text-align: right;
+    color: rgba(214, 228, 255, 0.78);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .px-player.is-compact .px-vol-val {
+    display: none;
+  }
+
+  .px-player.is-fullscreen .px-vol-val,
+  .px-player:fullscreen .px-vol-val {
+    display: inline-block;
+  }
+
+  @media (max-width: 640px) {
+    .px-vol-val {
+      display: none;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .px-time {
+      display: none;
+    }
+
+    .px-volume {
+      width: 52px;
+    }
+
+    .px-player.is-compact .px-volume {
+      width: 44px;
+    }
+  }
+</style>

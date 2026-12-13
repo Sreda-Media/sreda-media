@@ -1,0 +1,93 @@
+/* Full-screen pixel-devour canvas for theme switching */
+.theme-pixel-wave {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483640;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  image-rendering: pixelated;
+}
+
+.theme-pixel-wave.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Enable view-transition layering strictly while the pixel wave runs */
+:root.is-theme-transitioning .theme-pixel-wave {
+  view-transition-name: theme-wave;
+}
+
+/* Keep view-transition pseudo-element rules active unconditionally so teardown
+   never falls back to default browser crossfade / plus-lighter flashing */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+::view-transition-group(theme-wave) {
+  z-index: 10000;
+  animation: none;
+  pointer-events: none;
+}
+
+::view-transition-old(theme-wave) {
+  display: none;
+  animation: none;
+}
+
+::view-transition-new(theme-wave) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Tactile pixel burst on the theme toggle button */
+.theme-toggle.is-bursting {
+  animation: theme-btn-pixel-burst 420ms steps(4, end);
+}
+
+@keyframes theme-btn-pixel-burst {
+  0% {
+    transform: scale(0.9);
+    box-shadow:
+      0 0 0 0 rgba(36, 84, 198, 0.55),
+      2px 2px 0 rgba(36, 84, 198, 0.3);
+  }
+  45% {
+    transform: scale(1.08);
+    box-shadow:
+      0 0 0 6px rgba(110, 160, 245, 0.45),
+      4px 4px 0 rgba(134, 242, 209, 0.5);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 12px rgba(110, 160, 245, 0),
+      2px 2px 0 rgba(36, 84, 198, 0.16);
+  }
+}
