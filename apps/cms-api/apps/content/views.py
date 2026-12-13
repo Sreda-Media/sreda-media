@@ -38,6 +38,12 @@ from apps.content.schemas import (
 )
 from config.api_controller import COMMON_PROBLEMS, ApiController, ProblemSpec
 
+_CACHE_CONTROL: Final = HeaderSpec(
+    required=True,
+    description="Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+    example="private, no-store",
+    skip_validation=True,
+)
 _ETAG: Final = HeaderSpec(
     required=True,
     description="Текущая ревизия ресурса.",
@@ -99,7 +105,7 @@ class ContractController(ApiController):
 class ContentCollectionController(ContractController):
     """Контракт реестра и создания материалов."""
 
-    @modify(operation_id="listContents")
+    @modify(operation_id="listContents", headers={"Cache-Control": _CACHE_CONTROL})
     async def get(self, parsed_query: Query[ContentFilter]) -> ContentPage:
         """Получить видимый actor реестр с фильтрами и пагинацией."""
         raise NotImplementedError
@@ -122,7 +128,11 @@ class ContentCollectionController(ContractController):
 class ContentDashboardController(ContractController):
     """Контракт BFF-проекции dashboard (Should)."""
 
-    @modify(operation_id="getContentDashboard", x_extensions={"x-sreda-priority": "should"})
+    @modify(
+        operation_id="getContentDashboard",
+        headers={"Cache-Control": _CACHE_CONTROL},
+        x_extensions={"x-sreda-priority": "should"},
+    )
     async def get(self, parsed_query: Query[DashboardFilter]) -> Dashboard:
         """Получить ближайшие, просроченные и недавно опубликованные материалы."""
         raise NotImplementedError
@@ -132,7 +142,7 @@ class ContentDashboardController(ContractController):
 class ContentDetailController(ContractController):
     """Контракт детальной карточки и рабочих полей."""
 
-    @modify(operation_id="getContent", headers={"ETag": _ETAG})
+    @modify(operation_id="getContent", headers={"Cache-Control": _CACHE_CONTROL, "ETag": _ETAG})
     async def get(self, parsed_path: Path[ContentPath]) -> ContentDetail:
         """Получить карточку, историю сроков и доступные actor переходы."""
         raise NotImplementedError
@@ -195,7 +205,11 @@ class ContentTransitionController(ContractController):
 class ContentStatusHistoryController(ContractController):
     """Контракт истории переходов (Should)."""
 
-    @modify(operation_id="getContentStatusHistory", x_extensions={"x-sreda-priority": "should"})
+    @modify(
+        operation_id="getContentStatusHistory",
+        headers={"Cache-Control": _CACHE_CONTROL},
+        x_extensions={"x-sreda-priority": "should"},
+    )
     async def get(
         self,
         parsed_path: Path[ContentPath],
@@ -209,7 +223,7 @@ class ContentStatusHistoryController(ContractController):
 class RubricCollectionController(ContractController):
     """Контракт чтения рубрик."""
 
-    @modify(operation_id="listRubrics")
+    @modify(operation_id="listRubrics", headers={"Cache-Control": _CACHE_CONTROL})
     async def get(self, parsed_query: Query[RubricFilter]) -> RubricList:
         """Получить рубрики; include_inactive=true доступен только editor."""
         raise NotImplementedError
@@ -219,7 +233,7 @@ class RubricCollectionController(ContractController):
 class GuestAuthorCollectionController(ContractController):
     """Контракт чтения и создания гостевых авторов."""
 
-    @modify(operation_id="listGuestAuthors")
+    @modify(operation_id="listGuestAuthors", headers={"Cache-Control": _CACHE_CONTROL})
     async def get(self, parsed_query: Query[GuestAuthorFilter]) -> GuestAuthorPage:
         """Получить справочник гостевых подписей."""
         raise NotImplementedError
