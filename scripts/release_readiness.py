@@ -14,10 +14,11 @@ RULES = ROOT / "deploy/observability/grafana-provisioning/alerting/rules.yml"
 FLAGS = ("ENABLE_DEPLOY", "ENABLE_DOCS_PAGES", "ENABLE_PROVENANCE", "SREDA_SITE_URL")
 GITHUB_FLAGS = ("ENABLE_DEPLOY", "ENABLE_DOCS_PAGES", "ENABLE_PROVENANCE")
 TRUE_VALUES = {"true", "1", "yes", "on"}
+# Для deploy считаем только push: ручной workflow_dispatch может быть dry_run=true.
 CONFIRMED_RUNS = {
-    "ENABLE_DEPLOY": ("deploy.yml", "Deploy static (gated)"),
-    "ENABLE_DOCS_PAGES": ("docs-pages.yml", "Docs (GitHub Pages)"),
-    "ENABLE_PROVENANCE": ("provenance.yml", "Provenance (gated)"),
+    "ENABLE_DEPLOY": ("deploy.yml", "Deploy static (gated)", "push"),
+    "ENABLE_DOCS_PAGES": ("docs-pages.yml", "Docs (GitHub Pages)", None),
+    "ENABLE_PROVENANCE": ("provenance.yml", "Provenance (gated)", None),
 }
 DOCS = (
     "docs/DEVOPS-STATUS.md",
@@ -114,8 +115,8 @@ def flags_row(rows, values, source):
 
 def runs_row(rows, values):
     expected = [
-        (workflow, label)
-        for name, (workflow, label) in CONFIRMED_RUNS.items()
+        (workflow, label, event)
+        for name, (workflow, label, event) in CONFIRMED_RUNS.items()
         if flag_enabled(name, values.get(name))
     ]
     if not expected:
@@ -123,12 +124,15 @@ def runs_row(rows, values):
         return
     confirmed = []
     missing = []
-    for workflow, label in expected:
-        proc, err = run([
+    for workflow, label, event in expected:
+        cmd = [
             "gh", "run", "list", "--repo", REPO, "--workflow", workflow,
             "--branch", "main", "--status", "success", "--limit", "1",
-            "--json", "createdAt",
-        ])
+            "--json", "createdAt,event",
+        ]
+        if event:
+            cmd.extend(["--event", event])
+        proc, err = run(cmd)
         if proc is None:
             add(rows, "прогоны", "SKIP", err or "gh недоступен")
             return
@@ -143,9 +147,11 @@ def runs_row(rows, values):
             return
         if runs:
             created = str(runs[0].get("createdAt", ""))[:10]
-            confirmed.append(f"{label} ({created})" if created else label)
+            note = f", event={event}" if event else ""
+            confirmed.append(f"{label}{note} ({created})" if created else f"{label}{note}")
         else:
-            missing.append(label)
+            suffix = f" (event={event})" if event else ""
+            missing.append(label + suffix)
     if missing:
         add(rows, "прогоны", "NO", "нет успешного прогона на main: " + ", ".join(missing))
     else:
@@ -239,8 +245,9 @@ def main():
         source = f"env; GitHub variables недоступны: {repo_err}"
     else:
         for name in GITHUB_FLAGS:
-            values[name] = repo_values.get(name, "")
-        source = "GitHub variables + env SREDA_SITE_URL"
+            if name in repo_values:
+                values[name] = repo_values[name]
+        source = "GitHub variables + env SREDA_SITE_URL (env fallback для отсутствующих)"
     rows = []
     git_row(rows)
     artifact_row(rows)
