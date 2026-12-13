@@ -99,6 +99,8 @@ Create: `display_name` required non-blank, `signature` и `url` optional nullabl
 
 ## 5. Concurrency и идемпотентность
 
+Все успешные GET-ответы контент-плана (реестр, карточка, дашборд, история статусов, рубрики и гостевые авторы) требуют `Cache-Control: private, no-store`. Права и просрочка могут измениться без новой ревизии материала. Клиент использует полученный `ETag` для `If-Match` при записи. После смены даты по Екатеринбургу актуальную просрочку получают повторным запросом.
+
 - Detail возвращает `ETag: "<revision>"`; revision также присутствует в DTO.
 - `If-Match` обязателен для PATCH, deadline и transitions; отсутствие — `428 precondition-required`, неверный формат — `400 invalid-etag`, stale — `412 etag-mismatch` с `current_etag`.
 - `Idempotency-Key` — обязательный UUID для `POST /contents/` и transitions. Replay того же маршрута, ключа, тела и If-Match возвращает сохранённый успех без новой ревизии, аудита или outbox.
@@ -270,30 +272,30 @@ Response `412`, `ETag: "8"`:
 | AUTH-04 | AC-14 | AccountAdminService + content application service | Деактивация/смена роли атомарно меняет назначения и доступ |
 | PLAN-01 | AC-01, AC-17 | `POST /contents/`; create DTO | Optional/nullable и самоназначение |
 | PLAN-02 | AC-02–06 | `POST /contents/{id}/transitions/` | Матрица FSM, запрещённые переходы и права |
-| PLAN-03 | AC-07–09 | `PUT deadline/`; `is_overdue` в list/detail | Frozen clock, пятничные ветки, запрет очистки |
+| PLAN-03 | AC-07–09, AC-21 | `PUT deadline/`, `is_overdue` в list/detail | Все дни недели, полночь, продление и сдача на проверку |
 | PLAN-04 | AC-10 | `GET /contents/` | Фильтры, пагинация, total и видимость |
 | PLAN-05, Should | AC-19 | `GET /contents/dashboard/` | Границы 7 дней и read projection |
 | PLAN-06 | AC-05, AC-06, AC-18 | `PATCH contents`; `publish` transition | Ссылка не меняет статус; publish только editor |
 | PLAN-07 | AC-04, AC-10, AC-11, AC-14 | Все content operations | Object visibility/action tests для каждой роли |
 | PLAN-08, Should | AC-20 | `GET /contents/{id}/status-history/` | Who/when/from/to и append-only |
-| Предлагаемый PLAN-10, Must | AC-09 | `deadline_changes` в `GET /contents/{id}/` | Старая/новая дата, причина, actor, время |
+| PLAN-10, Must | AC-09 | `deadline_changes` в `GET /contents/{id}/` | Старая/новая дата, причина, actor, время |
 | NOTIF-01 | AC-12, AC-13 | EditorialNotificationFacade → scheduler/outbox → worker → NotificationPort | Frozen clock, recipients, эпизоды, retry/unknown; HTTP не требуется |
 | NOTIF-02 | AC-03, AC-12 | `submit_for_review` → outbox | Оба редактора, rollback без отправки |
 | NOTIF-03, Could | Отдельная работа при взятии Could | Фоновая отключаемая weekly digest | Opt-out и dedup; HTTP-операцию не создавать |
 
-## 9. Точечные изменения PRD/ADR для согласования
+## 9. Состояние согласований PRD и ADR на 13.12.2026
 
-| Документ | Изменение | Кто согласует |
+| Документ | Изменение | Статус или владелец |
 | --- | --- | --- |
-| PRD PLAN-06 | Убрать автоматический `published` при добавлении ссылки. Ссылка — данные внешнего размещения; publish только editor после проверки для всех видов медиа | Карина; Илья вносит |
-| PRD PLAN-03 | Добавить Asia/Yekaterinburg, пятничную ветку и снятие просрочки первым переходом до субботы | Карина; Илья вносит |
-| PRD NOTIF-01 | Default N=1; responsible + все активные редакторы; fallback редакторам; 09:00; повтор по эпизодам без ежедневного спама | Карина |
-| PRD, предлагаемый PLAN-10 | Новый Must: отдельный append-only DeadlineChangeAuditLog с previous/new/reason/actor/time | Карина и Панасеня как потребитель |
-| PRD PLAN-01/07 | Зафиксировать самоназначение автора, responsible/rubric при start_work, срок при review, responsible/editor для переноса | Карина |
+| PRD PLAN-06 | Ссылка сохраняет статус. Выпуск подтверждает редактор после проверки. | Подтверждено Кариной, внесено в PRD |
+| PRD PLAN-03 | Общий календарь Екатеринбурга для всех дней. Граница сдачи автором при продлении — переход в `in_review`. | Рабочая трактовка владельца, см. Q-03 |
+| PRD NOTIF-01 | За день до срока и при просрочке в 09:00 ответственному и редакторам. Одно сообщение на эпизод просрочки. | Подтверждено Кариной, внесено в PRD |
+| PRD PLAN-10 | Перенос с причиной, прежней и новой датами в истории. | Карина подтвердила, В. В. ранее запросил историю. Внесено в PRD. |
+| PRD PLAN-01/07 | Самоназначение автора, ответственный и рубрика при старте, срок при передаче на проверку. Перенос вынесен в PLAN-10. | Карина подтвердила перенос, остальные детали сверить при показе |
 | Roadmap | Не включать создание идей наблюдателем или placements в 0.3 без отдельного решения | Илья, Карина, Панасеня |
-| ADR 0004 §2 | Общий редакторский publish для всех kind; `approved → published` напрямую и через optional scheduled | Илья после продукта Карины |
-| ADR 0010 | Ссылка не является самостоятельным publish blocker/decision; сохранить простую модель 0.2 без payload | Илья |
-| ADR 0012 §2 | Добавить эпизод просрочки в unique key; закрепить EditorialNotificationFacade | Илья |
+| ADR 0004 §2 | Общая проверка и отдельное решение редактора о выпуске. | Внесено |
+| ADR 0010 | Валидная ссылка обязательна для выпуска видео, подкаста и поста. Сохранение URL не публикует карточку. | Внесено |
+| ADR 0012 §2 | Идентификатор эпизода в ключе уведомления о просрочке. | Внесено. Выбор реализации фасада остаётся за Ильёй. |
 | ADR 0013 | TaskIQ + RabbitMQ + Tenacity/DLQ — кандидат после spike; статус Proposed не менять автоматически | Илья + Костя |
 | Новый/обновлённый ADR FSM | `python-statemachine` V3 в domain/application границе после compatibility check | Илья |
 | ADR 0009 + Auth spec | Деактивация/потеря рабочей роли снимает активные назначения; published подпись сохраняется | Илья; сверка с Кариной |
