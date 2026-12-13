@@ -3928,7 +3928,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -4483,7 +4493,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -4738,6 +4758,14 @@
             },
             "description": "OK",
             "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
               "ETag": {
                 "description": "Текущая ревизия ресурса.",
                 "example": "\"8\"",
@@ -5697,7 +5725,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -6367,7 +6405,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -7216,7 +7264,17 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
