@@ -105,6 +105,15 @@ def test_dto_rejects_unknown_null_and_empty_patch() -> None:
     assert patch.title == "Новое название"
 
 
+def test_content_reads_require_no_store() -> None:
+    paths = json.loads(export_contract())["paths"]
+    for path in CONTENT_PATHS:
+        if "get" in paths[path]:
+            headers = paths[path]["get"]["responses"]["200"]["headers"]
+            assert headers["Cache-Control"]["required"] is True
+            assert headers["Cache-Control"]["example"] == "private, no-store"
+
+
 def test_mutation_headers_success_etags_and_problem_schemas() -> None:
     document = contract_schema.convert()
     create = document["paths"]["/api/v1/contents/"]["post"]
