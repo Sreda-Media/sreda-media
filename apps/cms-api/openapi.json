@@ -9,6 +9,7 @@
             "type": "string"
           },
           "id": {
+            "description": "Публичный UUID сотрудника, совпадает с MeSchema.uid.",
             "format": "uuid",
             "title": "Id",
             "type": "string"
@@ -28,7 +29,7 @@
             "coauthor_ids": [],
             "guest_author_ids": [],
             "kind": "video",
-            "planned_date": null,
+            "planned_date": "2026-11-30",
             "publication_url": null,
             "responsible_id": null,
             "rubric_id": null,
@@ -68,6 +69,7 @@
               }
             ],
             "default": null,
+            "description": "Дата создаёт первую запись истории и ревизию срока для NOTIF-01. Допустимы сегодня и прошлое.",
             "title": "Planned Date"
           },
           "publication_url": {
@@ -148,12 +150,23 @@
             ],
             "coauthors": [],
             "created_at": "2026-11-26T04:00:00Z",
-            "deadline_changes": [],
+            "deadline_changes": [
+              {
+                "changed_at": "2026-11-26T04:00:00Z",
+                "changed_by": {
+                  "display_name": "Анна",
+                  "id": "c0b94c38-1493-4284-9602-7aa4a48803b2"
+                },
+                "new_date": "2026-11-30",
+                "previous_date": null,
+                "reason": null
+              }
+            ],
             "guest_authors": [],
             "id": "eb76e4c2-c8d4-4c1f-9d3f-e255931a68e2",
             "is_overdue": false,
             "kind": "video",
-            "planned_date": null,
+            "planned_date": "2026-11-30",
             "publication_url": null,
             "published_at": null,
             "responsible": null,
@@ -186,6 +199,7 @@
             "type": "string"
           },
           "deadline_changes": {
+            "description": "Полная история от первого назначения. Порядок changed_at ASC, затем ревизия срока ASC.",
             "items": {
               "$ref": "#/components/schemas/DeadlineChange"
             },
@@ -883,7 +897,7 @@
             "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
             "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
             "status": 412,
-            "title": "Карточка изменилась",
+            "title": "Гостевая подпись изменилась",
             "type": "urn:cms:error:etag-mismatch"
           }
         ],
@@ -978,6 +992,7 @@
             "type": "string"
           },
           "revision": {
+            "description": "Для If-Match используйте ETag из GET гостя по UUID.",
             "minimum": 1,
             "title": "Revision",
             "type": "integer"
@@ -1405,6 +1420,63 @@
         "title": "PublishRequirementsProblem",
         "type": "object"
       },
+      "RevisionMismatchProblem": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "current_revision": 8,
+            "detail": "Прочитайте актуальную карточку и проверьте свои изменения.",
+            "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+            "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+            "status": 412,
+            "title": "Карточка изменилась",
+            "type": "urn:cms:error:revision-mismatch"
+          }
+        ],
+        "properties": {
+          "current_revision": {
+            "minimum": 1,
+            "title": "Current Revision",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "detail",
+          "status",
+          "request_id",
+          "instance",
+          "current_revision"
+        ],
+        "title": "RevisionMismatchProblem",
+        "type": "object"
+      },
       "Rubric": {
         "additionalProperties": false,
         "properties": {
@@ -1452,6 +1524,23 @@
           "items"
         ],
         "title": "RubricList",
+        "type": "object"
+      },
+      "StaffList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Actor"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "StaffList",
         "type": "object"
       },
       "StatusChange": {
@@ -4165,6 +4254,7 @@
         "summary": "Получить видимый actor реестр с фильтрами и пагинацией."
       },
       "post": {
+        "description": "Дата сразу входит в deadline_changes. При сроке сегодня или раньше идея уже просрочена.\nТочный повтор с тем же ключом возвращает сохранённый ответ без повторного аудита и уведомлений.",
         "operationId": "createContent",
         "parameters": [
           {
@@ -4200,7 +4290,7 @@
             "description": "Created",
             "headers": {
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -4464,7 +4554,7 @@
             "django_session": []
           }
         ],
-        "summary": "Создать идею; автор без responsible самоназначается."
+        "summary": "Создать идею. Автор без responsible самоназначается."
       },
       "summary": "Контракт реестра и создания материалов."
     },
@@ -4767,7 +4857,7 @@
                 }
               },
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -4998,7 +5088,7 @@
             "django_session": []
           }
         ],
-        "summary": "Получить карточку, историю сроков и доступные actor переходы."
+        "summary": "Перед записью из реестра или дашборда получить revision для If-Revision и allowed_transitions."
       },
       "patch": {
         "operationId": "patchContent",
@@ -5014,12 +5104,15 @@
             }
           },
           {
+            "description": "revision из GET карточки.",
             "in": "header",
-            "name": "If-Match",
+            "name": "If-Revision",
             "required": true,
             "schema": {
-              "title": "If-Match",
-              "type": "string"
+              "description": "revision из GET карточки.",
+              "minimum": 1,
+              "title": "If-Revision",
+              "type": "integer"
             }
           }
         ],
@@ -5046,7 +5139,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -5215,20 +5308,12 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EtagMismatchProblem"
+                  "$ref": "#/components/schemas/RevisionMismatchProblem"
                 }
               }
             },
             "description": "Precondition Failed",
             "headers": {
-              "ETag": {
-                "description": "Текущая ревизия ресурса.",
-                "example": "\"8\"",
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
               "X-Correlation-Id": {
                 "schema": {
                   "pattern": "^[a-zA-Z0-9_-]{8,64}$",
@@ -5342,6 +5427,7 @@
     },
     "/api/v1/contents/{content_id}/deadline/": {
       "put": {
+        "description": "Та же дата после проверки прав, статуса и ревизии возвращает 200 без изменений и уведомлений.",
         "operationId": "putContentDeadline",
         "parameters": [
           {
@@ -5355,12 +5441,15 @@
             }
           },
           {
+            "description": "revision из GET карточки.",
             "in": "header",
-            "name": "If-Match",
+            "name": "If-Revision",
             "required": true,
             "schema": {
-              "title": "If-Match",
-              "type": "string"
+              "description": "revision из GET карточки.",
+              "minimum": 1,
+              "title": "If-Revision",
+              "type": "integer"
             }
           }
         ],
@@ -5386,7 +5475,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -5555,20 +5644,12 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EtagMismatchProblem"
+                  "$ref": "#/components/schemas/RevisionMismatchProblem"
                 }
               }
             },
             "description": "Precondition Failed",
             "headers": {
-              "ETag": {
-                "description": "Текущая ревизия ресурса.",
-                "example": "\"8\"",
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
               "X-Correlation-Id": {
                 "schema": {
                   "pattern": "^[a-zA-Z0-9_-]{8,64}$",
@@ -5676,7 +5757,7 @@
             "django_session": []
           }
         ],
-        "summary": "Назначить или перенести срок с записью DeadlineChangeAuditLog."
+        "summary": "Назначить срок или изменить его с обязательной причиной, включая дату из POST."
       },
       "summary": "Контракт первичного назначения и переноса срока."
     },
@@ -5989,12 +6070,15 @@
             }
           },
           {
+            "description": "revision из GET карточки.",
             "in": "header",
-            "name": "If-Match",
+            "name": "If-Revision",
             "required": true,
             "schema": {
-              "title": "If-Match",
-              "type": "string"
+              "description": "revision из GET карточки.",
+              "minimum": 1,
+              "title": "If-Revision",
+              "type": "integer"
             }
           }
         ],
@@ -6020,7 +6104,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -6228,20 +6312,12 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EtagMismatchProblem"
+                  "$ref": "#/components/schemas/RevisionMismatchProblem"
                 }
               }
             },
             "description": "Precondition Failed",
             "headers": {
-              "ETag": {
-                "description": "Текущая ревизия ресурса.",
-                "example": "\"8\"",
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
               "X-Correlation-Id": {
                 "schema": {
                   "pattern": "^[a-zA-Z0-9_-]{8,64}$",
@@ -6349,7 +6425,7 @@
             "django_session": []
           }
         ],
-        "summary": "Выполнить разрешённый actor переход с защитой от повторов."
+        "summary": "Выполнить переход. При точном повторе передать исходные Idempotency-Key и If-Revision."
       },
       "summary": "Контракт команд редакционной FSM."
     },
@@ -6639,7 +6715,7 @@
             "django_session": []
           }
         ],
-        "summary": "Получить справочник гостевых подписей."
+        "summary": "Получить справочник гостевых подписей (author, trusted_author, editor, observer)."
       },
       "post": {
         "operationId": "createGuestAuthor",
@@ -6665,7 +6741,7 @@
             "description": "Created",
             "headers": {
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -6902,7 +6978,275 @@
       "summary": "Контракт чтения и создания гостевых авторов."
     },
     "/api/v1/guest-authors/{guest_id}/": {
+      "get": {
+        "operationId": "getGuestAuthor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guest_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Guest Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestAuthor"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
+                "example": "\"8\"",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Method Not Allowed",
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Acceptable",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ContentValidationProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PublishRequirementsProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ContentProblemDetails"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "django_session": []
+          }
+        ],
+        "summary": "Получить подпись и ETag перед редактированием (author, trusted_author, editor, observer)."
+      },
       "patch": {
+        "description": "При 412 сохранить черновик, перечитать гостя и повторить с новым ETag после подтверждения редактора.",
         "operationId": "patchGuestAuthor",
         "parameters": [
           {
@@ -6916,10 +7260,12 @@
             }
           },
           {
+            "description": "ETag из GET гостя по UUID, включая кавычки.",
             "in": "header",
             "name": "If-Match",
             "required": true,
             "schema": {
+              "description": "ETag из GET гостя по UUID, включая кавычки.",
               "title": "If-Match",
               "type": "string"
             }
@@ -6947,7 +7293,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -7123,7 +7469,7 @@
             "description": "Precondition Failed",
             "headers": {
               "ETag": {
-                "description": "Текущая ревизия ресурса.",
+                "description": "Непрозрачный сильный валидатор представления ресурса.",
                 "example": "\"8\"",
                 "required": true,
                 "schema": {
@@ -7237,9 +7583,9 @@
             "django_session": []
           }
         ],
-        "summary": "Изменить гостевую подпись без изменения прошлых публикаций."
+        "summary": "Изменить гостевую подпись без изменения прошлых публикаций (только editor)."
       },
-      "summary": "Контракт изменения гостевой подписи."
+      "summary": "Чтение и изменение гостевой подписи."
     },
     "/api/v1/rubrics/": {
       "get": {
@@ -7501,6 +7847,272 @@
         "summary": "Получить рубрики; include_inactive=true доступен только editor."
       },
       "summary": "Контракт чтения рубрик."
+    },
+    "/api/v1/staff/": {
+      "get": {
+        "description": "assignment доступен активным author, trusted_author и editor и возвращает сотрудников этих ролей.\nfilter доступен также observer и возвращает уникальных ответственных из всех видимых карточек,\nвключая бывших сотрудников на опубликованных материалах. Для admin оба режима закрыты.\nСортировка по display_name (ru-RU без учёта регистра), затем id ASC. Поиск на клиенте.",
+        "operationId": "listStaff",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": true,
+            "schema": {
+              "enum": [
+                "assignment",
+                "filter"
+              ],
+              "title": "Purpose",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "description": "Ответ зависит от прав сотрудника и текущего состояния плана. Не сохранять в HTTP-кешах.",
+                "example": "private, no-store",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Method Not Allowed",
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Acceptable",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ContentValidationProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PublishRequirementsProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ContentProblemDetails"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-Id": {
+                "schema": {
+                  "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "django_session": []
+          }
+        ],
+        "summary": "Получить полный список для выбранной цели."
+      },
+      "summary": "Сотрудники для назначения и фильтра по ответственному."
     },
     "/api/v1/users/": {
       "get": {

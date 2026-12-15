@@ -9,7 +9,7 @@ from django.urls import Resolver404, resolve
 from dmr.openapi import build_schema
 
 from apps.content.routing import content_contract_router
-from apps.content.schemas import ContentCreate, ContentPatch, DeadlineUpdate
+from apps.content.schemas import ContentCreate, ContentDetail, ContentPatch, DeadlineUpdate
 from config.contract_schema import schema as contract_schema
 from config.urls import OPENAPI_CONFIG
 from config.urls import schema as runtime_schema
@@ -22,6 +22,7 @@ CONTENT_PATHS = {
     "/api/v1/contents/{content_id}/transitions/",
     "/api/v1/contents/{content_id}/status-history/",
     "/api/v1/rubrics/",
+    "/api/v1/staff/",
     "/api/v1/guest-authors/",
     "/api/v1/guest-authors/{guest_id}/",
 }
@@ -51,6 +52,8 @@ def test_contract_is_not_mounted_and_extends_runtime() -> None:
     assert contract["x-contract-status"] == "design-first"
     with pytest.raises(Resolver404):
         resolve("/api/v1/contents/")
+    with pytest.raises(Resolver404):
+        resolve("/api/v1/staff/")
 
 
 def test_runtime_and_content_paths_are_disjoint() -> None:
@@ -114,11 +117,39 @@ def test_content_reads_require_no_store() -> None:
             assert headers["Cache-Control"]["example"] == "private, no-store"
 
 
+def test_staff_directory_requires_purpose_and_reuses_actor() -> None:
+    document = json.loads(export_contract())
+    operation = document["paths"]["/api/v1/staff/"]["get"]
+    query = [param for param in operation["parameters"] if param["in"] == "query"]
+    assert [param["name"] for param in query] == ["purpose"]
+    assert query[0]["required"]
+    assert set(query[0]["schema"]["enum"]) == {"assignment", "filter"}
+    response = operation["responses"]["200"]["content"]["application/json"]["schema"]
+    assert response["$ref"] == "#/components/schemas/StaffList"
+    schemas = document["components"]["schemas"]
+    assert schemas["StaffList"]["properties"]["items"]["items"]["$ref"] == "#/components/schemas/Actor"
+    assert set(schemas["Actor"]["properties"]) == {"id", "display_name"}
+    assert schemas["Actor"]["properties"]["id"]["format"] == "uuid"
+
+
+def test_create_example_records_first_deadline() -> None:
+    schemas = contract_schema.convert()["components"]["schemas"]
+    request = ContentCreate.model_validate(schemas["ContentCreate"]["examples"][0])
+    response = ContentDetail.model_validate(schemas["ContentDetail"]["examples"][0])
+    (first,) = response.deadline_changes
+    assert first.previous_date is None and first.reason is None
+    assert first.new_date == request.planned_date == response.planned_date
+    assert first.changed_at == response.created_at
+    assert response.revision == 1
+
+
 def test_mutation_headers_success_etags_and_problem_schemas() -> None:
     document = contract_schema.convert()
     create = document["paths"]["/api/v1/contents/"]["post"]
     transition = document["paths"]["/api/v1/contents/{content_id}/transitions/"]["post"]
     patch = document["paths"]["/api/v1/contents/{content_id}/"]["patch"]
+    deadline = document["paths"]["/api/v1/contents/{content_id}/deadline/"]["put"]
+    guest = document["paths"]["/api/v1/guest-authors/{guest_id}/"]
 
     def required_headers(operation: dict) -> set[str]:
         return {
@@ -128,13 +159,25 @@ def test_mutation_headers_success_etags_and_problem_schemas() -> None:
         }
 
     assert "Idempotency-Key" in required_headers(create)
-    assert {"If-Match", "Idempotency-Key"} <= required_headers(transition)
-    assert "If-Match" in required_headers(patch)
+    assert required_headers(transition) == {"If-Revision", "Idempotency-Key"}
+    assert required_headers(patch) == required_headers(deadline) == {"If-Revision"}
+    for operation in (patch, deadline, transition):
+        responses = operation["responses"]
+        assert "428" in responses
+        problem = responses["412"]["content"]["application/problem+json"]["schema"]
+        assert problem["$ref"] == "#/components/schemas/RevisionMismatchProblem"
+        assert "ETag" not in responses["412"].get("headers", {})
+    assert required_headers(guest["patch"]) == {"If-Match"}
+    guest_detail = guest["get"]["responses"]["200"]
+    assert guest_detail["headers"]["ETag"]["required"]
+    assert guest_detail["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/GuestAuthor"
+    guest_conflict = guest["patch"]["responses"]["412"]
+    assert guest_conflict["headers"]["ETag"]["required"]
+    assert guest_conflict["content"]["application/problem+json"]["schema"]["$ref"].endswith("/EtagMismatchProblem")
     assert create["responses"]["201"]["headers"]["ETag"]["required"]
     assert not {"410", "429", "503", "412", "428"} & create["responses"].keys()
     assert not {"410", "429", "503"} & transition["responses"].keys()
     assert transition["responses"]["200"]["headers"]["ETag"]["required"]
-    assert transition["responses"]["412"]["headers"]["ETag"]["required"]
 
     conflict_schema = transition["responses"]["409"]["content"]["application/problem+json"]["schema"]
     assert "anyOf" in conflict_schema
@@ -165,6 +208,7 @@ def test_examples_priorities_and_no_out_of_scope_paths() -> None:
     assert schemas["InvalidTransitionProblem"]["examples"][0]["current_status"] == "idea"
     assert schemas["PublishRequirementsProblem"]["examples"][0]["missing_fields"] == ["publication_url"]
     assert schemas["EtagMismatchProblem"]["examples"][0]["current_etag"] == '"8"'
+    assert schemas["RevisionMismatchProblem"]["examples"][0]["current_revision"] == 8
 
     dashboard = document["paths"]["/api/v1/contents/dashboard/"]["get"]
     history = document["paths"]["/api/v1/contents/{content_id}/status-history/"]["get"]

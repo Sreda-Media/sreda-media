@@ -27,13 +27,17 @@ from apps.content.schemas import (
     GuestAuthorPath,
     IdempotencyHeaders,
     IfMatchHeaders,
+    IfRevisionHeaders,
     InvalidTransitionProblem,
-    MutationHeaders,
     PageFilter,
     PublishRequirementsProblem,
+    RevisionMismatchProblem,
     RubricFilter,
     RubricList,
+    StaffFilter,
+    StaffList,
     StatusHistoryPage,
+    TransitionHeaders,
     TransitionRequest,
 )
 from config.api_controller import COMMON_PROBLEMS, ApiController, ProblemSpec
@@ -46,7 +50,7 @@ _CACHE_CONTROL: Final = HeaderSpec(
 )
 _ETAG: Final = HeaderSpec(
     required=True,
-    description="Текущая ревизия ресурса.",
+    description="Непрозрачный сильный валидатор представления ресурса.",
     example='"8"',
     skip_validation=True,
 )
@@ -84,9 +88,9 @@ _COMMON_STATUSES: Final = {
 }
 _BASE_PROBLEMS: Final = tuple(spec for spec in COMMON_PROBLEMS if spec.status_code in _COMMON_STATUSES)
 _READ_PROBLEMS: Final = (*_BASE_PROBLEMS, _CONTENT_VALIDATION)
-_MUTATION_PROBLEMS: Final = (
+_CONTENT_MUTATION_PROBLEMS: Final = (
     *_READ_PROBLEMS,
-    _ETAG_MISMATCH,
+    ProblemSpec(RevisionMismatchProblem, status_code=HTTPStatus.PRECONDITION_FAILED),
     _PRECONDITION_REQUIRED,
 )
 _CREATE_PROBLEMS: Final = (*_READ_PROBLEMS, _CREATE_CONFLICT)
@@ -120,7 +124,11 @@ class ContentCollectionController(ContractController):
         parsed_body: Body[ContentCreate],
         parsed_headers: Headers[IdempotencyHeaders],
     ) -> ContentDetail:
-        """Создать идею; автор без responsible самоназначается."""
+        """Создать идею. Автор без responsible самоназначается.
+
+        Дата сразу входит в deadline_changes. При сроке сегодня или раньше идея уже просрочена.
+        Точный повтор с тем же ключом возвращает сохранённый ответ без повторного аудита и уведомлений.
+        """
         raise NotImplementedError
 
 
@@ -144,19 +152,19 @@ class ContentDetailController(ContractController):
 
     @modify(operation_id="getContent", headers={"Cache-Control": _CACHE_CONTROL, "ETag": _ETAG})
     async def get(self, parsed_path: Path[ContentPath]) -> ContentDetail:
-        """Получить карточку, историю сроков и доступные actor переходы."""
+        """Перед записью из реестра или дашборда получить revision для If-Revision и allowed_transitions."""
         raise NotImplementedError
 
     @modify(
         operation_id="patchContent",
         headers={"ETag": _ETAG},
-        extra_responses=_MUTATION_PROBLEMS,
+        extra_responses=_CONTENT_MUTATION_PROBLEMS,
     )
     async def patch(
         self,
         parsed_path: Path[ContentPath],
         parsed_body: Body[ContentPatch],
-        parsed_headers: Headers[IfMatchHeaders],
+        parsed_headers: Headers[IfRevisionHeaders],
     ) -> ContentDetail:
         """Изменить рабочие поля без смены статуса и срока."""
         raise NotImplementedError
@@ -169,15 +177,18 @@ class ContentDeadlineController(ContractController):
     @modify(
         operation_id="putContentDeadline",
         headers={"ETag": _ETAG},
-        extra_responses=_MUTATION_PROBLEMS,
+        extra_responses=_CONTENT_MUTATION_PROBLEMS,
     )
     async def put(
         self,
         parsed_path: Path[ContentPath],
         parsed_body: Body[DeadlineUpdate],
-        parsed_headers: Headers[IfMatchHeaders],
+        parsed_headers: Headers[IfRevisionHeaders],
     ) -> ContentDetail:
-        """Назначить или перенести срок с записью DeadlineChangeAuditLog."""
+        """Назначить срок или изменить его с обязательной причиной, включая дату из POST.
+
+        Та же дата после проверки прав, статуса и ревизии возвращает 200 без изменений и уведомлений.
+        """
         raise NotImplementedError
 
 
@@ -189,15 +200,15 @@ class ContentTransitionController(ContractController):
         operation_id="transitionContent",
         status_code=HTTPStatus.OK,
         headers={"ETag": _ETAG},
-        extra_responses=(*_MUTATION_PROBLEMS, _TRANSITION_CONFLICT),
+        extra_responses=(*_CONTENT_MUTATION_PROBLEMS, _TRANSITION_CONFLICT),
     )
     async def post(
         self,
         parsed_path: Path[ContentPath],
         parsed_body: Body[TransitionRequest],
-        parsed_headers: Headers[MutationHeaders],
+        parsed_headers: Headers[TransitionHeaders],
     ) -> ContentDetail:
-        """Выполнить разрешённый actor переход с защитой от повторов."""
+        """Выполнить переход. При точном повторе передать исходные Idempotency-Key и If-Revision."""
         raise NotImplementedError
 
 
@@ -230,12 +241,28 @@ class RubricCollectionController(ContractController):
 
 
 @final
+class StaffCollectionController(ContractController):
+    """Сотрудники для назначения и фильтра по ответственному."""
+
+    @modify(operation_id="listStaff", headers={"Cache-Control": _CACHE_CONTROL})
+    async def get(self, parsed_query: Query[StaffFilter]) -> StaffList:
+        """Получить полный список для выбранной цели.
+
+        assignment доступен активным author, trusted_author и editor и возвращает сотрудников этих ролей.
+        filter доступен также observer и возвращает уникальных ответственных из всех видимых карточек,
+        включая бывших сотрудников на опубликованных материалах. Для admin оба режима закрыты.
+        Сортировка по display_name (ru-RU без учёта регистра), затем id ASC. Поиск на клиенте.
+        """
+        raise NotImplementedError
+
+
+@final
 class GuestAuthorCollectionController(ContractController):
     """Контракт чтения и создания гостевых авторов."""
 
     @modify(operation_id="listGuestAuthors", headers={"Cache-Control": _CACHE_CONTROL})
     async def get(self, parsed_query: Query[GuestAuthorFilter]) -> GuestAuthorPage:
-        """Получить справочник гостевых подписей."""
+        """Получить справочник гостевых подписей (author, trusted_author, editor, observer)."""
         raise NotImplementedError
 
     @modify(operation_id="createGuestAuthor", headers={"ETag": _ETAG})
@@ -246,12 +273,17 @@ class GuestAuthorCollectionController(ContractController):
 
 @final
 class GuestAuthorDetailController(ContractController):
-    """Контракт изменения гостевой подписи."""
+    """Чтение и изменение гостевой подписи."""
+
+    @modify(operation_id="getGuestAuthor", headers={"Cache-Control": _CACHE_CONTROL, "ETag": _ETAG})
+    async def get(self, parsed_path: Path[GuestAuthorPath]) -> GuestAuthor:
+        """Получить подпись и ETag перед редактированием (author, trusted_author, editor, observer)."""
+        raise NotImplementedError
 
     @modify(
         operation_id="patchGuestAuthor",
         headers={"ETag": _ETAG},
-        extra_responses=_MUTATION_PROBLEMS,
+        extra_responses=(*_READ_PROBLEMS, _ETAG_MISMATCH, _PRECONDITION_REQUIRED),
     )
     async def patch(
         self,
@@ -259,5 +291,8 @@ class GuestAuthorDetailController(ContractController):
         parsed_body: Body[GuestAuthorPatch],
         parsed_headers: Headers[IfMatchHeaders],
     ) -> GuestAuthor:
-        """Изменить гостевую подпись без изменения прошлых публикаций."""
+        """Изменить гостевую подпись без изменения прошлых публикаций (только editor).
+
+        При 412 сохранить черновик, перечитать гостя и повторить с новым ETag после подтверждения редактора.
+        """
         raise NotImplementedError

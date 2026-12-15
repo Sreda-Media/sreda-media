@@ -2,7 +2,7 @@
 
 **Версия:** 0.2 · **Статус:** design-first контракт на согласовании · **Владелец:** Илья (`@Cewerty`)
 
-**Основание:** [Поведение CMS 0.2](cms-0.2-content-plan.md), PRD CONTENT-02/03, AUTH-01–04, PLAN-01–08, NOTIF-01–03, ADR 0004, 0009–0014, 0018–0019. Целевой OpenAPI: `apps/cms-api/openapi.json`.
+**Основание:** [Поведение CMS 0.2](cms-0.2-content-plan.md), PRD CONTENT-02/03, AUTH-01–04, PLAN-01–08, PLAN-10, NOTIF-01–03, ADR 0004, 0009–0014, 0018–0019. Целевой OpenAPI: `apps/cms-api/openapi.json`.
 
 ## 1. Статус контракта и реализации
 
@@ -17,13 +17,15 @@
 | Must | `GET /api/v1/contents/` | Видимый actor реестр с фильтрами и пагинацией |
 | Must | `POST /api/v1/contents/` | Author/trusted_author/editor; `Idempotency-Key`; автор самоназначается при пустом responsible |
 | Must | `GET /api/v1/contents/{content_id}/` | Detail, `deadline_changes`, `allowed_transitions`, ETag |
-| Must | `PATCH /api/v1/contents/{content_id}/` | Рабочие поля по object/action policy; `If-Match` |
-| Must | `PUT /api/v1/contents/{content_id}/deadline/` | Responsible/editor; первичное назначение или перенос с записью аудита; `If-Match` |
-| Must | `POST /api/v1/contents/{content_id}/transitions/` | FSM action по роли; `If-Match` + `Idempotency-Key` |
+| Must | `PATCH /api/v1/contents/{content_id}/` | Рабочие поля по object/action policy; `If-Revision` |
+| Must | `PUT /api/v1/contents/{content_id}/deadline/` | Responsible/editor; первичное назначение или перенос с записью аудита; `If-Revision` |
+| Must | `POST /api/v1/contents/{content_id}/transitions/` | FSM action по роли; `If-Revision` + `Idempotency-Key` |
 | Should | `GET /api/v1/contents/dashboard/` | `upcoming`, `overdue`, `recently_published`; read projection |
 | Should | `GET /api/v1/contents/{content_id}/status-history/` | Append-only история who/when/from/to с пагинацией |
 | Must | `GET /api/v1/rubrics/` | Справочник для форм и фильтров; archived по умолчанию скрыты |
-| Must | `GET /api/v1/guest-authors/` | Видимый сотрудникам справочник гостевых подписей |
+| Must | `GET /api/v1/staff/` | Сотрудники для назначения или фильтра по ответственному (§3.1) |
+| Must | `GET /api/v1/guest-authors/` | Справочник подписей для author, trusted_author, editor, observer |
+| Must | `GET /api/v1/guest-authors/{guest_id}/` | Те же права чтения, ответ `200 GuestAuthor` с ETag |
 | Must | `POST /api/v1/guest-authors/` | Только editor |
 | Must | `PATCH /api/v1/guest-authors/{guest_id}/` | Только editor; `If-Match` |
 
@@ -48,6 +50,21 @@ Query `GET /contents/`:
 
 `rubric`, `responsible`, `planned_date`, `publication_url`, `published_at` nullable по состоянию. Массивы авторов всегда non-null, возможно пустые. Идентификаторы внешнего API — UUID, внутренние Django PK и Telegram/provider IDs не раскрываются.
 
+В каждом `ContentDetail` массив `deadline_changes` содержит всю историю с первого назначения, в том числе из POST. Порядок — `changed_at ASC`, при совпадении — внутренняя ревизия срока ASC. Пустая история возвращается как `[]`. Пагинации и скрытого ограничения длины в 0.2 нет.
+
+### 3.1. Сотрудники для назначения и фильтра
+
+`GET /api/v1/staff/` требует параметр `purpose`. Пропуск или другое значение даёт `422 validation-failed`. Требуется действующая сессия активного сотрудника. Запрещённый режим даёт `403 permission-denied`.
+
+| purpose | Кто читает | Кого возвращает |
+| --- | --- | --- |
+| `assignment` | author, trusted_author, editor | Всех активных author, trusted_author и editor для responsible и coauthors |
+| `filter` | Те же роли и observer | Уникальных по UUID ответственных из всех видимых вызывающему карточек, включая бывших сотрудников на опубликованных материалах |
+
+Фильтры и страница реестра на выдачу не влияют. Для `admin` закрыты оба режима. Ответ `200 StaffList` содержит только `items: Actor[]`. Поиск по имени выполняет клиент. Сервер возвращает весь список по `display_name ASC` (ru-RU без учёта регистра), затем по `id ASC`. Пустой ответ — `{"items":[]}`.
+
+`Actor.id` совпадает с `MeSchema.uid` того же сотрудника. Этот UUID передают в `responsible_id` и `coauthor_ids`. При записи сервер повторно проверяет допустимость назначения. Если после явной передачи в POST или PATCH автор теряет видимость, успешный ответ содержит `allowed_transitions=[]`. Клиент возвращает автора к реестру. Следующий GET карточки вернёт 404.
+
 ## 4. Записи: обязательность и nullable
 
 ### 4.1. `POST /contents/`
@@ -59,18 +76,22 @@ Query `GET /contents/`:
 | `slug` | Optional nullable string | Существующий slug или автогенерация |
 | `rubric_id` | Optional nullable UUID | Обязателен только при `start_work` |
 | `responsible_id` | Optional nullable UUID | Для автора null/omission → создатель; для редактора остаётся null |
-| `coauthor_ids` | Optional non-null UUID[], default `[]`, unique | Только активные сотрудники |
+| `coauthor_ids` | Optional non-null UUID[], default `[]`, unique | Только кандидаты из `assignment` |
 | `guest_author_ids` | Optional non-null UUID[], default `[]`, unique | Только GuestAuthor |
 | `planned_date` | Optional nullable `date` | Обязателен при `submit_for_review` |
 | `publication_url` | Optional nullable string, max 2048 | HTTPS + provider rules; не меняет статус |
 
-Response `201 ContentDetail`, первичный `ETag`. Неизвестные поля — 422.
+Ответ `201 ContentDetail` содержит первичный `ETag` и `revision=1`. Неизвестные поля дают 422.
+
+При пропуске `planned_date` или `null` история пуста, ревизии срока и напоминаний нет. С датой та же транзакция создаёт первую запись `DeadlineChangeAuditLog`, ревизию срока 1 и планирует NOTIF-01. В ответе уже видна запись с `previous_date=null`, `new_date=planned_date`, `reason=null`, `changed_by` равным создателю и `changed_at=created_at`.
+
+Сегодняшняя и прошлая даты допустимы. По рабочему правилу PLAN-03 (Q-03) новая идея с таким сроком сразу получает `is_overdue=true` и первый эпизод просрочки. Порядок доставки описан в [спецификации плана](cms-0.2-content-plan.md#уведомления).
 
 ### 4.2. `PATCH /contents/{content_id}/`
 
 Все поля optional, но требуется минимум одно: `title`, `kind`, `rubric_id`, `responsible_id`, `coauthor_ids`, `guest_author_ids`, `publication_url`. `title` и `kind` non-null; коллекции non-null при передаче. `rubric_id` и `responsible_id` nullable только там, где состояние допускает отсутствие. `kind` меняется только в `idea` отдельным use case. `publication_url=null` запрещён для нестатейного `published`.
 
-`status`, `planned_date`, `slug`, `id`, `revision`, `is_overdue`, `published_at`, история и служебные timestamps запрещены. `If-Match` обязателен. Response `200 ContentDetail` с новым ETag.
+`status`, `planned_date`, `slug`, `id`, `revision`, `is_overdue`, `published_at`, история и служебные timestamps запрещены. `If-Revision` обязателен. Response `200 ContentDetail` с новым ETag.
 
 ### 4.3. `PUT /contents/{content_id}/deadline/`
 
@@ -83,7 +104,8 @@ Response `201 ContentDetail`, первичный `ETag`. Неизвестные 
 
 - `planned_date`: required non-null `date`; null всегда отклоняется транспортной схемой.
 - `change_reason`: optional nullable string, максимум 1000 символов; required non-blank при замене существующей даты, при первичном назначении должен быть null/omitted.
-- Ответ `200 ContentDetail`; создаётся `DeadlineChangeAuditLog` и новая ревизия срока. `If-Match` обязателен.
+- Обязателен `If-Revision`. После проверки прав, статуса и ревизии та же дата возвращает `200 ContentDetail` без изменения карточки, аудита, ревизий и напоминаний. Устаревшая ревизия даёт 412 даже при совпадении дат.
+- При изменении даты создаются запись аудита и новая ревизия срока. Причина обязательна и для замены даты, заданной через POST. Ответ — `200 ContentDetail`.
 
 ### 4.4. `POST /contents/{content_id}/transitions/`
 
@@ -99,14 +121,24 @@ Create: `display_name` required non-blank, `signature` и `url` optional nullabl
 
 ## 5. Concurrency и идемпотентность
 
-Все успешные GET-ответы контент-плана (реестр, карточка, дашборд, история статусов, рубрики и гостевые авторы) требуют `Cache-Control: private, no-store`. Права и просрочка могут измениться без новой ревизии материала. Клиент использует полученный `ETag` для `If-Match` при записи. После смены даты по Екатеринбургу актуальную просрочку получают повторным запросом.
+Все успешные GET контент-плана требуют `Cache-Control: private, no-store`. Сильный `ETag` непрозрачен и относится к представлению ресурса. Клиент не вычисляет его из `revision`. После смены даты по Екатеринбургу актуальную просрочку получают повторным GET.
 
-- Detail возвращает `ETag: "<revision>"`; revision также присутствует в DTO.
-- `If-Match` обязателен для PATCH, deadline и transitions; отсутствие — `428 precondition-required`, неверный формат — `400 invalid-etag`, stale — `412 etag-mismatch` с `current_etag`.
-- `Idempotency-Key` — обязательный UUID для `POST /contents/` и transitions. Replay того же маршрута, ключа, тела и If-Match возвращает сохранённый успех без новой ревизии, аудита или outbox.
-- Другой payload с тем же ключом — `422 idempotency-payload-mismatch`; выполняющийся запрос — `409 idempotency-in-progress` + `Retry-After`; отсутствующий/неверный ключ — `400 invalid-idempotency-key`.
+### 5.1. Материалы
+
+Перед действием из реестра или дашборда клиент запрашивает `GET /contents/{content_id}/` и использует `allowed_transitions` и `revision` из этого ответа. Для PATCH карточки, PUT срока и POST перехода обязателен `If-Revision` с целым числом от 1. Сервер атомарно сверяет сохранённую ревизию при записи. Изменение представления из-за времени или прав меняет сильный ETag detail. Само по себе оно не повышает ревизию. Права проверяются при каждой операции.
+
+При `412 revision-mismatch` клиент получает `current_revision` и перечитывает карточку перед повторным действием.
+
+### 5.2. Гостевые авторы
+
+При открытии формы редактор загружает `GET /guest-authors/{guest_id}/` и передаёт полученный `ETag` целиком с кавычками в `If-Match` для PATCH. При `412 etag-mismatch` сервер возвращает текущий тег в заголовке `ETag` и поле `current_etag`. Клиент сохраняет черновик, автоматически запрашивает detail, показывает изменения и после подтверждения редактора повторяет PATCH с тегом из последнего GET.
+
+### 5.3. Идемпотентность
+
+- Для POST создания материала и POST перехода обязателен UUID `Idempotency-Key`. Для того же вызывающего, метода, пути, ключа, тела и исходного `If-Revision` у перехода точный повтор возвращает сохранённые статус, тело и ETag. Для создания это исходный 201, для перехода — 200. Ревизии, аудит, эпизоды и outbox не дублируются.
+- Сервер проверяет действующий доступ, затем ищет сохранённый результат до сверки текущей ревизии. Если к моменту повтора изменилась просрочка, актуальное состояние запрашивают через GET.
+- Другое тело или другой исходный If-Revision с тем же ключом — `422 idempotency-payload-mismatch`; выполняющийся запрос — `409 idempotency-in-progress` + `Retry-After`; отсутствующий/неверный ключ — `400 invalid-idempotency-key`.
 - Retention ключа — 24 часа по умолчанию, настраивается. Ошибки входной валидации до use case ключ не расходуют.
-- Для остальных записей повтор со stale ETag возвращает 412; клиент читает актуальное состояние через GET.
 
 ## 6. Ошибки
 
@@ -115,7 +147,7 @@ Create: `display_name` required non-blank, `signature` и `url` optional nullabl
 | HTTP | `type` suffix | Когда и расширения |
 | --- | --- | --- |
 | 400 | `malformed-request` | Повреждённый JSON/query |
-| 400 | `invalid-etag`, `invalid-idempotency-key` | Неверный формат заголовка |
+| 400 | `invalid-etag`, `invalid-revision`, `invalid-idempotency-key` | Неверный формат заголовка |
 | 401 | `unauthorized` | Нет действующей сессии |
 | 403 | `permission-denied`, `csrf-failed` | Нет action/object права или CSRF |
 | 404 | `not-found` | Ресурс отсутствует или скрыт object policy |
@@ -124,11 +156,12 @@ Create: `display_name` required non-blank, `signature` и `url` optional nullabl
 | 409 | `invalid-transition` | `current_status`, `action`, `allowed_transitions` |
 | 409 | `slug-already-exists` | Явно переданный занятый slug |
 | 409 | `idempotency-in-progress` | Повтор выполняется; `Retry-After` |
+| 412 | `revision-mismatch` | Материал, `current_revision` |
 | 412 | `etag-mismatch` | `current_etag` и новый `ETag` |
 | 422 | `validation-failed` | `errors[{loc,msg,code}]`, minItems=1 |
 | 422 | `publish-requirements-not-met` | `missing_fields` |
 | 422 | `idempotency-payload-mismatch` | Ключ уже связан с другим payload |
-| 428 | `precondition-required` | Требуется `If-Match` |
+| 428 | `precondition-required` | Отсутствует обязательный `If-Revision` материала или `If-Match` гостя |
 | 500 | `internal-error` | Без ORM/SDK/PostgreSQL internals |
 
 ## 7. Примеры
@@ -187,7 +220,7 @@ Request:
 
 ```http
 PATCH /api/v1/contents/eb76e4c2-c8d4-4c1f-9d3f-e255931a68e2/
-If-Match: "7"
+If-Revision: 7
 ```
 
 ```json
@@ -248,17 +281,35 @@ Response `422 application/problem+json`:
 
 ### 7.6. Устаревшая ревизия
 
-Response `412`, `ETag: "8"`:
+При записи материала с `If-Revision: 7` сервер отвечает `412`.
 
 ```json
 {
-  "type": "urn:cms:error:etag-mismatch",
+  "type": "urn:cms:error:revision-mismatch",
   "title": "Карточка изменилась",
   "detail": "Прочитайте актуальную версию и повторите изменение.",
   "status": 412,
   "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
   "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
-  "current_etag": "\"8\""
+  "current_revision": 8
+}
+```
+
+### 7.7. Первичный срок в POST
+
+Редактор создаёт идею 26 ноября с телом `{"title":"Как работали перфокарты","kind":"video","planned_date":"2026-11-30"}` и новым ключом. Фрагмент ответа `201` показывает результат назначения.
+
+```json
+{
+  "planned_date": "2026-11-30",
+  "created_at": "2026-11-26T04:00:00Z",
+  "deadline_changes": [{
+    "previous_date": null,
+    "new_date": "2026-11-30",
+    "reason": null,
+    "changed_by": {"id": "c0b94c38-1493-4284-9602-7aa4a48803b2", "display_name": "Анна"},
+    "changed_at": "2026-11-26T04:00:00Z"
+  }]
 }
 ```
 
@@ -270,16 +321,16 @@ Response `412`, `ETag: "8"`:
 | CONTENT-03 | AC-03, AC-15 | `GET/POST/PATCH /guest-authors*`; contents coauthors/guests | Подпись статьи; гость без доступа |
 | AUTH-01–03 | Auth AC-1/3–6 | Существующие `/api/v1/auth/*`; content session policy | Существующие OIDC/CSRF/identity-тесты; реальный Telegram отдельно |
 | AUTH-04 | AC-14 | AccountAdminService + content application service | Деактивация/смена роли атомарно меняет назначения и доступ |
-| PLAN-01 | AC-01, AC-17 | `POST /contents/`; create DTO | Optional/nullable и самоназначение |
+| PLAN-01 | AC-01, AC-17, AC-22, AC-23 | `POST /contents/`; create DTO | Optional/nullable и самоназначение |
 | PLAN-02 | AC-02–06 | `POST /contents/{id}/transitions/` | Матрица FSM, запрещённые переходы и права |
-| PLAN-03 | AC-07–09, AC-21 | `PUT deadline/`, `is_overdue` в list/detail | Все дни недели, полночь, продление и сдача на проверку |
-| PLAN-04 | AC-10 | `GET /contents/` | Фильтры, пагинация, total и видимость |
+| PLAN-03 | AC-07–09, AC-21, AC-23 | `PUT deadline/`, `is_overdue` в list/detail | Все дни недели, полночь, продление и сдача на проверку |
+| PLAN-04 | AC-10, AC-22 | `GET /contents/`, `GET /staff/` | Фильтры, пагинация, total и видимость |
 | PLAN-05, Should | AC-19 | `GET /contents/dashboard/` | Границы 7 дней и read projection |
 | PLAN-06 | AC-05, AC-06, AC-18 | `PATCH contents`; `publish` transition | Ссылка не меняет статус; publish только editor |
-| PLAN-07 | AC-04, AC-10, AC-11, AC-14 | Все content operations | Object visibility/action tests для каждой роли |
+| PLAN-07 | AC-04, AC-10, AC-11, AC-14, AC-16, AC-22, AC-25 | Все content operations | Object visibility/action tests для каждой роли |
 | PLAN-08, Should | AC-20 | `GET /contents/{id}/status-history/` | Who/when/from/to и append-only |
-| PLAN-10, Must | AC-09 | `deadline_changes` в `GET /contents/{id}/` | Старая/новая дата, причина, actor, время |
-| NOTIF-01 | AC-12, AC-13 | EditorialNotificationFacade → scheduler/outbox → worker → NotificationPort | Frozen clock, recipients, эпизоды, retry/unknown; HTTP не требуется |
+| PLAN-10, Must | AC-09, AC-23, AC-24 | `deadline_changes` в `GET /contents/{id}/` | Старая/новая дата, причина, actor, время |
+| NOTIF-01 | AC-12, AC-13, AC-23, AC-24 | EditorialNotificationFacade → scheduler/outbox → worker → NotificationPort | Frozen clock, recipients, эпизоды, retry/unknown; HTTP не требуется |
 | NOTIF-02 | AC-03, AC-12 | `submit_for_review` → outbox | Оба редактора, rollback без отправки |
 | NOTIF-03, Could | Отдельная работа при взятии Could | Фоновая отключаемая weekly digest | Opt-out и dedup; HTTP-операцию не создавать |
 
@@ -309,8 +360,8 @@ Response `412`, `ETag: "8"`:
 
 1. Достаточно ли `ContentSummary` для реестра или нужны дополнительные колонки без увеличения payload?
 2. Подтвердить `page/page_size`, фиксированную сортировку, пустую страницу 200 и формат повторяемых `kind/status` в используемом mock/TS-клиенте.
-3. Поддерживает ли mock-server обязательные `Idempotency-Key` и `If-Match`, replay успеха и ETag в успешных/412 ответах?
-4. Какой UX выбран для 412: автоматический GET и показ diff/подтверждения перед повторным сохранением?
+3. Проверить в моках `Idempotency-Key`, replay, `If-Revision` для материала и `If-Match` для гостя.
+4. Проверить сохранение черновика гостя, автоматический GET и подтверждение после 412.
 5. Достаточно ли `allowed_transitions` и `errors[].loc` для кнопок и серверных ошибок формы?
 6. Подходит ли разделение `deadline_changes` в detail и отдельной Should `status-history/`?
 7. Нужны ли `include_inactive` для rubrics и как показывать архивную рубрику на старой карточке?

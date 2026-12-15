@@ -12,6 +12,7 @@ from apps.content.views import (
     GuestAuthorCollectionController,
     GuestAuthorDetailController,
     RubricCollectionController,
+    StaffCollectionController,
 )
 
 content_contract_router = Router(
@@ -36,6 +37,7 @@ content_contract_router = Router(
         ),
         path("contents/<uuid:content_id>/", ContentDetailController.as_view(), name="content-detail-contract"),
         path("rubrics/", RubricCollectionController.as_view(), name="rubrics-contract"),
+        path("staff/", StaffCollectionController.as_view(), name="staff-contract"),
         path("guest-authors/", GuestAuthorCollectionController.as_view(), name="guest-authors-contract"),
         path(
             "guest-authors/<uuid:guest_id>/",

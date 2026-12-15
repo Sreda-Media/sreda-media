@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated, ClassVar, Self, cast
+from typing import Annotated, ClassVar, Literal, Self, cast
 
 import pydantic
 
@@ -53,7 +53,7 @@ class ContractModel(pydantic.BaseModel):
 
 
 class Actor(ContractModel):
-    id: uuid.UUID
+    id: uuid.UUID = pydantic.Field(description="Публичный UUID сотрудника, совпадает с MeSchema.uid.")
     display_name: str
 
 
@@ -69,7 +69,7 @@ class GuestAuthor(ContractModel):
     display_name: NonEmptyText
     signature: Signature | None
     url: PublicationUrl | None
-    revision: Revision
+    revision: Revision = pydantic.Field(description="Для If-Match используйте ETag из GET гостя по UUID.")
 
 
 class DeadlineChange(ContractModel):
@@ -120,13 +120,24 @@ class ContentDetail(ContentSummary):
                     "responsible": None,
                     "coauthors": [],
                     "guest_authors": [],
-                    "planned_date": None,
+                    "planned_date": "2026-11-30",
                     "publication_url": None,
                     "is_overdue": False,
                     "revision": 1,
                     "published_at": None,
                     "allowed_transitions": ["cancel"],
-                    "deadline_changes": [],
+                    "deadline_changes": [
+                        {
+                            "previous_date": None,
+                            "new_date": "2026-11-30",
+                            "reason": None,
+                            "changed_by": {
+                                "id": "c0b94c38-1493-4284-9602-7aa4a48803b2",
+                                "display_name": "Анна",
+                            },
+                            "changed_at": "2026-11-26T04:00:00Z",
+                        }
+                    ],
                     "created_at": "2026-11-26T04:00:00Z",
                     "updated_at": "2026-11-26T04:00:00Z",
                 }
@@ -135,7 +146,9 @@ class ContentDetail(ContentSummary):
     )
 
     allowed_transitions: list[TransitionAction]
-    deadline_changes: list[DeadlineChange]
+    deadline_changes: list[DeadlineChange] = pydantic.Field(
+        description="Полная история от первого назначения. Порядок changed_at ASC, затем ревизия срока ASC."
+    )
     created_at: datetime
     updated_at: datetime
 
@@ -180,6 +193,10 @@ class RubricList(ContractModel):
     items: list[Rubric]
 
 
+class StaffList(ContractModel):
+    items: list[Actor]
+
+
 class ContentCreate(ContractModel):
     model_config = pydantic.ConfigDict(
         extra="forbid",
@@ -193,7 +210,7 @@ class ContentCreate(ContractModel):
                     "responsible_id": None,
                     "coauthor_ids": [],
                     "guest_author_ids": [],
-                    "planned_date": None,
+                    "planned_date": "2026-11-30",
                     "publication_url": None,
                 }
             ]
@@ -207,7 +224,10 @@ class ContentCreate(ContractModel):
     responsible_id: uuid.UUID | None = None
     coauthor_ids: set[uuid.UUID] = pydantic.Field(default_factory=set)
     guest_author_ids: set[uuid.UUID] = pydantic.Field(default_factory=set)
-    planned_date: date | None = None
+    planned_date: date | None = pydantic.Field(
+        default=None,
+        description="Дата создаёт первую запись истории и ревизию срока для NOTIF-01. Допустимы сегодня и прошлое.",
+    )
     publication_url: PublicationUrl | None = None
 
 
@@ -318,19 +338,27 @@ class RubricFilter(ContractModel):
     include_inactive: bool = False
 
 
+class StaffFilter(ContractModel):
+    purpose: Literal["assignment", "filter"]
+
+
 class GuestAuthorFilter(PageFilter):
     search: SearchText | None = None
 
 
 class IfMatchHeaders(ContractModel):
-    if_match: str = pydantic.Field(alias="If-Match")
+    if_match: str = pydantic.Field(alias="If-Match", description="ETag из GET гостя по UUID, включая кавычки.")
+
+
+class IfRevisionHeaders(ContractModel):
+    if_revision: Revision = pydantic.Field(alias="If-Revision", description="revision из GET карточки.")
 
 
 class IdempotencyHeaders(ContractModel):
     idempotency_key: uuid.UUID = pydantic.Field(alias="Idempotency-Key")
 
 
-class MutationHeaders(IfMatchHeaders, IdempotencyHeaders):
+class TransitionHeaders(IfRevisionHeaders, IdempotencyHeaders):
     pass
 
 
@@ -425,6 +453,26 @@ class PublishRequirementsProblem(ContentProblemDetails):
     missing_fields: list[str]
 
 
+class RevisionMismatchProblem(ContentProblemDetails):
+    model_config = pydantic.ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "type": "urn:cms:error:revision-mismatch",
+                    "title": "Карточка изменилась",
+                    "detail": "Прочитайте актуальную карточку и проверьте свои изменения.",
+                    "status": 412,
+                    "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                    "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                    "current_revision": 8,
+                }
+            ]
+        },
+    )
+
+    current_revision: Revision
+
+
 class EtagMismatchProblem(ContentProblemDetails):
     model_config = pydantic.ConfigDict(
         extra="forbid",
@@ -433,7 +481,7 @@ class EtagMismatchProblem(ContentProblemDetails):
             "examples": [
                 {
                     "type": "urn:cms:error:etag-mismatch",
-                    "title": "Карточка изменилась",
+                    "title": "Гостевая подпись изменилась",
                     "detail": "Прочитайте актуальную версию и повторите изменение.",
                     "status": 412,
                     "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
