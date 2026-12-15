@@ -6,3 +6,5 @@
 4e9e81e61acf672c21dd66d0d8ef4701e21f7a62:deploy/host/docker-compose.prod.yaml:generic-api-key:103
 9959346a85e9f0b0568ab13b7f72f36cf47f9d2f:deploy/host/docker-compose.prod.yaml:generic-api-key:103
 9959346a85e9f0b0568ab13b7f72f36cf47f9d2f:apps/cms-api/tests/test_auth_valkey.py:generic-api-key:169
+# False positive: synthetic Idempotency-Key UUID example in API contract spec (PR #142)
+3d7d4097fcf97b9ce26b90ee4a4c8d3580732ec2:docs/specs/cms-0.2-api-contract.md:generic-api-key:140
