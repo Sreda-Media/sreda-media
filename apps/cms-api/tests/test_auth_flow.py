@@ -285,11 +285,7 @@ def test_ac5_csrf_and_invitation_matrix(fake_oidc, client):
         client.post(INVITATIONS, {"role": CustomUser.Role.AUTHOR}, content_type="application/json").status_code == 201
     )
 
-    # Legacy member без сопоставления не получает CMS-доступ.
-    client.force_login(make_user("legacy", CustomUser.Role.MEMBER))
-    assert (
-        client.post(INVITATIONS, {"role": CustomUser.Role.AUTHOR}, content_type="application/json").status_code == 403
-    )
+    assert client.post(INVITATIONS, {"role": "member"}, content_type="application/json").status_code == 422
 
     strict = Client(enforce_csrf_checks=True)
     csrf_start = strict.post(START, {}, content_type="application/json")
@@ -307,7 +303,7 @@ def test_ac5_csrf_and_invitation_matrix(fake_oidc, client):
 
 @pytest.mark.django_db
 def test_ac8_bootstrap_admin_invite(fake_oidc, client):
-    member = make_user("legacy", CustomUser.Role.MEMBER)
+    employee = make_user("employee", CustomUser.Role.AUTHOR)
     out = StringIO()
     call_command("issue_admin_invite", stdout=out)
     invite_url = out.getvalue().strip()
@@ -326,18 +322,16 @@ def test_ac8_bootstrap_admin_invite(fake_oidc, client):
     assert actor.get(ME).json()["role"] == CustomUser.Role.ADMIN
     assert actor.get(admin_path).status_code == 200
     for action in ("set_role_observer", "deactivate_accounts"):
-        response = actor.post(admin_path, {"action": action, "index": "0", "_selected_action": member.pk})
+        response = actor.post(admin_path, {"action": action, "index": "0", "_selected_action": employee.pk})
         assert response.status_code == 302
-    member.refresh_from_db()
-    assert member.role == CustomUser.Role.OBSERVER
-    assert not member.is_active
-    assert AuditEvent.objects.filter(category=AuditEvent.Category.ROLE_CHANGED, subject_user=member).count() == 1
-    assert AuditEvent.objects.filter(category=AuditEvent.Category.ACCOUNT_DEACTIVATED, subject_user=member).count() == 1
+    employee.refresh_from_db()
+    assert employee.role == CustomUser.Role.OBSERVER
+    assert not employee.is_active
+    events = AuditEvent.objects.filter(subject_user=employee)
+    assert events.filter(category=AuditEvent.Category.ROLE_CHANGED).count() == 1
+    assert events.filter(category=AuditEvent.Category.ACCOUNT_DEACTIVATED).count() == 1
 
-    member.role = CustomUser.Role.MEMBER
-    member.is_active = True
-    member.save(update_fields=["role", "is_active"])
-    client.force_login(member)
+    client.force_login(employee)
     assert (
         client.post(INVITATIONS, {"role": CustomUser.Role.AUTHOR}, content_type="application/json").status_code == 403
     )

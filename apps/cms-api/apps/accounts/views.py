@@ -221,7 +221,6 @@ class MeController(ApiController):
     async def get(self) -> MeSchema:
         """Вернуть uid, отображаемое имя, роль и активность."""
         user = await _current_user(self.request)
-        # Legacy ``member`` не получает CMS-доступ до явного сопоставления (спека § 4).
         if not is_staff(user):
             raise PermissionDenied
         return MeSchema(

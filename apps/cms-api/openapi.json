@@ -1296,7 +1296,6 @@
           },
           "role": {
             "enum": [
-              "member",
               "author",
               "trusted_author",
               "editor",
@@ -1716,7 +1715,6 @@
           },
           "role": {
             "enum": [
-              "member",
               "author",
               "trusted_author",
               "editor",
@@ -1750,7 +1748,6 @@
         "properties": {
           "role": {
             "enum": [
-              "member",
               "author",
               "trusted_author",
               "editor",
@@ -8137,7 +8134,6 @@
             "schema": {
               "items": {
                 "enum": [
-                  "member",
                   "author",
                   "trusted_author",
                   "editor",
