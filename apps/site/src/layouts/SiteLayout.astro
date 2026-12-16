@@ -1,0 +1,44 @@
+---
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import "../styles/index.css";
+
+interface Props {
+  title: string;
+  bodyClass?: string;
+}
+
+const { title, bodyClass } = Astro.props;
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem("sreda-theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.classList.add(theme);
+        }
+      } catch {
+        // The CSS follows the device theme when storage is unavailable.
+      }
+    </script>
+  </head>
+  <body class:list={["flex min-h-dvh flex-col bg-page text-ink", bodyClass]}>
+    <a
+      href="#main"
+      class="sr-only z-10 bg-page p-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+    >
+      К содержимому
+    </a>
+    <SiteHeader />
+    <main id="main" class="flex flex-1 flex-col" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

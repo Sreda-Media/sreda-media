@@ -239,8 +239,12 @@ compose=(docker compose -p sreda-cms-staging -f docker-compose.prod.yaml -f dock
 
 ### CD стенда и временная ссылка
 
-Workflow `Deploy CMS staging` запускается вручную после проверки CMS API.
+Workflow `Deploy CMS staging` запускается автоматически при push в `main`
+с изменениями `apps/cms-api/**`, `apps/cms-web/**`, `apps/site/**`, `packages/**`,
+`deploy/host/**` и связанных lock-файлов, а также вручную через `workflow_dispatch`.
 Он собирает витрину и CMS, передаёт релиз по SSH и ждёт публичные smoke-проверки.
+Если в Environment `cms-staging` включены required reviewers, выкладка ждёт
+подтверждения.
 В GitHub Environment `cms-staging` задаются переменные
 `CMS_STAGING_SSH_TARGET` (`user@host`), `CMS_STAGING_ORIGIN` и секреты
 `CMS_STAGING_SSH_KEY`, `CMS_STAGING_KNOWN_HOSTS`. Ключ для CD и проверенный

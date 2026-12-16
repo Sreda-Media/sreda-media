@@ -1,0 +1,269 @@
+.site-error-page {
+  --site-page: light-dark(#edf3ff, #0c1426);
+  --site-chrome: var(--site-page);
+  --site-ink: light-dark(#19284d, #eaf1ff);
+  --site-muted: light-dark(#374d77, #b7c7e9);
+  --site-link: light-dark(#294fb7, #9dc0ff);
+  --site-divider: light-dark(#becded, #374e75);
+  --site-action: light-dark(#49558a, #142340);
+  --site-action-hover: light-dark(#344272, #263d66);
+  --site-on-action: #f6faff;
+  --site-focus: var(--site-link);
+  --site-terminal: light-dark(#182746, #111d36);
+  --wordmark-accent: light-dark(#3b59a0, #a6c0ff);
+}
+
+@media (width >= 48rem) {
+  .site-error-page {
+    --site-chrome: light-dark(#e5edfa, #233657);
+  }
+}
+
+@media (48rem <= width < 64rem) {
+  .site-error-page {
+    --site-page: var(--site-chrome);
+  }
+}
+
+.error-page-content {
+  padding-block: 1.625rem 2.5rem;
+}
+
+.error-page-label {
+  font-size: 0.6875rem;
+  line-height: 1.0625rem;
+}
+
+.error-page-code {
+  display: flex;
+  align-items: center;
+  min-block-size: 7.5625rem;
+  margin-block-start: 0.875rem;
+}
+
+.error-page-title {
+  margin-block-start: 0.5rem;
+  font-size: 1.5625rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.error-page-description {
+  margin-block-start: 0.9375rem;
+  line-height: 1.5;
+}
+
+.error-page-home {
+  margin-block-start: 0.25rem;
+}
+
+.error-terminal {
+  max-inline-size: 33.625rem;
+  min-block-size: 8.125rem;
+  margin-block-start: 1.0625rem;
+  padding: 1.25rem 1.125rem 0.75rem;
+  color: light-dark(#e8f0ff, #cadbff);
+}
+
+.error-terminal-title {
+  display: none;
+}
+
+.error-terminal-command {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.error-terminal-response {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 1.5rem;
+  margin-block-start: 0.4375rem;
+  font-size: 0.8125rem;
+}
+
+.error-terminal-code {
+  width: 1.75rem;
+}
+
+.error-terminal-cursor {
+  inline-size: 0.5rem;
+  block-size: 0.8125rem;
+  margin-block-start: 1.5rem;
+  background-color: var(--color-terminal-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .error-terminal-cursor {
+    animation: terminal-cursor-blink 1s step-end infinite;
+  }
+}
+
+@keyframes terminal-cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (width >= 64rem) {
+  .error-page {
+    --error-page-glass: light-dark(#e9f1ff, #233657);
+    --error-page-glass-band: light-dark(#bdcef0, #263d65);
+    --error-page-glass-glow: light-dark(#7b98ce, #293e66);
+    --error-page-terminal-light: url("../assets/not-found/terminal-light.webp");
+    --error-page-terminal-dark: url("../assets/not-found/terminal-dark.webp");
+    --error-page-terminal: var(--error-page-terminal-light);
+    flex: 1;
+    min-block-size: 45.4375rem;
+    background:
+      url("../assets/not-found/backdrop-grain.png") 0 0 / 8rem 8rem repeat,
+      radial-gradient(
+        ellipse 76% 80% at 36% 16%,
+        color-mix(in srgb, var(--error-page-glass-glow) 36%, transparent),
+        color-mix(in srgb, var(--error-page-glass-glow) 22%, transparent) 23%,
+        color-mix(in srgb, var(--error-page-glass-band) 9%, transparent) 55%,
+        transparent 82%
+      ),
+      linear-gradient(
+          94deg,
+          var(--error-page-glass),
+          color-mix(in srgb, var(--error-page-glass-band) 76%, transparent) 28%,
+          color-mix(in srgb, var(--error-page-glass) 66%, transparent) 55%,
+          color-mix(in srgb, var(--error-page-glass) 35%, transparent) 82%,
+          transparent
+        )
+        var(--site-page);
+    background-blend-mode: soft-light, normal, normal;
+  }
+
+  .error-page-content {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      "code terminal"
+      "title terminal"
+      "description description"
+      "home home";
+    column-gap: 2rem;
+    padding-block: 4.5rem 5rem;
+  }
+
+  .error-page-label {
+    display: none;
+  }
+
+  .error-page-code {
+    grid-area: code;
+    align-items: start;
+    min-block-size: clamp(12rem, 19.45vw, 17.5rem);
+    margin: 0;
+    padding-block-start: clamp(2.5rem, 4.45vw, 4rem);
+  }
+
+  .error-page-title {
+    grid-area: title;
+    margin-block-start: 1.5rem;
+    font-size: clamp(2.375rem, 4.17vw, 3.75rem);
+    line-height: 1.2333;
+  }
+
+  .error-page-description {
+    grid-area: description;
+    max-inline-size: 53.125rem;
+    margin-block-start: 1.5rem;
+    font-size: clamp(1.25rem, 1.6vw, 1.4375rem);
+  }
+
+  .error-page-home {
+    grid-area: home;
+    justify-content: center;
+    min-inline-size: 7.5rem;
+    min-block-size: 3.0625rem;
+    margin-block-start: 2.5rem;
+  }
+
+  .dark .error-page {
+    --error-page-terminal: var(--error-page-terminal-dark);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) .error-page {
+      --error-page-terminal: var(--error-page-terminal-dark);
+    }
+  }
+
+  .error-terminal {
+    grid-area: terminal;
+    align-self: start;
+    justify-self: end;
+    inline-size: 100%;
+    min-block-size: 0;
+    aspect-ratio: 538 / 286;
+    margin-block-start: clamp(2.5rem, 4.3vw, 3.875rem);
+    margin-inline-end: 0.625rem;
+    padding: 0;
+    container-type: inline-size;
+    background: var(--error-page-terminal) center / 100% 100% no-repeat;
+    filter: drop-shadow(0 1.25rem 1.5rem rgb(20 35 64 / 20%));
+  }
+
+  .error-terminal-title {
+    position: absolute;
+    inset-block-start: 0;
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    block-size: 7.62cqi;
+    padding-inline-start: 15.06cqi;
+    border-block-end: 1px solid rgb(232 240 255 / 25%);
+    font-size: clamp(0.625rem, 2.42cqi, 0.8125rem);
+  }
+
+  .error-terminal-title::before {
+    position: absolute;
+    inset-inline-start: 3.53cqi;
+    inline-size: 1.3cqi;
+    aspect-ratio: 1;
+    background: currentColor;
+    box-shadow:
+      2.97cqi 0 currentColor,
+      5.94cqi 0 currentColor;
+    opacity: 0.55;
+    content: "";
+  }
+
+  .error-terminal-command {
+    position: absolute;
+    inset-block-start: 15.06cqi;
+    inset-inline-start: 6.32cqi;
+    font-size: 4.46cqi;
+    line-height: 1.3;
+  }
+
+  .error-terminal-response {
+    position: absolute;
+    inset-block-start: 25.65cqi;
+    inset-inline-start: 6.32cqi;
+    gap: 10cqi;
+    min-block-size: 0;
+    margin: 0;
+    color: var(--color-terminal-accent);
+    font-size: 3.53cqi;
+  }
+
+  .error-terminal-code {
+    width: 19.14cqi;
+    font-size: 11cqi;
+    line-height: 1;
+  }
+
+  .error-terminal-cursor {
+    position: absolute;
+    inset-block-start: 45.17cqi;
+    inset-inline-start: 6.88cqi;
+    inline-size: 2.42cqi;
+    block-size: 3.53cqi;
+    margin: 0;
+  }
+}

@@ -29,8 +29,10 @@ done
 TARBALL="$ARTIFACT/artifact.tar.gz"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
-tar czf "$TMP_DIR/artifact.tar.gz" -C "$ARTIFACT" --exclude='artifact.tar.gz' --exclude='artifact.sha256' \
-    --exclude='cosign.sig' --exclude='cosign.pem' .
+tar czf "$TMP_DIR/artifact.tar.gz" -C "$ARTIFACT" \
+    --exclude='artifact.tar.gz' --exclude='artifact.sha256' \
+    --exclude='cosign.sig' --exclude='cosign.pem' \
+    --exclude='artifact.sigstore.json' .
 mv -f "$TMP_DIR/artifact.tar.gz" "$TARBALL"
 (
     cd "$ARTIFACT"
@@ -48,7 +50,5 @@ if ! command -v cosign >/dev/null 2>&1; then
     exit 0
 fi
 
-cosign sign-blob --yes --output-signature "$ARTIFACT/cosign.sig" \
-    --output-certificate "$ARTIFACT/cosign.pem" "$TARBALL"
-printf '[sign] подпись подготовлена: %s/cosign.sig, %s/cosign.pem\n' \
-    "$ARTIFACT" "$ARTIFACT"
+cosign sign-blob --yes --bundle "$ARTIFACT/artifact.sigstore.json" "$TARBALL"
+printf '[sign] подпись подготовлена: %s/artifact.sigstore.json\n' "$ARTIFACT"
