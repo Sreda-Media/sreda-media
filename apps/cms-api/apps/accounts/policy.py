@@ -37,7 +37,7 @@ INVITABLE_ROLES: dict[str, frozenset[str]] = {
 
 
 def is_staff(actor: CustomUser) -> bool:
-    """Активный сотрудник с ролью из PRD; legacy ``member`` доступа не даёт."""
+    """Активный сотрудник с ролью из PRD."""
     return bool(actor.is_authenticated and actor.is_active and actor.role in STAFF_ROLES)
 
 

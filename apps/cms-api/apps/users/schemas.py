@@ -6,11 +6,11 @@ from typing import Annotated, ClassVar, Literal, final
 import pydantic
 
 #: Доменные роли пользователя (PRD § 4). Держим в одном месте со схемами модели.
-Role = Literal["member", "author", "trusted_author", "editor", "observer", "admin"]
+Role = Literal["author", "trusted_author", "editor", "observer", "admin"]
 
 #: Роли, которые клиент может прислать в теле запроса.
 #: ``superroot`` валидно как payload, но запрещено серверной политикой (AC-5).
-RequestedRole = Literal["member", "author", "trusted_author", "editor", "observer", "admin", "superroot"]
+RequestedRole = Literal["author", "trusted_author", "editor", "observer", "admin", "superroot"]
 
 
 @final

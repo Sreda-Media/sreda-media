@@ -5,9 +5,9 @@ Django + django-modern-rest (DMR) + Dishka. Часть монорепозито�
 [`docs/adr/`](../../docs/adr/), границы приложений — ADR 0011.
 
 > Основа перенесена из `Cewerty/Digital-hire-reports` @
-> `ab3a3ca9d74f896405f0181d2c412c7e37b095c7` (issue #24). Предметная область
-> донора (`apps/users` с парольным flow, роли `member|admin`) — временная и
-> заменяется в #25 по ADR 0009/0010. Карта переноса — [`docs/dhr-transfer.md`](../../docs/dhr-transfer.md).
+> `ab3a3ca9d74f896405f0181d2c412c7e37b095c7` (issue #24). Перед обновлением
+> проверьте [переход со старых ролей](../../docs/specs/auth-telegram-oidc.md).
+> Карта переноса — [`docs/dhr-transfer.md`](../../docs/dhr-transfer.md).
 
 ## Запуск
 
