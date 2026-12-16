@@ -1,6 +1,27 @@
 name: Deploy CMS staging
 
+# Автоматическая выкладка стенда CMS на push в main по путям CMS/витрины.
+# Ручной запуск остаётся для первого прогона и повторной выкладки.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/cms-api/**"
+      - "apps/cms-web/**"
+      - "apps/site/**"
+      - "packages/**"
+      - "deploy/host/**"
+      - "scripts/deploy-cms-staging.sh"
+      - "scripts/deploy-static.sh"
+      - "scripts/smoke-static.sh"
+      - "scripts/validate_content.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/cms-api.yml"
+      - ".github/workflows/cms-staging.yml"
   workflow_dispatch:
 
 permissions:
