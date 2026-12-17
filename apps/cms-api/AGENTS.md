@@ -6,7 +6,8 @@
 они задают границы, роли и порядок согласования. Этот файл уточняет их для CMS
 и не отменяет принятые ADR.
 
-> Основа перенесена из DHR в #24, предметная область донора ещё не заменена (#25).
+> Основа перенесена из DHR в #24. Auth/`accounts` реализован; production-домен контента предстоит в #25.
+> Сейчас `apps/content` содержит только design-first DMR-контракт, не смонтированный в runtime.
 > Карта переноса и известные расхождения — [`docs/dhr-transfer.md`](../../docs/dhr-transfer.md).
 
 ## Официальные скиллы DMR
@@ -60,8 +61,10 @@
   entrypoints. Контейнер не передаётся в бизнес-логику как service locator.
 - Импорты между Django-модулями проверяет `tach` (настройка — #26). `tach`
   не заменяет проверку прав во время исполнения.
-- Сейчас в коде только донорские `apps/core` и `apps/users`. Целевые приложения —
-  `content`, `accounts`, `publishing`, `notifications` (ADR 0011) — появятся в #25.
+- В production подключены `apps/core`, `apps/users` и `apps/accounts`. `apps/content`
+  содержит только DTO/controllers/router для design-first OpenAPI и не регистрируется
+  как Django app и не монтируется в URLs. Целевые `publishing` и `notifications`
+  (ADR 0011) появятся вместе с production-реализацией в #25.
 
 ## Команды
 
@@ -105,8 +108,10 @@ just hooks      # uv run lefthook install, один раз
 `just boundaries` (#25, `tach.toml` пуст),
 `just migrations-lint` (нужен `DJANGO_QUALITY_GATE=1`),
 `just django-upgrade` (кодмод, переписывает файлы — только вручную),
-`just contract-baseline` / `just contract` (сверка OpenAPI без генерации
-TS-клиента). Костя переносит рецепты в общий justfile монорепозитория как есть.
+`just contract-baseline` / `just contract` (экспорт aggregate design-first схемы
+`config.contract_schema:schema`: runtime + несмонтированный content contract;
+без генерации TS-клиента). Runtime `/docs/openapi.json/` по-прежнему строится только
+из `config.urls:schema`. Костя переносит рецепты в общий justfile монорепозитория как есть.
 
 Локальные хуки (lefthook, Go, из dev-группы) вызывают `just lint` и `just check`.
 Автоустановки через `prepare` намеренно нет, чтобы не ломать CI и exFAT.
@@ -132,12 +137,14 @@ TS-клиента). Костя переносит рецепты в общий j
 
 ## Что ещё не сделано
 
-- Адаптация домена и auth — #25.
+- Production-реализация контент-домена — #25; auth уже адаптирован, текущий `apps/content`
+  является только contract-first каркасом для #23.
 - Тесты Django (инструменты уже в dev-группе) и наполнение `tach.toml` — #26.
 - CI/CD, path-фильтры и итоговый обязательный статус — зона Кости (#26).
   Гейт для него — `uv sync --frozen`, затем `just ci` из `apps/cms-api`.
 - Генерация TS-клиента из OpenAPI (`openapi-typescript`) — отдельная задача;
-  `--contract` пока только сверяет схему с `openapi.json`.
+  `--contract` пока только сверяет target-схему с `openapi.json` и не доказывает
+  реализацию несмонтированных content-операций.
 - Контракт ошибок API описан в [ADR 0019](../../docs/adr/0019-api-problem-details.md). HTTP-логи и
   runtime-конфигурация описаны в [спецификации #27](../../docs/specs/cms-runtime-config-and-logging.md).
 - `/healthz` и `/readyz` реализованы (#28); PostgreSQL, `connect_timeout` /

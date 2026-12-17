@@ -19,7 +19,7 @@ export type {
 const AUTH_BASE = "/api/v1/auth";
 
 export interface InvitationDraft {
-  readonly role: Exclude<CmsRole, "member">;
+  readonly role: CmsRole;
   /** Срок действия в секундах; не указан — берётся серверный TTL из конфигурации. */
   readonly ttl_seconds?: number;
 }

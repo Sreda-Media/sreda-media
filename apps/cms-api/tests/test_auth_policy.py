@@ -34,7 +34,7 @@ def actor(role: str, pk: int = 1, *, active: bool = True) -> CustomUser:
         (CustomUser.Role.EDITOR, CustomUser.Role.EDITOR, False),
         (CustomUser.Role.EDITOR, CustomUser.Role.ADMIN, False),
         (CustomUser.Role.OBSERVER, CustomUser.Role.AUTHOR, False),
-        (CustomUser.Role.MEMBER, CustomUser.Role.AUTHOR, False),
+        ("member", CustomUser.Role.AUTHOR, False),
     ],
 )
 def test_invitation_matrix(issuer_role, target_role, allowed):
@@ -81,7 +81,7 @@ def test_ac7_visibility_and_mutation():
 def test_deactivated_or_legacy_account_has_no_staff_access():
     material = MaterialRelation.build(responsible_id=1, coauthor_ids=[])
     deactivated = actor(CustomUser.Role.AUTHOR, 1, active=False)
-    legacy = actor(CustomUser.Role.MEMBER, 1)
+    legacy = actor("member", 1)
     for user in (deactivated, legacy):
         assert not is_staff(user)
         assert not is_material_visible(user, material)
