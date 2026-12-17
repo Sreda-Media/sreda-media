@@ -374,6 +374,29 @@ Response `422 application/problem+json`:
 
 Отдельные существующие замечания baseline не маскируются расширением: недостижимый `200` Telegram callback, чрезмерно широкие COMMON_PROBLEMS и устаревшие README/AGENTS требуют отдельных точечных исправлений или явного включения в PR.
 
+### Локальная проверка ответов через Prism
+
+Из корня репозитория запустите Prism с целевой схемой.
+
+```bash
+npx --yes @stoplight/prism-cli@5.15.11 mock apps/cms-api/openapi.json
+```
+
+Для реестра доступны именованные примеры `populated` и `empty` с HTTP 200 и
+`permissionDenied` с HTTP 403. В `populated` есть карточка без срока. Для
+`GET /api/v1/auth/me/` доступны `author`, `editor`, `observer` и `admin`.
+
+```bash
+curl -i -b 'sessionid=mock-session' -H 'Prefer: code=200, example=empty' \
+  http://127.0.0.1:4010/api/v1/contents/
+curl -i -b 'sessionid=mock-session' -H 'Prefer: code=403, example=permissionDenied' \
+  http://127.0.0.1:4010/api/v1/contents/
+```
+
+В этих запросах cookie служит для проверки формы запроса. Для выбора роли и
+проверки отображения прав выберите соответствующий пример `me` и ответ
+реестра явно. Правила авторизации и фильтрации проверяются отдельно на CMS API.
+
 ## 11. Выполненные проверки
 
 Проверено 11.12.2026:

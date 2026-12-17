@@ -2534,6 +2534,18 @@
           "401": {
             "content": {
               "application/problem+json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "detail": "Сессия отсутствует или identity не проверена.",
+                      "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "status": 401,
+                      "title": "Требуется вход",
+                      "type": "urn:cms:error:unauthorized"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -2559,6 +2571,18 @@
           "403": {
             "content": {
               "application/problem+json": {
+                "examples": {
+                  "csrfFailed": {
+                    "value": {
+                      "detail": "Проверка CSRF запроса не пройдена.",
+                      "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "status": 403,
+                      "title": "Ошибка защиты CSRF",
+                      "type": "urn:cms:error:csrf-failed"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -2825,6 +2849,40 @@
           "200": {
             "content": {
               "application/json": {
+                "examples": {
+                  "admin": {
+                    "value": {
+                      "is_active": true,
+                      "name": "Михаил",
+                      "role": "admin",
+                      "uid": "ea689700-b879-4daf-a4ab-0b982015a316"
+                    }
+                  },
+                  "author": {
+                    "value": {
+                      "is_active": true,
+                      "name": "Анна",
+                      "role": "author",
+                      "uid": "c0b94c38-1493-4284-9602-7aa4a48803b2"
+                    }
+                  },
+                  "editor": {
+                    "value": {
+                      "is_active": true,
+                      "name": "Елена",
+                      "role": "editor",
+                      "uid": "d178fd87-6b3f-4d4a-9b58-b598d3267a17"
+                    }
+                  },
+                  "observer": {
+                    "value": {
+                      "is_active": true,
+                      "name": "Алина",
+                      "role": "observer",
+                      "uid": "bb86d242-0ff4-46da-a29c-256c415d5290"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/MeSchema"
                 }
@@ -2860,6 +2918,18 @@
           "401": {
             "content": {
               "application/problem+json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "detail": "Сессия отсутствует или identity не проверена.",
+                      "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "status": 401,
+                      "title": "Требуется вход",
+                      "type": "urn:cms:error:unauthorized"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -2885,6 +2955,18 @@
           "403": {
             "content": {
               "application/problem+json": {
+                "examples": {
+                  "permissionDenied": {
+                    "value": {
+                      "detail": "Недостаточно прав для операции.",
+                      "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "status": 403,
+                      "title": "Доступ запрещён",
+                      "type": "urn:cms:error:permission-denied"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -3579,6 +3661,9 @@
           "200": {
             "content": {
               "application/json": {
+                "example": {
+                  "authorization_url": "https://oauth.telegram.org/auth?client_id=123456&response_type=code"
+                },
                 "schema": {
                   "$ref": "#/components/schemas/TelegramStartResponseSchema"
                 }
@@ -3639,6 +3724,18 @@
           "403": {
             "content": {
               "application/problem+json": {
+                "examples": {
+                  "csrfFailed": {
+                    "value": {
+                      "detail": "Проверка CSRF запроса не пройдена.",
+                      "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "status": 403,
+                      "title": "Ошибка защиты CSRF",
+                      "type": "urn:cms:error:csrf-failed"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -4009,6 +4106,65 @@
           "200": {
             "content": {
               "application/json": {
+                "examples": {
+                  "empty": {
+                    "value": {
+                      "items": [],
+                      "page": 1,
+                      "page_size": 50,
+                      "total": 0,
+                      "total_pages": 0
+                    }
+                  },
+                  "populated": {
+                    "value": {
+                      "items": [
+                        {
+                          "coauthors": [],
+                          "guest_authors": [],
+                          "id": "eb76e4c2-c8d4-4c1f-9d3f-e255931a68e2",
+                          "is_overdue": false,
+                          "kind": "article",
+                          "planned_date": "2027-03-05",
+                          "publication_url": null,
+                          "published_at": null,
+                          "responsible": {
+                            "display_name": "Анна",
+                            "id": "c0b94c38-1493-4284-9602-7aa4a48803b2"
+                          },
+                          "revision": 1,
+                          "rubric": null,
+                          "slug": "college-clubs",
+                          "status": "idea",
+                          "title": "Гид по студенческим клубам"
+                        },
+                        {
+                          "coauthors": [],
+                          "guest_authors": [],
+                          "id": "a931c17c-0712-4c5c-bb43-f067a4cbee84",
+                          "is_overdue": false,
+                          "kind": "article",
+                          "planned_date": null,
+                          "publication_url": null,
+                          "published_at": null,
+                          "responsible": {
+                            "display_name": "Анна",
+                            "id": "c0b94c38-1493-4284-9602-7aa4a48803b2"
+                          },
+                          "revision": 1,
+                          "rubric": null,
+                          "slug": "volunteer-team",
+                          "status": "idea",
+                          "title": "Один день с волонтёрами"
+                        }
+                      ],
+                      "page": 1,
+                      "page_size": 50,
+                      "total": 2,
+                      "total_pages": 1
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ContentPage"
                 }
@@ -4054,6 +4210,18 @@
           "401": {
             "content": {
               "application/problem+json": {
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "detail": "Сессия отсутствует или identity не проверена.",
+                      "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "status": 401,
+                      "title": "Требуется вход",
+                      "type": "urn:cms:error:unauthorized"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
@@ -4079,6 +4247,18 @@
           "403": {
             "content": {
               "application/problem+json": {
+                "examples": {
+                  "permissionDenied": {
+                    "value": {
+                      "detail": "Недостаточно прав для операции.",
+                      "instance": "urn:uuid:6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "request_id": "6d95652a-2a3c-4c53-b3f4-13b26ef92f18",
+                      "status": 403,
+                      "title": "Доступ запрещён",
+                      "type": "urn:cms:error:permission-denied"
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
