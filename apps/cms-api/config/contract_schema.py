@@ -4,6 +4,7 @@ from dmr.openapi import OpenAPIConfig, build_schema
 from dmr.routing import Router
 
 from apps.content.routing import content_contract_router
+from config.contract_examples import add_cms_web_examples
 from config.urls import OPENAPI_CONFIG, api_v1_router
 
 contract_router = Router()
@@ -22,3 +23,6 @@ schema = build_schema(
         x_extensions={"x-contract-status": "design-first", "x-contract-release": "0.2"},
     ),
 )
+if schema.paths is None:
+    raise ValueError("Missing paths in the CMS target OpenAPI schema")
+add_cms_web_examples(schema.paths)

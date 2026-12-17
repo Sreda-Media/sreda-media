@@ -8,8 +8,9 @@ from django.core.management import call_command
 from django.urls import Resolver404, resolve
 from dmr.openapi import build_schema
 
+from apps.accounts.schemas import MeSchema
 from apps.content.routing import content_contract_router
-from apps.content.schemas import ContentCreate, ContentDetail, ContentPatch, DeadlineUpdate
+from apps.content.schemas import ContentCreate, ContentDetail, ContentPage, ContentPatch, DeadlineUpdate
 from config.contract_schema import schema as contract_schema
 from config.urls import OPENAPI_CONFIG
 from config.urls import schema as runtime_schema
@@ -130,6 +131,31 @@ def test_staff_directory_requires_purpose_and_reuses_actor() -> None:
     assert schemas["StaffList"]["properties"]["items"]["items"]["$ref"] == "#/components/schemas/Actor"
     assert set(schemas["Actor"]["properties"]) == {"id", "display_name"}
     assert schemas["Actor"]["properties"]["id"]["format"] == "uuid"
+
+
+def test_cms_web_response_examples() -> None:
+    paths = json.loads(export_contract())["paths"]
+    contents = paths["/api/v1/contents/"]["get"]["responses"]
+    pages = contents["200"]["content"]["application/json"]["examples"]
+    populated = ContentPage.model_validate(pages["populated"]["value"])
+    empty = ContentPage.model_validate(pages["empty"]["value"])
+    scheduled, unscheduled = populated.items
+    assert scheduled.planned_date is not None
+    assert unscheduled.planned_date is None
+    assert populated.total == len(populated.items) == 2
+    assert empty.total == empty.total_pages == len(empty.items) == 0
+    assert (
+        contents["403"]["content"]["application/problem+json"]["examples"]["permissionDenied"]["value"]["status"] == 403
+    )
+
+    me = paths["/api/v1/auth/me/"]["get"]["responses"]["200"]["content"]["application/json"]["examples"]
+    author = MeSchema.model_validate(me["author"]["value"])
+    assert author.role == "author"
+    assert scheduled.responsible is not None and scheduled.responsible.id == author.uid
+
+    for path, method in (("/api/v1/auth/csrf/", "get"), ("/api/v1/auth/logout/", "post")):
+        body = paths[path][method]["responses"]["204"]["content"]["application/json"]
+        assert body == {"schema": {"type": "null"}}
 
 
 def test_create_example_records_first_deadline() -> None:
