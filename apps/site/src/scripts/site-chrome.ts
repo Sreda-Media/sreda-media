@@ -482,12 +482,7 @@ export function initSiteChrome(options: SiteChromeOptions = {}): void {
       ctx.globalAlpha = Math.min(1, p.alphaBase * breathe + boost * 0.4);
       ctx.fillStyle = pal[p.colorIdx];
       const s = Math.round(p.size + boost * 2.5);
-      ctx.fillRect(
-        Math.round(p.x - s / 2),
-        Math.round(p.y - s / 2),
-        s,
-        s,
-      );
+      ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
       ctx.restore();
     }
 

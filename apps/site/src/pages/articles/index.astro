@@ -1,10 +1,14 @@
 ---
-import SiteLayout from "../../layouts/SiteLayout.astro";
+import ArticleCard from "../../components/ArticleCard.astro";
 import { getCatalogArticles } from "../../data/articles";
+import SiteLayout from "../../layouts/SiteLayout.astro";
 
 const articles = await getCatalogArticles();
 const categories = ["ВСЕ", "ЛОНГРИД", "ВИДЕО", "СТАТЬЯ", "ПОДКАСТ"] as const;
 const [featured, ...rest] = articles;
+
+const filterChipClass =
+  "filter-chip border border-[rgba(36,84,198,0.28)] bg-[rgba(255,255,255,0.75)] px-3.5 py-[9px] font-mono text-[11px] tracking-[0.06em] text-sreda-muted uppercase transition-[background-color,color,border-color] duration-[220ms] ease-expo hover:border-navy hover:bg-navy hover:text-bg-bright [&.is-active]:border-navy [&.is-active]:bg-navy [&.is-active]:text-bg-bright dark:border-[rgba(140,182,255,0.3)] dark:bg-[rgba(20,34,66,0.82)] dark:text-sreda-muted dark:hover:border-[#6ea0f5] dark:hover:bg-[#2b5cd4] dark:hover:text-[#f6faff] dark:[&.is-active]:border-[#6ea0f5] dark:[&.is-active]:bg-[#2b5cd4] dark:[&.is-active]:text-[#f6faff]";
 ---
 
 <SiteLayout
@@ -12,19 +16,30 @@ const [featured, ...rest] = articles;
   description="Все материалы онлайн-медиа Среда: лонгриды, статьи, видео и подкасты."
   activeNav="articles"
 >
-  <section class="page-head">
-    <div class="container head-row">
+  <section class="border-b border-line pt-[clamp(44px,6vw,72px)] pb-[clamp(26px,4vw,40px)]">
+    <div class="site-container flex flex-wrap items-end justify-between gap-6">
       <div>
-        <a class="back-link" href="/">← Главная</a>
-        <h1>Статьи</h1>
-        <p class="page-lead">
+        <a
+          class="mb-3.5 inline-block font-mono text-[12px] tracking-[0.06em] text-sreda-soft uppercase transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+          href="/"
+        >
+          ← Главная
+        </a>
+        <h1 class="mb-3 font-display text-[clamp(46px,8vw,112px)] leading-[0.9] font-bold tracking-[0.02em] break-words text-sreda-ink">
+          Статьи
+        </h1>
+        <p class="text-[17px] text-sreda-muted">
           Разборы, инженерные заметки, видео и подкасты редакции.
         </p>
       </div>
-      <div class="filter-bar" role="tablist" aria-label="Фильтр по формату">
+      <div
+        class="flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Фильтр по формату"
+      >
         {categories.map((cat, idx) => (
           <button
-            class:list={["filter-chip", idx === 0 && "is-active"]}
+            class:list={[filterChipClass, idx === 0 && "is-active"]}
             type="button"
             data-cat={cat}
             aria-pressed={idx === 0 ? "true" : "false"}
@@ -36,67 +51,46 @@ const [featured, ...rest] = articles;
     </div>
   </section>
 
-  <section class="articles-section">
-    <div class="container">
-      <a
-        class="featured-banner pixel-cut-lg reveal"
-        href={`/articles/${featured.slug}`}
-        data-cat={featured.category}
-      >
-        <div class="banner-visual">
-          <img
-            class="banner-photo"
-            src={featured.coverImage}
-            alt={featured.coverAlt}
-            loading="eager"
-          />
-          <span class="banner-meta">
-            {featured.category} / {featured.rubricName} / {featured.date}
-          </span>
-        </div>
-        <div class="banner-copy">
-          <h2>{featured.title}</h2>
-          <p>{featured.lead}</p>
-          <span class="banner-cta">Читать материал ↗</span>
-        </div>
-      </a>
-
-      <div class="articles-grid" id="articles-grid">
-        {rest.map((article, idx) => (
-          <div
-            class="article-slot reveal"
-            style={`--stagger: ${idx * 55}ms`}
-            data-cat={article.category}
-          >
-            <a
-              class="article-card pixel-cut-md"
-              href={`/articles/${article.slug}`}
-            >
-              <div class="card-thumb">
-                <img
-                  src={article.coverImage}
-                  alt={article.coverAlt}
-                  loading="lazy"
-                />
-              </div>
-              <div class="card-inner">
-                <div class="card-top">
-                  <span>
-                    {article.category} · {article.rubricName}
-                  </span>
-                  <span class="card-arrow" aria-hidden="true">↗</span>
-                </div>
-                <div class="card-mid">
-                  <h3>{article.title}</h3>
-                  <p>{article.excerpt}</p>
-                </div>
-                <div class="card-foot">
-                  <span>{article.date}</span>
-                  <span>{article.readTime}</span>
-                </div>
-              </div>
-            </a>
+  <section class="py-[clamp(36px,5vw,64px)]">
+    <div class="site-container">
+      {featured && (
+        <a
+          class="featured-banner pixel-cut-lg reveal group relative mb-[clamp(28px,4vw,44px)] grid grid-cols-1 gap-[clamp(24px,3vw,44px)] overflow-hidden bg-[linear-gradient(140deg,#344b7f_0%,#243560_58%,#1d2c52_100%)] p-[clamp(24px,3.2vw,40px)] text-bg-bright transition-transform duration-[320ms] ease-expo hover:-translate-y-1 [&[hidden]]:hidden desk:grid-cols-[minmax(220px,0.72fr)_minmax(0,1.28fr)] dark:bg-[linear-gradient(140deg,#1d3366_0%,#132245_58%,#0d1730_100%)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.28)]"
+          href={`/articles/${featured.slug}`}
+          data-cat={featured.category}
+        >
+          <div class="relative z-1 flex min-h-[240px] flex-col justify-end overflow-hidden border border-[rgba(175,199,255,0.22)] bg-[#101c38]">
+            <img
+              class="absolute inset-0 block h-full w-full object-cover transition-transform duration-[520ms] ease-expo group-hover:scale-[1.04]"
+              src={featured.coverImage}
+              alt={featured.coverAlt}
+              loading="eager"
+              fetchpriority="high"
+            />
+            <span class="relative z-1 bg-[rgba(16,28,56,0.8)] px-3.5 py-2.5 font-mono text-[11px] tracking-[0.06em] text-[rgba(235,243,255,0.92)]">
+              {featured.category} / {featured.rubricName} / {featured.date}
+            </span>
           </div>
+          <div class="relative z-1">
+            <h2 class="mb-3.5 font-display text-[clamp(32px,3.6vw,48px)] leading-[1.04] font-bold tracking-[0.015em]">
+              {featured.title}
+            </h2>
+            <p class="mb-[22px] text-[16px] text-[rgba(226,236,255,0.84)]">
+              {featured.lead}
+            </p>
+            <span class="inline-flex items-center border border-[rgba(134,242,209,0.5)] px-[18px] py-2.5 font-mono text-[12px] text-mint">
+              Читать материал ↗
+            </span>
+          </div>
+        </a>
+      )}
+
+      <div
+        class="grid grid-cols-1 gap-[clamp(16px,2vw,24px)] compact:grid-cols-2 wide:grid-cols-3"
+        id="articles-grid"
+      >
+        {rest.map((article, idx) => (
+          <ArticleCard article={article} variant="grid" staggerMs={idx * 55} />
         ))}
       </div>
     </div>
@@ -124,351 +118,3 @@ const [featured, ...rest] = articles;
     });
   })();
 </script>
-
-<style>
-  .page-head {
-    padding-block: clamp(44px, 6vw, 72px) clamp(26px, 4vw, 40px);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .head-row {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px;
-    flex-wrap: wrap;
-  }
-
-  .back-link {
-    display: inline-block;
-    margin-bottom: 14px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-  }
-
-  .back-link:hover {
-    color: var(--accent-blue);
-  }
-
-  h1 {
-    margin: 0 0 12px;
-    font-family: var(--font-display);
-    font-size: clamp(46px, 8vw, 112px);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 0.9;
-    overflow-wrap: break-word;
-    color: var(--ink);
-  }
-
-  .page-lead {
-    margin: 0;
-    font-size: 17px;
-    color: var(--ink-muted);
-  }
-
-  .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .filter-chip {
-    padding: 9px 14px;
-    border: 1px solid rgba(36, 84, 198, 0.28);
-    background: rgba(255, 255, 255, 0.75);
-    color: var(--ink-muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    transition:
-      background-color 220ms var(--ease-out-expo),
-      color 220ms var(--ease-out-expo);
-  }
-
-  .filter-chip:hover,
-  .filter-chip.is-active {
-    background: var(--navy);
-    border-color: var(--navy);
-    color: var(--bg-bright);
-  }
-
-  .articles-section {
-    padding-block: clamp(36px, 5vw, 64px);
-  }
-
-  .featured-banner {
-    display: grid;
-    grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr);
-    gap: clamp(24px, 3vw, 44px);
-    padding: clamp(24px, 3.2vw, 40px);
-    margin-bottom: clamp(28px, 4vw, 44px);
-    background: linear-gradient(140deg, #344b7f 0%, #243560 58%, #1d2c52 100%);
-    color: var(--bg-bright);
-    position: relative;
-    overflow: hidden;
-    transition: transform 320ms var(--ease-out-expo);
-  }
-
-  .featured-banner[hidden] {
-    display: none;
-  }
-
-  .featured-banner::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: var(--grain-dark);
-    background-size: 160px 160px;
-    opacity: 0.55;
-    pointer-events: none;
-  }
-
-  .featured-banner:hover {
-    transform: translateY(-4px);
-  }
-
-  .banner-visual,
-  .banner-copy {
-    position: relative;
-    z-index: 1;
-  }
-
-  .banner-visual {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 240px;
-    border: 1px solid rgba(175, 199, 255, 0.22);
-    background: #101c38;
-    overflow: hidden;
-  }
-
-  .banner-photo {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 520ms var(--ease-out-expo);
-  }
-
-  .featured-banner:hover .banner-photo {
-    transform: scale(1.04);
-  }
-
-  .banner-meta {
-    position: relative;
-    z-index: 1;
-    padding: 10px 14px;
-    background: rgba(16, 28, 56, 0.8);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: rgba(235, 243, 255, 0.92);
-  }
-
-  .banner-copy h2 {
-    margin: 0 0 14px;
-    font-family: var(--font-display);
-    font-size: clamp(32px, 3.6vw, 48px);
-    font-weight: 700;
-    line-height: 1.04;
-    letter-spacing: 0.015em;
-  }
-
-  .banner-copy p {
-    margin: 0 0 22px;
-    font-size: 16px;
-    color: rgba(226, 236, 255, 0.84);
-  }
-
-  .banner-cta {
-    display: inline-flex;
-    align-items: center;
-    padding: 10px 18px;
-    border: 1px solid rgba(134, 242, 209, 0.5);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: #86f2d1;
-  }
-
-  .articles-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(16px, 2vw, 24px);
-  }
-
-  .article-slot {
-    filter: drop-shadow(0 10px 22px rgba(25, 40, 77, 0.12));
-    transition: filter 320ms var(--ease-out-expo);
-  }
-
-  .article-slot[hidden] {
-    display: none;
-  }
-
-  .article-slot:hover {
-    filter: drop-shadow(0 18px 34px rgba(25, 40, 77, 0.24));
-  }
-
-  .article-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-height: 360px;
-    padding: 0;
-    overflow: hidden;
-    color: var(--ink);
-    background:
-      radial-gradient(rgba(36, 84, 198, 0.14) 1px, transparent 1px) 0 0 / 12px
-        12px,
-      linear-gradient(
-        145deg,
-        rgba(255, 255, 255, 0.94) 0%,
-        rgba(214, 228, 252, 0.88) 100%
-      );
-    box-shadow: inset 0 0 0 1.5px rgba(36, 84, 198, 0.34);
-    transition:
-      transform 300ms var(--ease-out-expo),
-      background 280ms var(--ease-out-expo),
-      color 260ms var(--ease-out-expo);
-  }
-
-  .card-thumb {
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    background: #1b294c;
-  }
-
-  .card-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 500ms var(--ease-out-expo);
-  }
-
-  .article-card:hover .card-thumb img {
-    transform: scale(1.04);
-  }
-
-  .card-inner {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 18px 20px 20px;
-  }
-
-  .article-card:hover {
-    transform: translateY(-4px);
-    background: linear-gradient(145deg, #3c5488 0%, #23345d 100%);
-    color: var(--bg-bright);
-  }
-
-  .card-top,
-  .card-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--ink-soft);
-  }
-
-  .article-card:hover .card-top,
-  .article-card:hover .card-foot {
-    color: rgba(214, 228, 255, 0.8);
-  }
-
-  .card-mid h3 {
-    margin: 0 0 10px;
-    font-family: var(--font-display);
-    font-size: 27px;
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: 0.015em;
-  }
-
-  .card-mid p {
-    margin: 0;
-    font-size: 14px;
-    color: var(--ink-muted);
-  }
-
-  .article-card:hover .card-mid p {
-    color: rgba(226, 236, 255, 0.85);
-  }
-
-  @media (max-width: 1120px) {
-    .articles-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 1024px) {
-    .featured-banner {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 680px) {
-    .articles-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  :global(:root[data-theme="dark"]) .filter-chip {
-    border-color: rgba(140, 182, 255, 0.3);
-    background: rgba(20, 34, 66, 0.82);
-    color: var(--ink-muted);
-  }
-
-  :global(:root[data-theme="dark"]) .filter-chip:hover,
-  :global(:root[data-theme="dark"]) .filter-chip.is-active {
-    background: #2b5cd4;
-    border-color: #6ea0f5;
-    color: #f6faff;
-  }
-
-  :global(:root[data-theme="dark"]) .featured-banner {
-    background: linear-gradient(140deg, #1d3366 0%, #132245 58%, #0d1730 100%);
-    box-shadow: inset 0 0 0 1px rgba(140, 182, 255, 0.28);
-  }
-
-  :global(:root[data-theme="dark"]) .article-slot {
-    filter: drop-shadow(0 12px 26px rgba(2, 6, 18, 0.55));
-  }
-
-  :global(:root[data-theme="dark"]) .article-slot:hover {
-    filter: drop-shadow(0 20px 38px rgba(4, 10, 28, 0.72));
-  }
-
-  :global(:root[data-theme="dark"]) .article-card {
-    color: var(--ink);
-    background:
-      radial-gradient(rgba(140, 182, 255, 0.14) 1px, transparent 1px) 0 0 / 12px
-        12px,
-      linear-gradient(
-        145deg,
-        rgba(24, 39, 74, 0.92) 0%,
-        rgba(15, 25, 48, 0.96) 100%
-      );
-    box-shadow: inset 0 0 0 1.5px rgba(140, 182, 255, 0.28);
-  }
-
-  :global(:root[data-theme="dark"]) .article-card:hover {
-    background: linear-gradient(145deg, #2d58be 0%, #18306e 100%);
-    color: #f6faff;
-    box-shadow: inset 0 0 0 1.5px rgba(134, 242, 209, 0.45);
-  }
-</style>

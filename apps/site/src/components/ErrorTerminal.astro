@@ -1,31 +1,108 @@
 ---
-import type { SvgComponent } from "astro/types";
-import TerminalFrame from "../assets/not-found/terminal-mobile.svg";
-
 interface Props {
-  statusCode: number;
-  statusText: string;
-  codeArt?: SvgComponent;
+  statusCode?: number;
+  filename?: string;
+  initialCode?: string;
 }
 
-const { statusCode, statusText, codeArt: CodeArt } = Astro.props;
+const {
+  statusCode = 404,
+  filename = "lost.py",
+  initialCode = `# 404: страница не найдена\n# здесь можно писать код\nroute = "/lost"\nstatus = 404\n`,
+} = Astro.props;
+
+const lineCount = Math.max(5, initialCode.split("\n").length);
+const initialLines = Array.from({ length: lineCount }, (_, i) => i + 1);
 ---
 
-<div class="error-terminal relative isolate font-mono" aria-hidden="true">
-  <TerminalFrame
-    class="absolute inset-0 -z-10 size-full text-terminal-surface lg:hidden"
-    preserveAspectRatio="none"
-    focusable="false"
-  />
-  <p class="error-terminal-title">Терминал</p>
-  <p class="error-terminal-command">&gt; GET /…</p>
-  <div class="error-terminal-response">
-    {CodeArt ? (
-      <CodeArt class="error-terminal-code block h-auto" focusable="false" />
-    ) : (
-      <span class="error-terminal-code font-bold">{statusCode}</span>
-    )}
-    <span>{statusText}</span>
+<div
+  class="relative w-[min(100%,440px)] justify-self-center nav:w-[min(100%,490px)]"
+  role="region"
+  aria-label="Редактор кода"
+>
+  <div
+    class="nf-secret-toast absolute inset-x-0 bottom-[calc(100%+14px)] z-8 inline-flex items-center justify-center gap-2.5 border-2 border-mint bg-[#10214a] px-3.5 py-[9px] font-mono text-[12px] font-medium tracking-[0.09em] text-mint uppercase shadow-[6px_6px_0_rgba(0,229,255,0.28)] [&[hidden]]:hidden"
+    id="nf-secret-toast"
+    role="status"
+    aria-live="polite"
+    hidden
+  >
+    <span class="text-[#00e5ff]" aria-hidden="true">
+      ★
+    </span>
+    <span>ПРИВЕТ, СРЕДА! · СИГНАЛ ПОЙМАН</span>
   </div>
-  <div class="error-terminal-cursor"></div>
+
+  <div
+    class="nf-window pixel-cut-lg relative overflow-hidden border-2 border-[#1a2c55] bg-[rgba(24,39,76,0.96)] shadow-[10px_10px_0_rgba(36,84,198,0.2)] transition-[border-color,box-shadow] duration-[220ms] focus-within:border-[#3f75f5] focus-within:shadow-[10px_10px_0_rgba(36,84,198,0.34)] dark:border-[rgba(140,182,255,0.34)] dark:bg-[rgba(15,25,48,0.96)] dark:shadow-[10px_10px_0_rgba(110,160,245,0.22)] dark:focus-within:border-[#6ea0f5] dark:focus-within:shadow-[10px_10px_0_rgba(110,160,245,0.34)]"
+    id="nf-editor-window"
+  >
+    <div class="flex items-center gap-1.5 border-b border-[rgba(175,199,255,0.2)] bg-[rgba(14,24,50,0.94)] px-3.5 py-2.5 dark:bg-[rgba(8,14,30,0.94)]">
+      <span class="h-2 w-2 shrink-0 bg-[#00c8e8]" aria-hidden="true"></span>
+      <span class="h-2 w-2 shrink-0 bg-[#6f8fd6]" aria-hidden="true"></span>
+      <span class="h-2 w-2 shrink-0 bg-[#ff4d7d]" aria-hidden="true"></span>
+      <em class="ml-2 font-mono text-[12px] font-medium not-italic tracking-[0.05em] text-[#eaf2ff]">
+        {filename}
+      </em>
+      <span class="ml-auto font-mono text-[10px] tracking-[0.1em] text-[#88a6e2]">
+        UTF-8 · PY
+      </span>
+    </div>
+
+    <div class="grid h-[216px] grid-cols-[36px_minmax(0,1fr)] bg-[rgba(20,33,66,0.96)] nav:h-[236px] nav:grid-cols-[42px_minmax(0,1fr)] dark:bg-[rgba(11,19,38,0.98)]">
+      <div
+        class="flex flex-col overflow-hidden border-r border-[rgba(175,199,255,0.14)] bg-[rgba(13,23,47,0.62)] py-4 pr-2.5 pl-1.5 text-right font-mono text-[12px] leading-[1.72] text-[#6b84ba] select-none nav:text-[13px] dark:bg-[rgba(7,13,27,0.72)]"
+        id="nf-gutter"
+        aria-hidden="true"
+      >
+        {initialLines.map((line) => (
+          <span>{line}</span>
+        ))}
+      </div>
+
+      <div class="relative h-full min-w-0 overflow-hidden">
+        <pre
+          class="nf-highlight pointer-events-none absolute inset-0 m-0 h-full w-full overflow-auto border-0 bg-transparent py-4 pr-4 pl-3.5 font-mono text-[12px] leading-[1.72] tracking-normal whitespace-pre text-[#dce8ff] [tab-size:2] nav:text-[13px]"
+          id="nf-highlight"
+          aria-hidden="true"
+        ><code class="block min-h-full font-mono text-inherit leading-inherit" id="nf-highlight-code">{initialCode}</code></pre>
+        <textarea
+          id="nf-code-input"
+          class="nf-code-input absolute inset-0 m-0 h-full w-full resize-none overflow-auto border-0 bg-transparent py-4 pr-4 pl-3.5 font-mono text-[12px] leading-[1.72] tracking-normal whitespace-pre text-transparent caret-mint outline-none [tab-size:2] nav:text-[13px]"
+          aria-label={`Редактор кода ${filename}`}
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          wrap="off"
+        >{initialCode}</textarea>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 border-t border-[rgba(175,199,255,0.16)] bg-[rgba(12,21,44,0.94)] px-3.5 py-2 font-mono text-[11px] tracking-[0.05em] text-[#95b1e6] dark:bg-[rgba(8,14,30,0.96)]">
+      <span id="nf-status-pos">Ln {lineCount}, Col 1</span>
+      <span class="opacity-50" aria-hidden="true">
+        ·
+      </span>
+      <span class="nf-status-lang" id="nf-status-lang">
+        Python
+      </span>
+      <button
+        type="button"
+        class="ml-auto cursor-pointer border border-[rgba(175,199,255,0.28)] bg-[rgba(36,84,198,0.22)] px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-[#dce8ff] uppercase transition-colors duration-[180ms] hover:border-mint hover:bg-[rgba(134,242,209,0.16)] hover:text-white [&[hidden]]:hidden"
+        id="nf-reset-btn"
+        hidden
+      >
+        Сбросить
+      </button>
+    </div>
+  </div>
+
+  <span
+    class="nf-chip absolute -bottom-8 left-[18px] bg-sreda-ink px-2.5 py-[5px] font-mono text-[11px] tracking-[0.1em] text-[#eaf2ff] transition-[background-color,color] duration-[220ms] dark:border dark:border-[rgba(134,242,209,0.42)] dark:bg-[#132245] dark:text-mint"
+    id="nf-chip"
+    data-default-chip={`ERR/${statusCode}`}
+  >
+    ERR/{statusCode}
+  </span>
 </div>

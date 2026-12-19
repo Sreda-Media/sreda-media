@@ -1,0 +1,36 @@
+---
+import type { ResolvedArticle } from "../data/articles";
+import ArticleCard from "./ArticleCard.astro";
+import Section from "./Section.astro";
+
+interface Props {
+  articles: ResolvedArticle[];
+}
+
+const { articles } = Astro.props;
+const [featuredArticle, ...sideArticles] = articles;
+---
+
+<Section
+  id="materials"
+  title="Свежие материалы"
+  titleId="materials-title"
+  moreLabel="Все материалы"
+  moreHref="/articles"
+>
+  <div class="grid grid-cols-1 items-start gap-9 desk:grid-cols-[minmax(0,1.28fr)_minmax(0,0.92fr)] desk:gap-[clamp(24px,3vw,44px)]">
+    {featuredArticle && (
+      <ArticleCard article={featuredArticle} variant="featured" staggerMs={0} />
+    )}
+
+    <div class="flex flex-col">
+      {sideArticles.map((article, idx) => (
+        <ArticleCard
+          article={article}
+          variant="compact"
+          staggerMs={(idx + 1) * 110}
+        />
+      ))}
+    </div>
+  </div>
+</Section>

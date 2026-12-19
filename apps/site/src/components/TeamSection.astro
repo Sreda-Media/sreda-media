@@ -1,0 +1,99 @@
+---
+import type { TeamMember } from "../data/site";
+import Button from "./Button.astro";
+import TeamCard from "./TeamCard.astro";
+
+interface Props {
+  members: TeamMember[];
+}
+
+const { members } = Astro.props;
+---
+
+<section
+  class="relative scroll-mt-[88px] overflow-hidden border-t border-line bg-[linear-gradient(180deg,rgba(255,255,255,0.56)_0%,rgba(229,238,252,0.72)_100%)] py-[clamp(56px,6.8vw,96px)] dark:border-b dark:border-b-[rgba(134,242,209,0.2)] dark:bg-[linear-gradient(180deg,rgba(19,32,62,0.72)_0%,rgba(14,24,48,0.88)_100%)]"
+  id="team"
+  aria-labelledby="team-title"
+>
+  <div class="site-container">
+    <div class="reveal mb-[clamp(26px,3vw,40px)] flex flex-col flex-wrap items-start justify-between gap-2.5 nav:flex-row nav:items-end nav:gap-5">
+      <div>
+        <h2
+          class="font-display text-[clamp(38px,4.2vw,56px)] leading-[0.98] font-bold tracking-[0.02em] text-sreda-ink"
+          id="team-title"
+        >
+          Команда
+        </h2>
+        <p class="mt-2.5 max-w-[520px] text-[16px] text-sreda-muted">
+          Люди, которые собирают тексты, дизайн, код и проекты Среды.
+        </p>
+      </div>
+      <div class="flex flex-col items-start gap-3 nav:items-end">
+        <span class="font-mono text-[11px] tracking-[0.08em] text-sreda-soft">
+          КЛУБ ПРОГРАММИСТОВ · СИЭУиП · СУРГУТ
+        </span>
+        <div
+          class="inline-flex items-center gap-2"
+          role="group"
+          aria-label="Управление лентой команды"
+        >
+          <Button
+            variant="control"
+            id="team-prev-btn"
+            aria-label="Предыдущие участники"
+            title="Листать назад"
+          >
+            ←
+          </Button>
+          <Button
+            variant="control"
+            id="team-pause-btn"
+            aria-pressed="false"
+            aria-label="Поставить автопрокрутку на паузу"
+            title="Пауза / Автопрокрутка"
+          >
+            <span class="team-pause-icon" aria-hidden="true">
+              ❚❚
+            </span>
+            <span class="team-pause-label">Пауза</span>
+          </Button>
+          <Button
+            variant="control"
+            id="team-next-btn"
+            aria-label="Следующие участники"
+            title="Листать вперёд"
+          >
+            →
+          </Button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="team-photo-marquee reveal mt-[clamp(22px,3vw,34px)] overflow-x-auto overflow-y-hidden px-[clamp(16px,5vw,72px)] pt-1.5 pb-3.5"
+    id="team-marquee"
+    aria-label="Участники команды Среды"
+    tabindex="0"
+  >
+    <div class="flex w-max" id="team-track">
+      <div
+        class="flex gap-[clamp(14px,1.6vw,20px)] pr-[clamp(14px,1.6vw,20px)]"
+        id="team-set-primary"
+      >
+        {members.map((member) => (
+          <TeamCard member={member} />
+        ))}
+      </div>
+
+      <div
+        class="team-photo-clone flex gap-[clamp(14px,1.6vw,20px)] pr-[clamp(14px,1.6vw,20px)]"
+        aria-hidden="true"
+      >
+        {members.map((member) => (
+          <TeamCard member={member} isClone={true} />
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

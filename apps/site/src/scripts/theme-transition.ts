@@ -93,6 +93,8 @@ export function initThemeToggle() {
 
   const applyTheme = (theme: SiteTheme, persist = false) => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.classList.toggle("light", theme === "light");
     if (themeMeta) {
       themeMeta.setAttribute(
         "content",
@@ -296,8 +298,7 @@ export function initThemeToggle() {
             const t = 1 - delta / leadBand; // 0 -> 1
             if (t < 0.14 && !c.isScout) continue;
 
-            const step =
-              t > 0.7 ? 1 : t > 0.44 ? 0.8 : t > 0.24 ? 0.56 : 0.36;
+            const step = t > 0.7 ? 1 : t > 0.44 ? 0.8 : t > 0.24 ? 0.56 : 0.36;
             const size = Math.max(4, Math.round((cell + 1) * step));
             const offset = Math.round((cell - size) * 0.5);
 
@@ -430,12 +431,17 @@ export function initThemeToggle() {
             if (runState.cancelled) {
               return;
             }
-            if (clipAnim.playState === "finished" || clipAnim.playState === "idle") {
+            if (
+              clipAnim.playState === "finished" ||
+              clipAnim.playState === "idle"
+            ) {
               ctx.clearRect(0, 0, width, height);
               return;
             }
             const rawTime =
-              typeof clipAnim.currentTime === "number" ? clipAnim.currentTime : 0;
+              typeof clipAnim.currentTime === "number"
+                ? clipAnim.currentTime
+                : 0;
             const p = Math.max(0, Math.min(1, rawTime / duration));
             const waveR = easeWave(p) * travelMax;
             drawPixelWaveFrame(waveR, "view-transition", p);

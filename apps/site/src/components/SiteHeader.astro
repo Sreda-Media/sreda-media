@@ -1,107 +1,166 @@
 ---
+import Button from "./Button.astro";
 import SiteWordmark from "./SiteWordmark.astro";
 
-const navigation: { label: string; href?: string }[] = [
-  { label: "Главная", href: "/" },
-  { label: "Рубрики" },
-  { label: "Команда" },
-  { label: "Контакты" },
-];
+interface Props {
+  activeNav?: "home" | "rubrics" | "articles" | "team" | "contacts";
+  isHome?: boolean;
+}
+
+const { activeNav = "home", isHome = false } = Astro.props;
+
+const homeHref = isHome ? "#home" : "/";
+const teamHref = isHome ? "#team" : "/#team";
+const contactsHref = isHome ? "#contacts" : "/#contacts";
+
+const navItems = [
+  { id: "home", label: "Главная", href: homeHref },
+  { id: "rubrics", label: "Рубрики", href: "/rubrics" },
+  { id: "team", label: "Команда", href: teamHref },
+  { id: "contacts", label: "Контакты", href: contactsHref },
+] as const;
+
+const navLinkBase =
+  "relative inline-flex min-h-[40px] items-center font-mono text-[12px] font-medium tracking-[0.06em] uppercase transition-colors duration-[220ms] ease-expo after:absolute after:right-0 after:bottom-[6px] after:left-0 after:h-[1.5px] after:origin-left after:bg-accent-blue after:transition-transform after:duration-[280ms] after:ease-expo hover:text-sreda-ink hover:after:scale-x-100";
+const mobileLinkClass =
+  "border-b border-[rgba(36,84,198,0.1)] px-2 py-3 font-mono text-[13px] tracking-[0.05em] text-sreda-ink uppercase dark:border-[rgba(140,182,255,0.12)]";
 ---
 
-<header class="border-b border-divider bg-chrome">
-  <div class="mx-auto grid max-w-site grid-cols-[1fr_auto] items-center gap-x-4 px-5 md:min-h-24 md:grid-cols-[1fr_auto_auto] md:gap-x-8 lg:px-14">
-    <SiteWordmark class="col-start-1 row-start-1 flex min-h-15.5 w-fit items-center py-3 text-[1.625rem] lg:text-4xl" />
+<header
+  class:list={[
+    "site-header sticky top-0 z-30 border-b backdrop-blur-[14px]",
+    isHome
+      ? "is-home-header"
+      : "border-[rgba(36,84,198,0.16)] bg-[rgba(242,247,254,0.82)] dark:border-[rgba(140,182,255,0.18)] dark:bg-[rgba(11,18,34,0.84)]",
+  ]}
+  id="site-header"
+>
+  <div
+    class="mx-auto flex min-h-[64px] w-full max-w-[1440px] items-center justify-between gap-6 px-[clamp(16px,5vw,72px)] nav:min-h-[76px]"
+    id="header-inner"
+  >
+    <SiteWordmark
+      id="header-brand"
+      href={homeHref}
+      isHome={isHome}
+      class="text-[clamp(28px,2.5vw,36px)]"
+    />
 
     <nav
+      class="desktop-nav mr-[clamp(12px,2vw,28px)] ml-auto hidden items-center gap-[clamp(18px,2.6vw,38px)] nav:flex"
+      id="desktop-nav"
       aria-label="Основная навигация"
-      class="col-span-2 col-start-1 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1"
     >
-      <ul
-        role="list"
-        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-muted md:gap-x-6 md:font-mono md:text-base md:uppercase lg:gap-x-12"
-      >
-        {navigation.map(({ label, href }) => (
-          <li>
-            {href ? (
-              <a
-                class="inline-flex min-h-11 items-center hover:underline"
-                href={href}
-                aria-current={Astro.url.pathname === href ? "page" : undefined}
-              >
-                {label}
-              </a>
-            ) : (
-              <span class="inline-flex min-h-11 items-center">{label}</span>
-            )}
-          </li>
-        ))}
-      </ul>
+      {navItems.map((item) => {
+        const isCurrent =
+          (item.id === "home" && activeNav === "home") ||
+          (item.id === "rubrics" && activeNav === "rubrics");
+        return (
+          <a
+            class:list={[
+              navLinkBase,
+              isCurrent
+                ? "text-sreda-ink after:scale-x-100"
+                : "text-sreda-muted after:scale-x-0",
+            ]}
+            href={item.href}
+            aria-current={isCurrent ? "page" : undefined}
+          >
+            {item.label}
+          </a>
+        );
+      })}
     </nav>
 
-    <button
-      id="theme-toggle"
-      type="button"
-      aria-label="Тёмная тема"
-      aria-pressed="false"
-      hidden
-      class="group col-start-2 row-start-1 flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-link hover:text-ink md:col-start-3"
-    >
-      <svg
-        class="size-5 group-aria-pressed:hidden"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
+    <div class="inline-flex shrink-0 items-center gap-2.5">
+      <button
+        class="theme-toggle inline-flex h-[44px] w-[44px] items-center justify-center border-[1.5px] border-line-strong bg-[rgba(246,250,255,0.78)] p-0 text-sreda-ink shadow-[2px_2px_0_rgba(36,84,198,0.16)] transition-[background-color,border-color,color,transform,box-shadow] duration-[220ms] ease-expo hover:-translate-x-px hover:-translate-y-px hover:border-navy hover:bg-navy hover:text-bg-bright hover:shadow-[3px_3px_0_rgba(25,40,77,0.24)] dark:border-[rgba(140,182,255,0.34)] dark:bg-[rgba(20,34,66,0.85)] dark:text-mint dark:shadow-[2px_2px_0_rgba(110,160,245,0.22)] dark:hover:border-mint dark:hover:bg-mint dark:hover:text-[#0b1222] dark:hover:shadow-[3px_3px_0_rgba(110,160,245,0.35)]"
+        type="button"
+        data-theme-toggle
+        aria-label="Переключить тему оформления"
+        aria-pressed="false"
+        title="Переключить тему"
       >
-        <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"></path>
-      </svg>
-      <svg
-        class="hidden size-5 group-aria-pressed:block"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-        aria-hidden="true"
+        <svg
+          class="block dark:hidden"
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="currentColor"
+          shape-rendering="crispEdges"
+          aria-hidden="true"
+        >
+          <rect x="6" y="1" width="4" height="2"></rect>
+          <rect x="4" y="3" width="3" height="2"></rect>
+          <rect x="2" y="5" width="3" height="6"></rect>
+          <rect x="4" y="11" width="3" height="2"></rect>
+          <rect x="6" y="13" width="6" height="2"></rect>
+          <rect x="11" y="11" width="3" height="2"></rect>
+          <rect x="12" y="9" width="2" height="2"></rect>
+          <rect x="8" y="9" width="3" height="2"></rect>
+          <rect x="6" y="6" width="2" height="4"></rect>
+          <rect x="7" y="4" width="2" height="2"></rect>
+        </svg>
+        <svg
+          class="hidden dark:block"
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="currentColor"
+          shape-rendering="crispEdges"
+          aria-hidden="true"
+        >
+          <rect x="7" y="1" width="2" height="2"></rect>
+          <rect x="7" y="13" width="2" height="2"></rect>
+          <rect x="1" y="7" width="2" height="2"></rect>
+          <rect x="13" y="7" width="2" height="2"></rect>
+          <rect x="3" y="3" width="2" height="2"></rect>
+          <rect x="11" y="3" width="2" height="2"></rect>
+          <rect x="3" y="11" width="2" height="2"></rect>
+          <rect x="11" y="11" width="2" height="2"></rect>
+          <rect x="5" y="5" width="6" height="6"></rect>
+        </svg>
+      </button>
+
+      <Button href={contactsHref} variant="nav" class="hidden nav:inline-flex">
+        <span>В Telegram</span>
+        <span
+          class="inline-block transition-transform duration-[240ms] ease-expo group-hover:translate-x-[2px] group-hover:-translate-y-[2px]"
+          aria-hidden="true"
+        >
+          ↗
+        </span>
+      </Button>
+
+      <button
+        class="mobile-menu-btn group inline-flex h-[44px] w-[44px] flex-col items-center justify-center gap-[6px] border border-line bg-[rgba(246,250,255,0.8)] p-0 nav:hidden dark:border-[rgba(140,182,255,0.34)] dark:bg-[rgba(20,34,66,0.85)]"
+        type="button"
+        aria-label="Открыть меню"
+        aria-expanded="false"
+        aria-controls="mobile-drawer"
       >
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"></path>
-      </svg>
-    </button>
+        <span class="block h-[1.5px] w-[18px] bg-sreda-ink transition-transform duration-[240ms] ease-expo group-[.is-open]:translate-y-[3.75px] group-[.is-open]:rotate-45"></span>
+        <span class="block h-[1.5px] w-[18px] bg-sreda-ink transition-transform duration-[240ms] ease-expo group-[.is-open]:-translate-y-[3.75px] group-[.is-open]:-rotate-45"></span>
+      </button>
+    </div>
   </div>
+
+  <nav
+    class="flex -translate-y-2 flex-col gap-1 border-t border-line bg-[rgba(244,248,255,0.96)] px-5 pt-3 pb-5 opacity-0 transition-[opacity,transform] duration-[220ms] ease-expo [&.is-open]:translate-y-0 [&.is-open]:opacity-100 [&[hidden]]:hidden nav:!hidden dark:border-[rgba(140,182,255,0.18)] dark:bg-[rgba(12,20,38,0.97)]"
+    id="mobile-drawer"
+    aria-label="Мобильная навигация"
+    hidden
+  >
+    {navItems.map((item) => (
+      <a class={mobileLinkClass} href={item.href}>
+        {item.label}
+      </a>
+    ))}
+    <a
+      class="mt-2.5 bg-navy px-4 py-[13px] text-center font-sans text-[13px] font-medium text-bg-bright dark:bg-[#2b5cd4] dark:text-[#f6faff]"
+      href={contactsHref}
+    >
+      В Telegram <span aria-hidden="true">↗</span>
+    </a>
+  </nav>
 </header>
-
-<script>
-  const toggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
-
-  if (toggle) {
-    const root = document.documentElement;
-    const system = matchMedia("(prefers-color-scheme: dark)");
-    const isDark = () =>
-      root.classList.contains("dark") ||
-      (!root.classList.contains("light") && system.matches);
-
-    const updatePressed = () =>
-      toggle.setAttribute("aria-pressed", String(isDark()));
-
-    updatePressed();
-    toggle.hidden = false;
-    system.addEventListener("change", updatePressed);
-    toggle.addEventListener("click", () => {
-      const dark = !isDark();
-      root.classList.toggle("dark", dark);
-      root.classList.toggle("light", !dark);
-      updatePressed();
-
-      try {
-        localStorage.setItem("sreda-theme", dark ? "dark" : "light");
-      } catch {
-        // The theme can still be changed for the current page.
-      }
-    });
-  }
-</script>

@@ -1,12 +1,14 @@
 ---
 import { render } from "astro:content";
-import SiteLayout from "../../layouts/SiteLayout.astro";
+import "../../styles/markdown.css";
+import PixelCard from "../../components/PixelCard.astro";
 import PixelVideoPlayer from "../../components/PixelVideoPlayer.astro";
 import {
   getAllArticleRoutes,
   getCatalogArticles,
   type ResolvedArticle,
 } from "../../data/articles";
+import SiteLayout from "../../layouts/SiteLayout.astro";
 
 export async function getStaticPaths() {
   const allRoutes = await getAllArticleRoutes();
@@ -42,32 +44,49 @@ const related = catalogArticles
   description={article.excerpt}
   activeNav="articles"
 >
-  <article class="article-page">
-    <header class="article-hero">
-      <div class="container article-narrow">
-        <nav class="breadcrumbs" aria-label="Навигация">
-          <a href="/">Главная</a>
+  <article>
+    <header class="pt-[clamp(36px,5vw,68px)]">
+      <div class="site-container max-w-[820px]">
+        <nav
+          class="mb-[18px] flex items-center gap-2.5 font-mono text-[12px] tracking-[0.05em] text-sreda-soft uppercase"
+          aria-label="Навигация"
+        >
+          <a
+            class="transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+            href="/"
+          >
+            Главная
+          </a>
           <span>/</span>
-          <a href={`/rubrics/${article.rubricSlug}`}>{article.rubricName}</a>
+          <a
+            class="transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+            href={`/rubrics/${article.rubricSlug}`}
+          >
+            {article.rubricName}
+          </a>
         </nav>
 
-        <div class="meta-row">
-          <span class="meta-cat">{article.category}</span>
+        <div class="mb-3.5 flex flex-wrap items-center gap-2.5 font-mono text-[12px] text-sreda-soft">
+          <span class="font-medium text-accent-blue">{article.category}</span>
           <span>/</span>
           <span>{article.date}</span>
           <span>/</span>
           <span>{article.readTime}</span>
         </div>
 
-        <h1>{article.title}</h1>
+        <h1 class="mb-[18px] font-display text-[clamp(36px,5.4vw,72px)] leading-none font-bold tracking-[0.02em] break-words text-sreda-ink">
+          {article.title}
+        </h1>
         {article.source !== "collection" && (
-          <p class="article-lead">{article.lead}</p>
+          <p class="text-[clamp(18px,1.6vw,22px)] leading-[1.55] text-sreda-muted">
+            {article.lead}
+          </p>
         )}
       </div>
 
-      <div class="container article-wide">
+      <div class="site-container mt-[clamp(28px,4vw,44px)] max-w-[1080px]">
         {article.hasVideoFrame || article.videoSrc ? (
-          <div class="cover-player-wrap pixel-cut-lg">
+          <div class="pixel-cut-lg relative overflow-hidden bg-[#1b294c] shadow-[0_22px_48px_rgba(25,40,77,0.2)] dark:bg-[#091124] dark:shadow-[0_24px_54px_rgba(2,6,18,0.65)]">
             <PixelVideoPlayer
               src={article.videoSrc}
               poster={article.coverImage}
@@ -79,379 +98,93 @@ const related = catalogArticles
             />
           </div>
         ) : (
-          <div class="cover-photo-card pixel-cut-lg">
+          <div class="pixel-cut-lg relative aspect-video overflow-hidden bg-[#1b294c] shadow-[0_22px_48px_rgba(25,40,77,0.2)] dark:bg-[#091124] dark:shadow-[0_24px_54px_rgba(2,6,18,0.65)]">
             <img
+              class="block h-full w-full object-cover"
               src={article.coverImage}
               alt={article.coverAlt}
               loading="eager"
+              fetchpriority="high"
             />
           </div>
         )}
       </div>
     </header>
 
-    <div class="container article-narrow article-body">
+    <div class="site-container max-w-[820px] py-[clamp(36px,5vw,64px)]">
       {MarkdownContent ? (
         <div class="markdown-body">
           <MarkdownContent />
         </div>
       ) : (
         article.sections.map((sec) => (
-          <section class="prose-block">
-            <h2>{sec.heading}</h2>
+          <section class="mb-[34px]">
+            <h2 class="mb-3.5 scroll-mt-24 font-display text-[clamp(28px,3vw,40px)] leading-[1.06] font-bold tracking-[0.02em] text-sreda-ink">
+              {sec.heading}
+            </h2>
             {sec.paragraphs.map((p) => (
-              <p>{p}</p>
+              <p class="mb-4 text-[17px] leading-[1.72] text-sreda-muted">
+                {p}
+              </p>
             ))}
           </section>
         ))
       )}
 
       {article.quote && (
-        <blockquote class="pull-quote">
-          <p>{article.quote.text}</p>
-          <cite>— {article.quote.author}</cite>
+        <blockquote class="my-[38px] border-l-[3px] border-accent-blue bg-[rgba(255,255,255,0.72)] px-[26px] py-[22px] shadow-[inset_0_0_0_1px_rgba(36,84,198,0.16)] dark:border-mint dark:bg-[rgba(20,34,66,0.78)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.22)]">
+          <p class="mb-2.5 text-[clamp(19px,2vw,24px)] leading-[1.4] font-medium text-sreda-ink">
+            {article.quote.text}
+          </p>
+          <cite class="font-mono text-[12px] not-italic text-sreda-soft">
+            — {article.quote.author}
+          </cite>
         </blockquote>
       )}
 
       {article.codeSnippet && (
-        <div class="code-box pixel-cut-md">
-          <div class="code-box-head">
-            <span class="dots"><i></i><i></i><i></i></span>
+        <div class="pixel-cut-md mt-[34px] overflow-hidden bg-[linear-gradient(140deg,#304678_0%,#22335c_100%)] text-[#e6f0ff] dark:bg-[linear-gradient(140deg,#1b2c54_0%,#0e1934_100%)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.24)]">
+          <div class="flex items-center gap-3 border-b border-[rgba(175,199,255,0.16)] px-[18px] py-3 font-mono text-[12px] text-[rgba(214,228,255,0.8)]">
+            <span class="inline-flex gap-[5px]" aria-hidden="true">
+              <i class="block h-1.5 w-1.5 bg-[rgba(214,228,255,0.6)]"></i>
+              <i class="block h-1.5 w-1.5 bg-[rgba(214,228,255,0.6)]"></i>
+              <i class="block h-1.5 w-1.5 bg-[rgba(214,228,255,0.6)]"></i>
+            </span>
             <span>{article.codeSnippet.filename}</span>
           </div>
-          <pre><code>{article.codeSnippet.lines.join("\n")}</code></pre>
+          <pre class="m-0 overflow-x-auto px-5 py-[18px] font-mono text-[14px] leading-[1.7] text-mint"><code>{article.codeSnippet.lines.join("\n")}</code></pre>
         </div>
       )}
     </div>
   </article>
 
-  <section class="related-section">
-    <div class="container">
-      <div class="related-head">
-        <h2>Ещё из журнала</h2>
-        <a href="/articles">Все статьи ↗</a>
+  <section class="border-t border-line py-[clamp(40px,5vw,68px)]">
+    <div class="site-container">
+      <div class="mb-6 flex items-baseline justify-between gap-4">
+        <h2 class="font-display text-[clamp(34px,3.4vw,46px)] leading-[0.98] font-bold tracking-[0.02em]">
+          Ещё из журнала
+        </h2>
+        <a
+          class="font-mono text-[12px] text-sreda-soft transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+          href="/articles"
+        >
+          Все статьи ↗
+        </a>
       </div>
 
-      <div class="related-grid">
+      <div class="grid grid-cols-1 gap-[18px] min-[721px]:grid-cols-2 wide:grid-cols-3">
         {related.map((item, idx) => (
-          <div class="rubric-slot reveal" style={`--stagger: ${idx * 60}ms`}>
-            <a
-              class="rubric-card pixel-cut-md related-card"
-              href={`/articles/${item.slug}`}
-            >
-              <div class="rubric-top">
-                <span>
-                  {item.category} · {item.rubricName}
-                </span>
-                <span class="rubric-arrow" aria-hidden="true">↗</span>
-              </div>
-              <div class="rubric-bottom">
-                <span class="related-title">{item.title}</span>
-                <span class="rubric-count">
-                  {item.date} · {item.readTime}
-                </span>
-              </div>
-              <span class="rubric-pixel-accent" aria-hidden="true"></span>
-            </a>
-          </div>
+          <PixelCard
+            href={`/articles/${item.slug}`}
+            meta={`${item.category} · ${item.rubricName}`}
+            title={item.title}
+            subtitle={`${item.date} · ${item.readTime}`}
+            staggerMs={idx * 60}
+            minHeightClass="min-h-[186px]"
+            titleClass="text-[26px] leading-[1.12]"
+          />
         ))}
       </div>
     </div>
   </section>
 </SiteLayout>
-
-<style>
-  .article-hero {
-    padding-top: clamp(36px, 5vw, 68px);
-  }
-
-  .article-narrow {
-    max-width: 820px;
-  }
-
-  .article-wide {
-    max-width: 1080px;
-    margin-top: clamp(28px, 4vw, 44px);
-  }
-
-  .breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ink-soft);
-  }
-
-  .breadcrumbs a:hover {
-    color: var(--accent-blue);
-  }
-
-  .meta-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-soft);
-  }
-
-  .meta-cat {
-    color: var(--accent-blue);
-    font-weight: 500;
-  }
-
-  h1 {
-    margin: 0 0 18px;
-    font-family: var(--font-display);
-    font-size: clamp(36px, 5.4vw, 72px);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.02em;
-    overflow-wrap: break-word;
-    color: var(--ink);
-  }
-
-  .article-lead {
-    margin: 0;
-    font-size: clamp(18px, 1.6vw, 22px);
-    line-height: 1.55;
-    color: var(--ink-muted);
-  }
-
-  .cover-player-wrap,
-  .cover-photo-card {
-    position: relative;
-    overflow: hidden;
-    background: #1b294c;
-    box-shadow: 0 22px 48px rgba(25, 40, 77, 0.2);
-  }
-
-  .cover-photo-card {
-    aspect-ratio: 16 / 9;
-  }
-
-  .cover-photo-card img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .article-body {
-    padding-block: clamp(36px, 5vw, 64px);
-  }
-
-  .prose-block {
-    margin-bottom: 34px;
-  }
-
-  .prose-block h2,
-  .markdown-body :global(h2) {
-    margin: 0 0 14px;
-    font-family: var(--font-display);
-    font-size: clamp(28px, 3vw, 40px);
-    font-weight: 700;
-    line-height: 1.06;
-    letter-spacing: 0.02em;
-    color: var(--ink);
-  }
-
-  .markdown-body :global(h3) {
-    margin: 24px 0 12px;
-    font-family: var(--font-display);
-    font-size: clamp(24px, 2.4vw, 32px);
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: 0.015em;
-    color: var(--ink);
-  }
-
-  .prose-block p,
-  .markdown-body :global(p),
-  .markdown-body :global(li) {
-    margin: 0 0 16px;
-    font-size: 17px;
-    line-height: 1.72;
-    color: var(--ink-muted);
-  }
-
-  .markdown-body :global(ul),
-  .markdown-body :global(ol) {
-    padding-left: 22px;
-    margin: 0 0 18px;
-  }
-
-  .markdown-body :global(code) {
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-    padding: 2px 6px;
-    background: rgba(36, 84, 198, 0.1);
-    color: var(--ink);
-  }
-
-  .markdown-body :global(pre) {
-    margin: 20px 0;
-    padding: 18px 20px;
-    overflow-x: auto;
-    background: linear-gradient(140deg, #304678 0%, #22335c 100%);
-    color: #86f2d1;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  .markdown-body :global(pre code) {
-    padding: 0;
-    background: transparent;
-    color: inherit;
-  }
-
-  .pull-quote {
-    margin: 38px 0;
-    padding: 22px 26px;
-    border-left: 3px solid var(--accent-blue);
-    background: rgba(255, 255, 255, 0.72);
-    box-shadow: inset 0 0 0 1px rgba(36, 84, 198, 0.16);
-  }
-
-  .pull-quote p {
-    margin: 0 0 10px;
-    font-size: clamp(19px, 2vw, 24px);
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--ink);
-  }
-
-  .pull-quote cite {
-    font-style: normal;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-soft);
-  }
-
-  .code-box {
-    margin-top: 34px;
-    background: linear-gradient(140deg, #304678 0%, #22335c 100%);
-    color: #e6f0ff;
-    overflow: hidden;
-  }
-
-  .code-box-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 18px;
-    border-bottom: 1px solid rgba(175, 199, 255, 0.16);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: rgba(214, 228, 255, 0.8);
-  }
-
-  .dots {
-    display: inline-flex;
-    gap: 5px;
-  }
-
-  .dots i {
-    display: block;
-    width: 6px;
-    height: 6px;
-    background: rgba(214, 228, 255, 0.6);
-  }
-
-  .code-box pre {
-    margin: 0;
-    padding: 18px 20px;
-    overflow-x: auto;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.7;
-    color: #86f2d1;
-  }
-
-  .related-section {
-    padding-block: clamp(40px, 5vw, 68px);
-    border-top: 1px solid var(--line);
-  }
-
-  .related-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-
-  .related-head h2 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(34px, 3.4vw, 46px);
-    font-weight: 700;
-    line-height: 0.98;
-    letter-spacing: 0.02em;
-  }
-
-  .related-head a {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-soft);
-  }
-
-  .related-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-  }
-
-  .related-card {
-    min-height: 186px;
-  }
-
-  .related-title {
-    font-family: var(--font-display);
-    font-size: 26px;
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: 0.015em;
-  }
-
-  @media (max-width: 1120px) {
-    .related-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 720px) {
-    .related-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  :global(:root[data-theme="dark"]) .cover-player-wrap,
-  :global(:root[data-theme="dark"]) .cover-photo-card {
-    background: #091124;
-    box-shadow: 0 24px 54px rgba(2, 6, 18, 0.65);
-  }
-
-  :global(:root[data-theme="dark"]) .pull-quote {
-    border-left-color: #86f2d1;
-    background: rgba(20, 34, 66, 0.78);
-    box-shadow: inset 0 0 0 1px rgba(140, 182, 255, 0.22);
-  }
-
-  :global(:root[data-theme="dark"]) .code-box {
-    background: linear-gradient(140deg, #1b2c54 0%, #0e1934 100%);
-    box-shadow: inset 0 0 0 1px rgba(140, 182, 255, 0.24);
-  }
-
-  :global(:root[data-theme="dark"]) .markdown-body :global(code) {
-    background: rgba(140, 182, 255, 0.16);
-    color: #edf4ff;
-  }
-</style>

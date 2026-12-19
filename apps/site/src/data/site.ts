@@ -197,7 +197,7 @@ export const articles: ArticleItem[] = [
         "export const mvp = {",
         '  hypothesis: "люди читают короткие разборы",',
         "  coreFlowOnly: true,",
-        '  shipInDays: 3,',
+        "  shipInDays: 3,",
         "};",
       ],
     },
@@ -310,11 +310,7 @@ export const articles: ArticleItem[] = [
     },
     codeSnippet: {
       filename: "setup.txt",
-      lines: [
-        "RAM: 16-32 GB",
-        "SSD: NVMe",
-        "Display: matte IPS / HiDPI",
-      ],
+      lines: ["RAM: 16-32 GB", "SSD: NVMe", "Display: matte IPS / HiDPI"],
     },
   },
   {

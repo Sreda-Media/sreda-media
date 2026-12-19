@@ -1,0 +1,64 @@
+---
+interface Props {
+  href: string;
+  meta: string | number;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  staggerMs?: number;
+  minHeightClass?: string;
+  titleClass?: string;
+}
+
+const {
+  href,
+  meta,
+  title,
+  subtitle,
+  description,
+  staggerMs = 0,
+  minHeightClass,
+  titleClass = "text-[clamp(24px,2.2vw,34px)] leading-[1.05]",
+} = Astro.props;
+---
+
+<div class="rubric-slot reveal" style={`--stagger: ${staggerMs}ms`}>
+  <a
+    class:list={["rubric-card pixel-cut-md group", minHeightClass]}
+    href={href}
+  >
+    <div class="relative z-1 flex min-w-0 items-center justify-between font-mono text-[12px] text-sreda-soft transition-colors duration-[260ms] ease-expo group-hover:text-[rgba(220,232,255,0.8)] group-focus-visible:text-[rgba(220,232,255,0.8)]">
+      <span>{meta}</span>
+      <span
+        class="opacity-65 transition-[transform,opacity] duration-[280ms] ease-expo group-hover:translate-x-[3px] group-hover:-translate-y-[3px] group-hover:opacity-100 group-focus-visible:translate-x-[3px] group-focus-visible:-translate-y-[3px] group-focus-visible:opacity-100"
+        aria-hidden="true"
+      >
+        ↗
+      </span>
+    </div>
+    <div class="relative z-1 flex min-w-0 flex-col gap-1.5 pr-3">
+      <span
+        class:list={[
+          "max-w-full font-display font-bold tracking-[0.015em] break-words transition-colors duration-[260ms] ease-expo",
+          titleClass,
+        ]}
+      >
+        {title}
+      </span>
+      {description && (
+        <span class="text-[13px] leading-[1.45] text-sreda-muted transition-colors duration-[260ms] ease-expo group-hover:text-[rgba(226,236,255,0.88)] group-focus-visible:text-[rgba(226,236,255,0.88)]">
+          {description}
+        </span>
+      )}
+      {subtitle && (
+        <span class="font-sans text-[13px] text-sreda-soft opacity-85 transition-colors duration-[260ms] ease-expo group-hover:text-[rgba(226,236,255,0.86)] group-hover:opacity-100 group-focus-visible:text-[rgba(226,236,255,0.86)] group-focus-visible:opacity-100">
+          {subtitle}
+        </span>
+      )}
+    </div>
+    <span
+      class="absolute right-[18px] bottom-[18px] z-1 h-2 w-2 translate-x-[6px] translate-y-[6px] bg-mint opacity-0 transition-[opacity,transform] duration-[360ms] ease-expo group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-90 group-focus-visible:translate-x-0 group-focus-visible:translate-y-0 group-focus-visible:opacity-90"
+      aria-hidden="true"
+    ></span>
+  </a>
+</div>

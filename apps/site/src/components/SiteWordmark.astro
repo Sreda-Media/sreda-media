@@ -1,15 +1,39 @@
 ---
 interface Props {
+  href?: string;
+  id?: string;
+  isHome?: boolean;
+  ariaLabel?: string;
   class?: string;
 }
 
-const { class: className } = Astro.props;
+const {
+  href = "/",
+  id,
+  isHome = false,
+  ariaLabel = "Среда — на главную",
+  class: className,
+} = Astro.props;
 ---
 
 <a
-  href="/"
-  aria-label="Среда — главная"
-  class:list={["site-wordmark whitespace-nowrap leading-none", className]}
+  class:list={[
+    "inline-flex items-center font-display leading-[0.88] font-bold tracking-[0.02em] text-sreda-ink",
+    isHome && "header-brand",
+    className,
+  ]}
+  id={id}
+  href={href}
+  aria-label={ariaLabel}
 >
-  <span class="site-wordmark-text">Среда</span>
+  <span class="inline-flex origin-left scale-x-[1.15] items-baseline text-sreda-ink">
+    Среда
+    <span
+      class:list={[
+        "brand-square ml-[0.08em] inline-block h-[0.19em] w-[0.19em] bg-accent-blue shadow-[0.1em_0.1em_0_rgba(25,40,77,0.16)] dark:shadow-[0.1em_0.1em_0_rgba(0,0,0,0.45)]",
+        !isHome && "-translate-y-[0.04em] scale-x-[0.87]",
+      ]}
+      aria-hidden="true"
+    ></span>
+  </span>
 </a>

@@ -22,14 +22,16 @@ function buildCollectionArticle(
   entry: CollectionEntry<"articles">,
   fallbackIndex: number,
 ): ResolvedArticle {
-  const existing = fallbackArticles.find((item) => item.slug === entry.data.slug);
+  const existing = fallbackArticles.find(
+    (item) => item.slug === entry.data.slug,
+  );
   const template =
     existing ?? fallbackArticles[fallbackIndex % fallbackArticles.length];
   const plainBody = stripMarkdown(entry.body ?? "");
   const excerpt =
     plainBody.length > 0
       ? plainBody.slice(0, 160) + (plainBody.length > 160 ? "…" : "")
-      : existing?.excerpt ?? "Материал редакции Среды.";
+      : (existing?.excerpt ?? "Материал редакции Среды.");
 
   return {
     slug: entry.data.slug,

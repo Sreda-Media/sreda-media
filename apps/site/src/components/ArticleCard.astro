@@ -1,0 +1,192 @@
+---
+import type { ResolvedArticle } from "../data/articles";
+
+type Variant = "featured" | "compact" | "grid" | "row";
+
+interface Props {
+  article: ResolvedArticle;
+  variant?: Variant;
+  staggerMs?: number;
+  showRubric?: boolean;
+}
+
+const {
+  article,
+  variant = "grid",
+  staggerMs = 0,
+  showRubric = true,
+} = Astro.props;
+
+const href = `/articles/${article.slug}`;
+---
+
+{variant === "featured" && (
+  <article class="reveal group" style={`--stagger: ${staggerMs}ms`}>
+    <a class="flex flex-col gap-[18px]" href={href}>
+      <div class="cover-grain pixel-cut-lg relative aspect-[16/10] overflow-hidden border border-[rgba(36,84,198,0.16)] bg-[linear-gradient(140deg,rgba(246,250,255,0.88)_0%,rgba(202,220,249,0.72)_100%)] transition-[transform,box-shadow,border-color] duration-[340ms] ease-expo group-hover:-translate-y-1 group-hover:shadow-[0_18px_36px_rgba(25,40,77,0.14)] dark:border-[rgba(140,182,255,0.22)] dark:bg-[linear-gradient(135deg,rgba(26,42,78,0.9)_0%,rgba(16,27,52,0.94)_100%)] dark:group-hover:border-[rgba(134,242,209,0.45)] dark:group-hover:shadow-[0_20px_44px_rgba(2,6,18,0.55)]">
+        <img
+          class="block h-full w-full object-cover transition-transform duration-[520ms] ease-expo group-hover:scale-[1.04]"
+          src={article.coverImage}
+          alt={article.coverAlt}
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+
+      <div>
+        <div class="mb-2 inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-sreda-soft uppercase">
+          <span>{article.category}</span>
+          <span class="opacity-50">/</span>
+          <span>{article.date}</span>
+        </div>
+        <h3 class="mb-2.5 max-w-[600px] font-display text-[clamp(28px,2.9vw,40px)] leading-[1.08] font-bold tracking-[0.015em] text-sreda-ink transition-colors duration-[220ms] ease-expo group-hover:text-accent-blue">
+          {article.title}
+        </h3>
+        {article.excerpt && (
+          <p class="max-w-[560px] text-[15px] leading-[1.55] text-sreda-muted">
+            {article.excerpt}
+          </p>
+        )}
+      </div>
+    </a>
+  </article>
+)}
+
+{variant === "compact" && (
+  <article
+    class="reveal group border-t border-line py-[22px] first:border-t-0 first:pt-0 last:border-b last:border-line"
+    style={`--stagger: ${staggerMs}ms`}
+  >
+    <a
+      class="grid grid-cols-1 items-center gap-3.5 nav:grid-cols-[minmax(132px,184px)_minmax(0,1fr)] nav:gap-5"
+      href={href}
+    >
+      <div class="cover-grain pixel-cut-sm relative aspect-video overflow-hidden border border-[rgba(36,84,198,0.14)] bg-[linear-gradient(140deg,rgba(246,250,255,0.88)_0%,rgba(202,220,249,0.72)_100%)] transition-[transform,box-shadow,border-color] duration-[340ms] ease-expo group-hover:-translate-y-[3px] group-hover:shadow-[0_12px_26px_rgba(25,40,77,0.1)] nav:aspect-[4/3] dark:border-[rgba(140,182,255,0.22)] dark:bg-[linear-gradient(135deg,rgba(26,42,78,0.9)_0%,rgba(16,27,52,0.94)_100%)] dark:group-hover:border-[rgba(134,242,209,0.45)] dark:group-hover:shadow-[0_20px_44px_rgba(2,6,18,0.55)]">
+        <img
+          class="block h-full w-full object-cover transition-transform duration-[520ms] ease-expo group-hover:scale-[1.04]"
+          src={article.coverImage}
+          alt={article.coverAlt}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+
+      <div>
+        <div class="mb-2 inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-sreda-soft uppercase">
+          <span>{article.category}</span>
+          <span class="opacity-50">/</span>
+          <span>{article.date}</span>
+        </div>
+        <h3 class="font-display text-[clamp(24px,2.2vw,30px)] leading-[1.12] font-semibold tracking-[0.015em] text-sreda-ink transition-colors duration-[220ms] ease-expo group-hover:text-accent-blue">
+          {article.title}
+        </h3>
+      </div>
+    </a>
+  </article>
+)}
+
+{variant === "grid" && (
+  <div
+    class="article-slot reveal [filter:drop-shadow(0_10px_22px_rgba(25,40,77,0.12))] transition-[filter] duration-[320ms] ease-expo hover:[filter:drop-shadow(0_18px_34px_rgba(25,40,77,0.24))] [&[hidden]]:hidden dark:[filter:drop-shadow(0_12px_26px_rgba(2,6,18,0.55))] dark:hover:[filter:drop-shadow(0_20px_38px_rgba(4,10,28,0.72))]"
+    style={`--stagger: ${staggerMs}ms`}
+    data-cat={article.category}
+  >
+    <a
+      class="article-card pixel-cut-md group relative flex min-h-[360px] flex-col overflow-hidden p-0 text-sreda-ink shadow-[inset_0_0_0_1.5px_rgba(36,84,198,0.34)] transition-[transform,background,color] duration-[300ms] ease-expo hover:-translate-y-1 hover:text-bg-bright dark:shadow-[inset_0_0_0_1.5px_rgba(140,182,255,0.28)] dark:hover:text-[#f6faff] dark:hover:shadow-[inset_0_0_0_1.5px_rgba(134,242,209,0.45)]"
+      href={href}
+    >
+      <div class="aspect-[16/10] overflow-hidden bg-[#1b294c]">
+        <img
+          class="block h-full w-full object-cover transition-transform duration-[500ms] ease-expo group-hover:scale-[1.04]"
+          src={article.coverImage}
+          alt={article.coverAlt}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="flex flex-1 flex-col justify-between gap-3.5 px-5 pt-[18px] pb-5">
+        <div class="flex items-center justify-between gap-2.5 font-mono text-[11px] text-sreda-soft group-hover:text-[rgba(214,228,255,0.8)]">
+          <span>
+            {article.category} · {article.rubricName}
+          </span>
+          <span aria-hidden="true">↗</span>
+        </div>
+        <div>
+          <h3 class="mb-2.5 font-display text-[27px] leading-[1.12] font-bold tracking-[0.015em]">
+            {article.title}
+          </h3>
+          <p class="text-[14px] text-sreda-muted group-hover:text-[rgba(226,236,255,0.85)]">
+            {article.excerpt}
+          </p>
+        </div>
+        <div class="flex items-center justify-between gap-2.5 font-mono text-[11px] text-sreda-soft group-hover:text-[rgba(214,228,255,0.8)]">
+          <span>{article.date}</span>
+          <span>{article.readTime}</span>
+        </div>
+      </div>
+    </a>
+  </div>
+)}
+
+{variant === "row" && (
+  <a
+    class:list={[
+      "feed-row reveal group grid grid-cols-1 items-center gap-2.5 border-b border-line px-4 transition-[background-color,transform] duration-[240ms] ease-expo [&[hidden]]:hidden dark:hover:bg-[rgba(28,46,86,0.48)]",
+      showRubric
+        ? "py-[22px] hover:bg-[rgba(255,255,255,0.65)] desk:grid-cols-[200px_minmax(0,1fr)_150px] desk:gap-6"
+        : "py-6 hover:bg-[rgba(255,255,255,0.68)] tablet:grid-cols-[160px_minmax(0,1fr)_140px] tablet:gap-6",
+    ]}
+    style={`--stagger: ${staggerMs}ms`}
+    href={href}
+    data-rubric={article.rubricSlug}
+  >
+    <div
+      class:list={[
+        "flex flex-row flex-wrap gap-3 font-mono text-[11px] text-sreda-soft",
+        showRubric
+          ? "desk:flex-col desk:gap-1"
+          : "tablet:flex-col tablet:gap-1",
+      ]}
+    >
+      <span class="font-medium tracking-[0.06em] text-accent-blue">
+        {article.category}
+      </span>
+      {showRubric && <span>{article.rubricName}</span>}
+      <span>{article.date}</span>
+    </div>
+    <div>
+      <h3
+        class:list={[
+          "mb-1.5 font-display leading-[1.1] font-bold tracking-[0.015em] text-sreda-ink transition-colors duration-[220ms] ease-expo group-hover:text-accent-blue",
+          showRubric
+            ? "text-[clamp(24px,2.3vw,32px)]"
+            : "text-[clamp(26px,2.4vw,34px)]",
+        ]}
+      >
+        {article.title}
+      </h3>
+      <p
+        class:list={[
+          "text-sreda-muted",
+          showRubric ? "text-[14px]" : "text-[15px]",
+        ]}
+      >
+        {article.excerpt}
+      </p>
+    </div>
+    <div
+      class:list={[
+        "flex items-center justify-between font-mono text-[12px] text-sreda-soft",
+        showRubric ? "gap-3.5 desk:justify-end" : "gap-3 tablet:justify-end",
+      ]}
+    >
+      <span>{article.readTime}</span>
+      <span
+        class="text-[18px] transition-transform duration-[240ms] ease-expo group-hover:translate-x-[3px] group-hover:-translate-y-[3px] group-hover:text-accent-blue"
+        aria-hidden="true"
+      >
+        ↗
+      </span>
+    </div>
+  </a>
+)}
