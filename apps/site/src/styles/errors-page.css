@@ -43,8 +43,10 @@
 
 .error-page-title {
   margin-block-start: 0.5rem;
-  font-size: 1.5625rem;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
 
