@@ -44,6 +44,8 @@ Kafka **не входит** в целевой стек. При текущем о
 
 #### 1. Контракт событий
 
+Переносимая часть контракта, примеры корреляции и профиль CMS собраны в [ADR 0024](0024-structured-logging-contract.md).
+
 Каждое событие содержит `event`, `component`, `operation`, `outcome`, `timestamp`, `environment`, `release`; correlation ID связывает HTTP use case, outbox, попытку и build. Для измеряемой операции добавляется `elapsed_ms`; для доставки — внутренний delivery/attempt ID, канал и безопасная категория ошибки; для build/export/backup — revision/set ID.
 
 Ядро: `process_started/stopped`, `request_finished`, `operation_failed`, `scheduler_tick_finished`, `delivery_finished`, `site_build_requested/finished`, `site_deploy_finished`, `backup_finished`, `export_finished`, `restore_finished`. Имена стабильны; произвольный текст не заменяет машинные поля. Штатные отказы не логируются как необработанные исключения на каждом слое.
