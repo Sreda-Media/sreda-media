@@ -1,13 +1,18 @@
 ---
-import ErrorCode from "../assets/not-found/error-code.svg";
 import ErrorPage from "../components/ErrorPage.astro";
+
+const initialCode = `# 404: страница не найдена
+# здесь можно писать код
+route = "/lost"
+status = 404
+`;
 ---
 
 <ErrorPage
-  title="Страница не найдена"
-  heading="Такой страницы нет"
-  description="Возможно, ссылка устарела или в адресе опечатка. Материалы и рубрики на месте — начните с главной."
+  title="404 — страница не найдена — Среда"
+  pageDescription="Такой страницы нет. Вернись на главную Среды или загляни в журнал."
   statusCode={404}
-  statusText="NOT FOUND"
-  codeArt={ErrorCode}
+  heading="Страница потерялась в сети"
+  description="Кажется, такого адреса не существует. Может, он уехал в другую ветку, а может, его и вовсе не было. Ничего страшного — вернёмся к тому, что точно есть."
+  initialCode={initialCode}
 />

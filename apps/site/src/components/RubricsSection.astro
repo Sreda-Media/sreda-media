@@ -1,0 +1,32 @@
+---
+import type { RubricItem } from "../data/site";
+import PixelCard from "./PixelCard.astro";
+import Section from "./Section.astro";
+
+interface Props {
+  rubrics: RubricItem[];
+}
+
+const { rubrics } = Astro.props;
+---
+
+<Section
+  id="categories"
+  title="Рубрики"
+  titleId="categories-title"
+  moreLabel="Все рубрики"
+  moreHref="/rubrics"
+  bordered={false}
+>
+  <div class="grid grid-cols-1 gap-3 compact:grid-cols-2 compact:gap-[clamp(14px,1.8vw,22px)] wide:grid-cols-3">
+    {rubrics.map((rubric, index) => (
+      <PixelCard
+        href={`/rubrics/${rubric.slug}`}
+        meta={rubric.count}
+        title={rubric.name}
+        subtitle={rubric.label}
+        staggerMs={index * 65}
+      />
+    ))}
+  </div>
+</Section>

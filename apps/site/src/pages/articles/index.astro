@@ -1,0 +1,120 @@
+---
+import ArticleCard from "../../components/ArticleCard.astro";
+import { getCatalogArticles } from "../../data/articles";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+
+const articles = await getCatalogArticles();
+const categories = ["ВСЕ", "ЛОНГРИД", "ВИДЕО", "СТАТЬЯ", "ПОДКАСТ"] as const;
+const [featured, ...rest] = articles;
+
+const filterChipClass =
+  "filter-chip border border-[rgba(36,84,198,0.28)] bg-[rgba(255,255,255,0.75)] px-3.5 py-[9px] font-mono text-[11px] tracking-[0.06em] text-sreda-muted uppercase transition-[background-color,color,border-color] duration-[220ms] ease-expo hover:border-navy hover:bg-navy hover:text-bg-bright [&.is-active]:border-navy [&.is-active]:bg-navy [&.is-active]:text-bg-bright dark:border-[rgba(140,182,255,0.3)] dark:bg-[rgba(20,34,66,0.82)] dark:text-sreda-muted dark:hover:border-[#6ea0f5] dark:hover:bg-[#2b5cd4] dark:hover:text-[#f6faff] dark:[&.is-active]:border-[#6ea0f5] dark:[&.is-active]:bg-[#2b5cd4] dark:[&.is-active]:text-[#f6faff]";
+---
+
+<SiteLayout
+  title="Статьи — Среда"
+  description="Все материалы онлайн-медиа Среда: лонгриды, статьи, видео и подкасты."
+  activeNav="articles"
+>
+  <section class="border-b border-line pt-[clamp(44px,6vw,72px)] pb-[clamp(26px,4vw,40px)]">
+    <div class="site-container flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <a
+          class="mb-3.5 inline-block font-mono text-[12px] tracking-[0.06em] text-sreda-soft uppercase transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+          href="/"
+        >
+          ← Главная
+        </a>
+        <h1 class="mb-3 font-display text-[clamp(46px,8vw,112px)] leading-[0.9] font-bold tracking-[0.02em] break-words text-sreda-ink">
+          Статьи
+        </h1>
+        <p class="text-[17px] text-sreda-muted">
+          Разборы, инженерные заметки, видео и подкасты редакции.
+        </p>
+      </div>
+      <div
+        class="flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Фильтр по формату"
+      >
+        {categories.map((cat, idx) => (
+          <button
+            class:list={[filterChipClass, idx === 0 && "is-active"]}
+            type="button"
+            data-cat={cat}
+            aria-pressed={idx === 0 ? "true" : "false"}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="py-[clamp(36px,5vw,64px)]">
+    <div class="site-container">
+      {featured && (
+        <a
+          class="featured-banner pixel-cut-lg reveal group relative mb-[clamp(28px,4vw,44px)] grid grid-cols-1 gap-[clamp(24px,3vw,44px)] overflow-hidden bg-[linear-gradient(140deg,#344b7f_0%,#243560_58%,#1d2c52_100%)] p-[clamp(24px,3.2vw,40px)] text-bg-bright transition-transform duration-[320ms] ease-expo hover:-translate-y-1 [&[hidden]]:hidden desk:grid-cols-[minmax(220px,0.72fr)_minmax(0,1.28fr)] dark:bg-[linear-gradient(140deg,#1d3366_0%,#132245_58%,#0d1730_100%)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.28)]"
+          href={`/articles/${featured.slug}`}
+          data-cat={featured.category}
+        >
+          <div class="relative z-1 flex min-h-[240px] flex-col justify-end overflow-hidden border border-[rgba(175,199,255,0.22)] bg-[#101c38]">
+            <img
+              class="absolute inset-0 block h-full w-full object-cover transition-transform duration-[520ms] ease-expo group-hover:scale-[1.04]"
+              src={featured.coverImage}
+              alt={featured.coverAlt}
+              loading="eager"
+              fetchpriority="high"
+            />
+            <span class="relative z-1 bg-[rgba(16,28,56,0.8)] px-3.5 py-2.5 font-mono text-[11px] tracking-[0.06em] text-[rgba(235,243,255,0.92)]">
+              {featured.category} / {featured.rubricName} / {featured.date}
+            </span>
+          </div>
+          <div class="relative z-1">
+            <h2 class="mb-3.5 font-display text-[clamp(32px,3.6vw,48px)] leading-[1.04] font-bold tracking-[0.015em]">
+              {featured.title}
+            </h2>
+            <p class="mb-[22px] text-[16px] text-[rgba(226,236,255,0.84)]">
+              {featured.lead}
+            </p>
+            <span class="inline-flex items-center border border-[rgba(134,242,209,0.5)] px-[18px] py-2.5 font-mono text-[12px] text-mint">
+              Читать материал ↗
+            </span>
+          </div>
+        </a>
+      )}
+
+      <div
+        class="grid grid-cols-1 gap-[clamp(16px,2vw,24px)] compact:grid-cols-2 wide:grid-cols-3"
+        id="articles-grid"
+      >
+        {rest.map((article, idx) => (
+          <ArticleCard article={article} variant="grid" staggerMs={idx * 55} />
+        ))}
+      </div>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  (() => {
+    const chips = document.querySelectorAll<HTMLButtonElement>(".filter-chip");
+    const items = document.querySelectorAll<HTMLElement>(
+      ".featured-banner, #articles-grid .article-slot",
+    );
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const cat = chip.dataset.cat || "ВСЕ";
+        chips.forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle("is-active", active);
+          c.setAttribute("aria-pressed", String(active));
+        });
+        items.forEach((el) => {
+          el.hidden = !(cat === "ВСЕ" || el.dataset.cat === cat);
+        });
+      });
+    });
+  })();
+</script>

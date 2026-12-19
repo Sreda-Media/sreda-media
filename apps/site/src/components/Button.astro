@@ -1,0 +1,46 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Variant = "primary" | "secondary" | "frosted" | "nav" | "control";
+
+interface Props extends HTMLAttributes<"a">, HTMLAttributes<"button"> {
+  href?: string;
+  variant?: Variant;
+  type?: "button" | "submit" | "reset";
+  class?: string;
+}
+
+const {
+  href,
+  variant = "primary",
+  type = "button",
+  class: className,
+  ...attrs
+} = Astro.props;
+
+const variantClasses: Record<Variant, string> = {
+  primary:
+    "inline-flex items-center gap-3.5 rounded-none border-[1.5px] border-[#1f4ab8] bg-[#1f4ab8] px-[22px] py-[13px] font-mono text-[13px] font-medium tracking-[0.05em] text-white uppercase transition-[transform,box-shadow,background-color,color,border-color] duration-[200ms] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#15368d] hover:bg-[#15368d] hover:text-white hover:shadow-[5px_5px_0_var(--accent-blue)] dark:border-[#6ea0f5] dark:bg-[#2b5cd4] dark:text-white dark:hover:border-mint dark:hover:bg-[#1f4ab8] dark:hover:text-white dark:hover:shadow-[5px_5px_0_#86f2d1]",
+  secondary:
+    "inline-flex items-center gap-3.5 rounded-none border-[1.5px] border-line-strong bg-[rgba(255,255,255,0.92)] px-[22px] py-[13px] font-mono text-[13px] font-medium tracking-[0.05em] text-[#19284d] uppercase transition-[transform,box-shadow,background-color,color,border-color] duration-[200ms] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-white hover:text-[#101c3a] hover:shadow-[5px_5px_0_var(--accent-blue)] dark:border-[rgba(140,182,255,0.42)] dark:bg-[#142242] dark:text-[#edf4ff] dark:hover:border-mint dark:hover:bg-[#1d3366] dark:hover:text-white dark:hover:shadow-[5px_5px_0_#86f2d1]",
+  frosted:
+    "frosted-btn group relative inline-flex items-center gap-3 overflow-hidden rounded-none border-[1.5px] border-[rgba(36,84,198,0.34)] bg-[linear-gradient(135deg,rgba(255,255,255,0.84)_0%,rgba(218,230,252,0.74)_100%)] px-[22px] py-3 font-sans text-[15px] font-semibold text-sreda-ink shadow-[0_6px_18px_rgba(25,40,77,0.1),inset_0_1px_0_rgba(255,255,255,0.92)] transition-[transform,box-shadow,border-color,background-color] duration-[280ms] ease-expo hover:-translate-y-0.5 hover:border-[rgba(36,84,198,0.35)] hover:shadow-[0_12px_28px_rgba(25,40,77,0.13),inset_0_1px_0_rgba(255,255,255,0.95)] nav:px-[26px] nav:py-3.5 nav:text-[16px] dark:border-[rgba(140,182,255,0.36)] dark:bg-[linear-gradient(135deg,rgba(28,46,86,0.9)_0%,rgba(17,29,56,0.92)_100%)] dark:text-[#edf4ff] dark:shadow-[0_8px_22px_rgba(2,6,18,0.45),inset_0_1px_0_rgba(196,220,255,0.22)] dark:hover:border-mint dark:hover:shadow-[0_14px_30px_rgba(4,10,28,0.6),inset_0_1px_0_rgba(134,242,209,0.38)]",
+  nav: "group min-h-[44px] items-center justify-center gap-2.5 bg-navy px-6 font-sans text-[14px] font-medium tracking-[-0.01em] text-bg-bright transition-[background-color,transform,box-shadow] duration-[240ms] ease-expo hover:-translate-y-px hover:bg-sreda-ink hover:shadow-[0_8px_20px_rgba(25,40,77,0.18)] dark:bg-[#2b5cd4] dark:text-[#f6faff] dark:hover:bg-[#3d72f2] dark:hover:shadow-[0_8px_22px_rgba(43,92,212,0.38)]",
+  control:
+    "inline-flex h-[36px] min-w-[38px] items-center justify-center gap-1.5 border-[1.5px] border-line-strong bg-[rgba(255,255,255,0.82)] px-3 font-mono text-[12px] font-medium text-sreda-ink shadow-[2px_2px_0_rgba(36,84,198,0.14)] transition-[background-color,border-color,color,transform] duration-[200ms] ease-expo hover:-translate-x-px hover:-translate-y-px hover:border-navy hover:bg-navy hover:text-bg-bright [&.is-paused]:-translate-x-px [&.is-paused]:-translate-y-px [&.is-paused]:border-navy [&.is-paused]:bg-navy [&.is-paused]:text-bg-bright dark:border-[rgba(140,182,255,0.34)] dark:bg-[rgba(20,34,66,0.88)] dark:text-[#edf4ff] dark:shadow-[2px_2px_0_rgba(110,160,245,0.22)] dark:hover:border-mint dark:hover:bg-mint dark:hover:text-[#0b1222] dark:[&.is-paused]:border-mint dark:[&.is-paused]:bg-mint dark:[&.is-paused]:text-[#0b1222]",
+};
+---
+
+{href ? (
+  <a class:list={[variantClasses[variant], className]} href={href} {...attrs}>
+    <slot />
+  </a>
+) : (
+  <button
+    class:list={[variantClasses[variant], className]}
+    type={type}
+    {...attrs}
+  >
+    <slot />
+  </button>
+)}

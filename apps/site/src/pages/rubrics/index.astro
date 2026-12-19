@@ -1,0 +1,137 @@
+---
+import ArticleCard from "../../components/ArticleCard.astro";
+import PixelCard from "../../components/PixelCard.astro";
+import { getCatalogArticles } from "../../data/articles";
+import { rubrics } from "../../data/site";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+
+const articles = await getCatalogArticles();
+const totalMaterials = rubrics.reduce((sum, item) => sum + item.count, 0);
+
+const filterChipClass =
+  "filter-chip border border-[rgba(36,84,198,0.28)] bg-[rgba(255,255,255,0.72)] px-3.5 py-2 font-mono text-[11px] tracking-[0.05em] text-sreda-muted uppercase transition-[background-color,color,border-color] duration-[220ms] ease-expo hover:border-navy hover:bg-navy hover:text-bg-bright [&.is-active]:border-navy [&.is-active]:bg-navy [&.is-active]:text-bg-bright dark:border-[rgba(140,182,255,0.3)] dark:bg-[rgba(20,34,66,0.82)] dark:text-sreda-muted dark:hover:border-[#6ea0f5] dark:hover:bg-[#2b5cd4] dark:hover:text-[#f6faff] dark:[&.is-active]:border-[#6ea0f5] dark:[&.is-active]:bg-[#2b5cd4] dark:[&.is-active]:text-[#f6faff]";
+---
+
+<SiteLayout
+  title="Рубрики — Среда"
+  description="Все рубрики и лента материалов онлайн-медиа Среда."
+  activeNav="rubrics"
+>
+  <section class="border-b border-line pt-[clamp(44px,6vw,76px)] pb-[clamp(28px,4vw,44px)]">
+    <div class="site-container flex flex-wrap items-end justify-between gap-7">
+      <div>
+        <a
+          class="mb-3.5 inline-block font-mono text-[12px] tracking-[0.06em] text-sreda-soft uppercase transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+          href="/"
+        >
+          ← Главная
+        </a>
+        <h1 class="mb-3 font-display text-[clamp(46px,8vw,112px)] leading-[0.9] font-bold tracking-[0.02em] break-words text-sreda-ink">
+          Рубрики
+        </h1>
+        <p class="max-w-[560px] text-[17px] text-sreda-muted">
+          Шесть направлений клуба: от архитектуры и код-ревью до железа, учёбы и
+          подкастов.
+        </p>
+      </div>
+      <div
+        class="pixel-cut-md flex min-w-[156px] flex-col justify-center bg-[linear-gradient(145deg,#344b7f_0%,#23345d_100%)] px-6 py-[18px] text-bg-bright dark:bg-[linear-gradient(145deg,#254799_0%,#162957_100%)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.3)]"
+        aria-label="Всего материалов"
+      >
+        <span class="font-display text-[52px] leading-[0.9] font-bold">
+          {totalMaterials}
+        </span>
+        <span class="font-mono text-[11px] tracking-[0.08em] text-[rgba(214,228,255,0.78)] uppercase">
+          материалов
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-line py-[clamp(36px,5vw,60px)]">
+    <div class="site-container">
+      <div class="grid grid-cols-1 gap-[clamp(14px,1.8vw,22px)] compact:grid-cols-2 wide:grid-cols-3">
+        {rubrics.map((rubric, index) => (
+          <PixelCard
+            href={`/rubrics/${rubric.slug}`}
+            meta={`${rubric.count} · ${rubric.tag}`}
+            title={rubric.name}
+            description={rubric.description}
+            subtitle={rubric.label}
+            staggerMs={index * 55}
+            minHeightClass="min-h-[210px]"
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="py-[clamp(44px,6vw,76px)]" aria-labelledby="feed-title">
+    <div class="site-container">
+      <div class="reveal mb-7 flex flex-wrap items-center justify-between gap-5">
+        <h2
+          class="font-display text-[clamp(36px,3.8vw,52px)] leading-[0.98] font-bold tracking-[0.02em]"
+          id="feed-title"
+        >
+          Лента
+        </h2>
+        <div
+          class="flex flex-wrap gap-2"
+          role="tablist"
+          aria-label="Фильтр по рубрикам"
+        >
+          <button
+            class:list={[filterChipClass, "is-active"]}
+            type="button"
+            data-filter="all"
+            aria-pressed="true"
+          >
+            Все
+          </button>
+          {rubrics.map((r) => (
+            <button
+              class={filterChipClass}
+              type="button"
+              data-filter={r.slug}
+              aria-pressed="false"
+            >
+              {r.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="flex flex-col border-t border-line" id="feed-list">
+        {articles.map((article, idx) => (
+          <ArticleCard
+            article={article}
+            variant="row"
+            staggerMs={idx * 45}
+            showRubric={true}
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  (() => {
+    const chips = document.querySelectorAll<HTMLButtonElement>(".filter-chip");
+    const rows = document.querySelectorAll<HTMLElement>("#feed-list .feed-row");
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const filter = chip.dataset.filter || "all";
+        chips.forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle("is-active", active);
+          c.setAttribute("aria-pressed", String(active));
+        });
+        rows.forEach((row) => {
+          const match = filter === "all" || row.dataset.rubric === filter;
+          row.hidden = !match;
+        });
+      });
+    });
+  })();
+</script>

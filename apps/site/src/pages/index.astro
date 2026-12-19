@@ -1,27 +1,50 @@
 ---
-import { getEntry, render } from "astro:content";
+import "../styles/home.css";
+import ContactsSection from "../components/ContactsSection.astro";
+import HeroSection from "../components/HeroSection.astro";
+import MaterialsSection from "../components/MaterialsSection.astro";
+import RubricsSection from "../components/RubricsSection.astro";
+import TeamSection from "../components/TeamSection.astro";
+import { getCatalogArticles } from "../data/articles";
+import { contacts, rubrics, teamMembers } from "../data/site";
+import SiteLayout from "../layouts/SiteLayout.astro";
 
-const article = await getEntry("articles", "article-001");
-
-if (!article) {
-  throw new Error("Не найдена тестовая статья article-001");
-}
-const { Content } = await render(article);
+const catalogArticles = await getCatalogArticles();
+const showcaseArticles = catalogArticles.slice(0, 3);
 ---
 
-<!doctype html>
-<html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sreda Media</title>
-  </head>
-  <body>
-    <main>
-      <article>
-        <h1>{article.data.title}</h1>
-        <Content />
-      </article>
-    </main>
-  </body>
-</html>
+<SiteLayout
+  title="Среда — код, проекты и люди за ними"
+  description="Среда — онлайн-медиа о разработке. Код, проекты и люди за ними."
+  activeNav="home"
+  isHome={true}
+>
+  <div
+    slot="after-header"
+    class="pointer-events-none fixed top-0 left-0 z-40 m-0 hidden origin-left font-display text-[clamp(86px,11.2vw,164px)] leading-[0.86] font-bold tracking-[0.02em] text-sreda-ink opacity-0 will-change-[transform,opacity] nav:block"
+    id="hero-title-flyer"
+    aria-hidden="true"
+  >
+    <span class="reveal-hero inline-block" style="--d: 0ms">
+      <span class="inline-flex origin-left scale-x-[1.15] items-baseline">
+        <span class="inline-block">Среда</span>
+        <span
+          class="ml-[0.08em] inline-block h-[0.19em] w-[0.19em] -translate-y-[0.04em] scale-x-[0.87] bg-accent-blue shadow-[0.1em_0.1em_0_rgba(25,40,77,0.16)] dark:shadow-[0.1em_0.1em_0_rgba(0,0,0,0.48)]"
+          aria-hidden="true"
+        ></span>
+      </span>
+    </span>
+  </div>
+
+  <HeroSection />
+  <MaterialsSection articles={showcaseArticles} />
+  <RubricsSection rubrics={rubrics} />
+  <TeamSection members={teamMembers} />
+  <ContactsSection items={contacts} />
+
+  <script>
+    import { initHomePage } from "../scripts/home-page";
+
+    initHomePage();
+  </script>
+</SiteLayout>

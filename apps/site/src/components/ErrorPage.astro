@@ -1,61 +1,114 @@
 ---
-import type { SvgComponent } from "astro/types";
 import SiteLayout from "../layouts/SiteLayout.astro";
+import Button from "./Button.astro";
 import ErrorTerminal from "./ErrorTerminal.astro";
-import "../styles/errors-page.css";
+import "../styles/error-page.css";
 
 interface Props {
   title: string;
+  pageDescription?: string;
+  statusCode: number;
   heading: string;
   description: string;
-  statusCode: number;
-  statusText: string;
-  codeArt?: SvgComponent;
+  commandHint?: string;
+  editorFilename?: string;
+  initialCode?: string;
 }
 
 const {
   title,
+  pageDescription = "Такой страницы нет. Вернись на главную Среды или загляни в журнал.",
+  statusCode,
   heading,
   description,
-  statusCode,
-  statusText,
-  codeArt: CodeArt,
+  commandHint = '$ cd / && grep -r "среда" .',
+  editorFilename = "lost.py",
+  initialCode,
 } = Astro.props;
 ---
 
-<SiteLayout title={`${title} · Среда`} bodyClass="site-error-page">
-  <div class="error-page">
-    <div class="error-page-content mx-auto w-full max-w-site px-5 lg:px-14">
-      <p class="error-page-label font-mono text-link" aria-hidden="true">
-        / {statusCode}
-      </p>
-      <div class="error-page-code" aria-hidden="true">
-        {CodeArt ? (
-          <CodeArt class="block h-auto w-36 lg:w-60" focusable="false" />
-        ) : (
-          <span class="font-mono text-7xl/none font-bold lg:text-9xl/none">
-            {statusCode}
-          </span>
+<SiteLayout title={title} description={pageDescription}>
+  <section
+    class="nf relative flex min-h-[calc(100dvh-76px)] items-center overflow-hidden py-[clamp(64px,9vw,120px)]"
+    id="nf-section"
+    data-status-code={String(statusCode)}
+    aria-labelledby="nf-title"
+  >
+    <div
+      class="nf-grid pointer-events-none absolute inset-0"
+      aria-hidden="true"
+    ></div>
+    <canvas
+      class="pointer-events-none absolute inset-0 z-6 h-full w-full [image-rendering:pixelated]"
+      id="nf-secret-canvas"
+      aria-hidden="true"
+    ></canvas>
+    <div
+      class="pointer-events-none absolute inset-0"
+      id="nf-pixels"
+      aria-hidden="true"
+    >
+      <span class="nf-pixel top-[16%] left-[6%] h-3.5 w-3.5 bg-accent-blue [animation-delay:0s]"></span>
+      <span class="nf-pixel top-[72%] left-[18%] h-3 w-3 bg-[#00c8e8] [animation-delay:0.6s]"></span>
+      <span class="nf-pixel top-[9%] left-[40%] h-2 w-2 bg-accent-blue [animation-delay:1.2s]"></span>
+      <span class="nf-pixel top-[84%] left-[62%] h-[18px] w-[18px] bg-accent-blue [animation-delay:1.8s]"></span>
+      <span class="nf-pixel top-[22%] left-[82%] h-3 w-3 bg-[#6f8fd6] [animation-delay:2.4s]"></span>
+      <span class="nf-pixel top-[62%] left-[92%] h-2.5 w-2.5 bg-accent-blue [animation-delay:3s]"></span>
+      <span class="nf-pixel top-[90%] left-[30%] h-3 w-3 bg-[#00c8e8] [animation-delay:3.6s]"></span>
+      <span class="nf-pixel top-[6%] left-[74%] h-[7px] w-[7px] bg-accent-blue [animation-delay:4.2s]"></span>
+    </div>
+
+    <div class="site-container relative z-2 grid grid-cols-1 items-center gap-12 nav:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] nav:gap-[clamp(36px,6vw,88px)]">
+      <div>
+        <h1
+          id="nf-title"
+          class="nf-code relative mb-2.5 font-display text-[clamp(104px,32vw,180px)] leading-[0.8] font-bold tracking-[0.03em] text-sreda-ink transition-colors duration-[220ms] nav:text-[clamp(120px,20vw,264px)]"
+          data-text={String(statusCode)}
+        >
+          <span id="nf-code-digits">{statusCode}</span>
+          <i
+            class="nf-square ml-[0.07em] inline-block h-[0.17em] w-[0.17em] -translate-y-[0.05em] bg-accent-blue shadow-[0.1em_0.1em_0_rgba(25,40,77,0.2)] transition-colors duration-[220ms] dark:shadow-[0.1em_0.1em_0_rgba(0,0,0,0.5)]"
+            aria-hidden="true"
+          ></i>
+        </h1>
+        <p class="mb-3 font-display text-[clamp(32px,4vw,48px)] leading-[1.04] font-bold tracking-[0.02em] text-sreda-ink">
+          {heading}
+        </p>
+        <p class="mb-[30px] max-w-[520px] text-[clamp(15px,1.4vw,18px)] leading-[1.6] text-sreda-muted">
+          {description}
+        </p>
+
+        <div class="flex flex-wrap gap-3.5">
+          <Button href="/" variant="primary">
+            <span data-scramble="На главную">На главную</span>
+            <span aria-hidden="true">↗</span>
+          </Button>
+          <Button href="/articles" variant="secondary">
+            <span data-scramble="Читать журнал">Читать журнал</span>
+            <span aria-hidden="true">→</span>
+          </Button>
+        </div>
+
+        <slot />
+
+        {commandHint && (
+          <p class="mt-[26px] font-mono text-[12px] tracking-[0.04em] text-sreda-soft">
+            {commandHint}
+          </p>
         )}
       </div>
-      <h1 class="error-page-title font-semibold">{heading}</h1>
-      <p class="error-page-description text-muted">{description}</p>
 
       <ErrorTerminal
         statusCode={statusCode}
-        statusText={statusText}
-        codeArt={CodeArt}
+        filename={editorFilename}
+        initialCode={initialCode}
       />
-
-      <a
-        class="error-page-home inline-flex min-h-11 w-fit items-center gap-2 text-lg font-semibold text-link hover:underline lg:bg-action lg:px-6 lg:font-mono lg:text-base lg:font-medium lg:text-on-action lg:hover:bg-action-hover"
-        href="/"
-      >
-        На главную{" "}
-        <span class="lg:hidden" aria-hidden="true">
-          &#8599;&#65038;
-        </span>
-      </a>
     </div>
-  </div>
+  </section>
+
+  <script>
+    import { initErrorPage } from "../scripts/error-page";
+
+    initErrorPage();
+  </script>
 </SiteLayout>

@@ -1,44 +1,126 @@
 ---
+import "../styles/index.css";
+import "../styles/theme-wave.css";
+import SiteCursor from "../components/SiteCursor.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
-import "../styles/index.css";
 
 interface Props {
   title: string;
+  description?: string;
+  activeNav?: "home" | "rubrics" | "articles" | "team" | "contacts";
   bodyClass?: string;
+  isHome?: boolean;
 }
 
-const { title, bodyClass } = Astro.props;
+const {
+  title,
+  description = "Среда — онлайн-медиа о разработке. Код, проекты и люди за ними.",
+  activeNav = "home",
+  bodyClass = "",
+  isHome = false,
+} = Astro.props;
+
+const homeHref = isHome ? "#home" : "/";
+const topAnchor = isHome ? "home" : "top";
+const topHref = isHome ? "#home" : "#top";
 ---
 
 <!doctype html>
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#e8f0fc" />
     <title>{title}</title>
     <script is:inline>
-      try {
-        const theme = localStorage.getItem("sreda-theme");
-        if (theme === "light" || theme === "dark") {
-          document.documentElement.classList.add(theme);
-        }
-      } catch {
-        // The CSS follows the device theme when storage is unavailable.
-      }
+      (() => {
+        document.documentElement.classList.add("js");
+        try {
+          const saved = localStorage.getItem("sreda-theme");
+          const theme =
+            saved === "dark" || saved === "light"
+              ? saved
+              : window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.classList.toggle("light", theme === "light");
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute(
+              "content",
+              theme === "dark" ? "#0b1222" : "#e8f0fc",
+            );
+          }
+        } catch {}
+      })();
     </script>
+    <link
+      rel="preload"
+      href="/fonts/handjet-700-cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex-sans-400-cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/fonts/sreda-fonts.css" />
   </head>
-  <body class:list={["flex min-h-dvh flex-col bg-page text-ink", bodyClass]}>
+  <body
+    class:list={[bodyClass, isHome && "is-home"]}
+    data-cursor-trail={isHome ? "1" : "0"}
+  >
     <a
-      href="#main"
-      class="sr-only z-10 bg-page p-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-navy focus:px-4 focus:py-2 focus:font-mono focus:text-[12px] focus:text-bg-bright"
     >
-      К содержимому
+      Перейти к содержанию
     </a>
-    <SiteHeader />
-    <main id="main" class="flex flex-1 flex-col" tabindex="-1">
-      <slot />
-    </main>
-    <SiteFooter />
+
+    <div class="relative flex min-h-[100dvh] flex-col isolate" id={topAnchor}>
+      <div
+        class="ambient-backdrop pointer-events-none fixed inset-0 -z-2"
+        aria-hidden="true"
+      ></div>
+      {!isHome && (
+        <div
+          class="pixel-grid-overlay pointer-events-none fixed inset-0 -z-1"
+          aria-hidden="true"
+        ></div>
+      )}
+      <canvas
+        class="pointer-events-none fixed inset-0 -z-1"
+        id="pixel-field"
+        aria-hidden="true"
+      ></canvas>
+
+      <SiteHeader activeNav={activeNav} isHome={isHome} />
+
+      <slot name="after-header" />
+
+      <main class="flex-1" id="main-content">
+        <slot />
+      </main>
+
+      <SiteFooter homeHref={homeHref} topHref={topHref} />
+    </div>
+
+    <SiteCursor />
+
+    <script>
+      import { initSiteChrome } from "../scripts/site-chrome";
+
+      initSiteChrome({
+        enableCursorTrail: document.body.dataset.cursorTrail === "1",
+      });
+    </script>
   </body>
 </html>
