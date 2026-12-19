@@ -86,6 +86,8 @@ nav:
       - 0020 Сбор исключений CMS в GlitchTip: adr/0020-cms-error-reporting.md
       - 0021 Valkey для throttling: adr/0021-valkey-for-throttling.md
       - 0022 Tailwind CSS для витрины: adr/0022-tailwind-for-public-site.md
+      - 0023 Публичные идентификаторы CMS API: adr/0023-cms-public-identifiers.md
+      - 0024 Контракт структурированного логирования: adr/0024-structured-logging-contract.md
       - Шаблон ADR: adr-template.md
   - Спецификации:
       - Рубрики сайта: specs/site-04-rubrics.md

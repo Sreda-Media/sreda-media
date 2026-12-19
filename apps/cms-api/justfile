@@ -6,6 +6,9 @@
 set shell := ["sh", "-cu"]
 set windows-shell := ["cmd.exe", "/c"]
 
+# UTF-8 нужен --no-ensure-ascii и для redirect, и для Russian examples.
+export PYTHONIOENCODING := "utf-8"
+
 default: check
 
 # --- Quality gate для локального запуска и GitHub Actions ---
@@ -58,8 +61,8 @@ django-upgrade:
 # --- Контракт API: сверка схемы без генерации TS-клиента ---
 # Сначала один раз: just contract-baseline, затем закоммитить openapi.json.
 contract-baseline:
-    uv run manage.py dmr_export_schema config.urls:schema > openapi.json
+    uv run manage.py dmr_export_schema config.contract_schema:schema --sort-keys --indent 2 --no-ensure-ascii > openapi.json
 
 contract:
-    uv run manage.py dmr_export_schema config.urls:schema > openapi.json.tmp
+    uv run manage.py dmr_export_schema config.contract_schema:schema --sort-keys --indent 2 --no-ensure-ascii > openapi.json.tmp
     git diff --no-index --exit-code openapi.json openapi.json.tmp

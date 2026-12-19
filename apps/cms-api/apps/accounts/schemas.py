@@ -7,15 +7,14 @@ import pydantic
 
 from apps.users.models import CustomUser
 
-Role = Literal["member", "author", "trusted_author", "editor", "observer", "admin"]
-InvitableRole = Literal["author", "trusted_author", "editor", "observer", "admin"]
+Role = Literal["author", "trusted_author", "editor", "observer", "admin"]
 
 
 @final
 class InvitationCreateSchema(pydantic.BaseModel):
     """Тело запроса на выдачу приглашения."""
 
-    role: InvitableRole
+    role: Role
     ttl_seconds: Annotated[int, pydantic.Field(ge=60, le=2_592_000)] | None = None
 
 

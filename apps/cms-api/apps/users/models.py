@@ -6,7 +6,7 @@ from django.db import models
 
 #: Роли PRD § 4. Держим кортеж на уровне модуля: он используется и в choices,
 #: и в DB-ограничении, чтобы валидация не расходилась с базой.
-ROLE_VALUES = ("member", "author", "trusted_author", "editor", "observer", "admin")
+ROLE_VALUES = ("author", "trusted_author", "editor", "observer", "admin")
 
 
 # Create your models here.
@@ -19,14 +19,8 @@ class CustomUser(AbstractUser):
     """
 
     class Role(models.TextChoices):
-        """Доменные роли пользователя (PRD § 4, AUTH-04).
+        """Доменные роли пользователя (PRD § 4, AUTH-04)."""
 
-        ``MEMBER`` оставлен как legacy-значение донорской модели: до явного
-        сопоставления с сотрудником оно не даёт CMS-доступа (спецификация
-        auth-telegram-oidc.md § 4).
-        """
-
-        MEMBER = "member", "Участник (legacy)"
         AUTHOR = "author", "Автор"
         TRUSTED_AUTHOR = "trusted_author", "Доверенный автор"
         EDITOR = "editor", "Редактор"
@@ -42,7 +36,6 @@ class CustomUser(AbstractUser):
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
-        default=Role.MEMBER,
         verbose_name="роль",
     )
 
