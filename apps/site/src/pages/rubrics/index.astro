@@ -1,0 +1,20 @@
+---
+import Reading from "../../layouts/Reading.astro";
+import { rubrics } from "../../catalog";
+---
+
+<Reading title="Рубрики">
+  <h1 class="text-4xl font-bold">Рубрики</h1>
+  <ul class="divide-y divide-divider">
+    {Object.entries(rubrics).map(([slug, name]) => (
+      <li>
+        <a
+          class="block py-5 text-2xl text-link hover:underline"
+          href={"/rubrics/" + slug + "/"}
+        >
+          {name}
+        </a>
+      </li>
+    ))}
+  </ul>
+</Reading>

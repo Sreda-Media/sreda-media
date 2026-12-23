@@ -21,4 +21,4 @@ pnpm --filter site build
 
 Проверить форматирование без изменения файлов можно командой `pnpm --filter site format:check`. Чтобы применить форматирование `pnpm --filter site format`.
 
-✌️
+Сценарии #86 проверяются через `pnpm --filter site test` и `pnpm --filter site preview` после сборки. Откройте `/rubrics/` и выберите «История» с клавиатуры. Сначала идёт видео от 12 ноября, затем статья от 10 ноября. «Первый скрипт» относится к «Практике». [Памятка по вставкам](../../packages/remark-directives/README.md).
