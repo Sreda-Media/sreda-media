@@ -33,7 +33,7 @@ def main():
             errors.append(f"{rel}: не удалось прочитать: {exc}")
             continue
         ports = []
-        for line in DEFAULTED.sub(r"\1", text).splitlines():
+        for line in DEFAULTED.sub(r"\1", text_file).splitlines():
             match = BIND.match(line)
             if not match:
                 continue
