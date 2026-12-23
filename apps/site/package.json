@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "format": "prettier --write src package.json tsconfig.json .prettierrc.json README.md",
-    "format:check": "prettier --check src package.json tsconfig.json .prettierrc.json README.md"
+    "format": "prettier --write src astro.config.mjs package.json tsconfig.json .prettierrc.json README.md",
+    "format:check": "prettier --check src astro.config.mjs package.json tsconfig.json .prettierrc.json README.md"
   },
   "author": "NikkiShuRA",
   "type": "module",
@@ -14,7 +14,9 @@
     "astro": "^7.4.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "prettier": "3.10.1",
-    "prettier-plugin-astro": "1.1.2"
+    "prettier-plugin-astro": "1.1.2",
+    "tailwindcss": "^4.3.5"
   }
 }

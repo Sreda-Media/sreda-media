@@ -137,15 +137,6 @@
 .cms-workspace {
   min-width: 0;
 }
-.cms-events > li + li {
-  border-top: 1px solid hsl(var(--border));
-}
-.cms-events .cms-event {
-  min-height: 64px;
-}
-.cms-events .cms-event > svg {
-  margin-top: 4px;
-}
 @media (max-width: 767px) {
   .cms-shell > aside {
     width: 64px;
@@ -168,12 +159,5 @@
     justify-content: center;
     min-height: 44px;
     padding-inline: 0;
-  }
-  .cms-dashboard h1 {
-    white-space: normal;
-    font-size: 1.35rem;
-  }
-  .cms-dashboard h2 {
-    font-size: 1.25rem;
   }
 }

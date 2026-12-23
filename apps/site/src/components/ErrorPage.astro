@@ -1,0 +1,61 @@
+---
+import type { SvgComponent } from "astro/types";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import ErrorTerminal from "./ErrorTerminal.astro";
+import "../styles/errors-page.css";
+
+interface Props {
+  title: string;
+  heading: string;
+  description: string;
+  statusCode: number;
+  statusText: string;
+  codeArt?: SvgComponent;
+}
+
+const {
+  title,
+  heading,
+  description,
+  statusCode,
+  statusText,
+  codeArt: CodeArt,
+} = Astro.props;
+---
+
+<SiteLayout title={`${title} · Среда`} bodyClass="site-error-page">
+  <div class="error-page">
+    <div class="error-page-content mx-auto w-full max-w-site px-5 lg:px-14">
+      <p class="error-page-label font-mono text-link" aria-hidden="true">
+        / {statusCode}
+      </p>
+      <div class="error-page-code" aria-hidden="true">
+        {CodeArt ? (
+          <CodeArt class="block h-auto w-36 lg:w-60" focusable="false" />
+        ) : (
+          <span class="font-mono text-7xl/none font-bold lg:text-9xl/none">
+            {statusCode}
+          </span>
+        )}
+      </div>
+      <h1 class="error-page-title font-semibold">{heading}</h1>
+      <p class="error-page-description text-muted">{description}</p>
+
+      <ErrorTerminal
+        statusCode={statusCode}
+        statusText={statusText}
+        codeArt={CodeArt}
+      />
+
+      <a
+        class="error-page-home inline-flex min-h-11 w-fit items-center gap-2 text-lg font-semibold text-link hover:underline lg:bg-action lg:px-6 lg:font-mono lg:text-base lg:font-medium lg:text-on-action lg:hover:bg-action-hover"
+        href="/"
+      >
+        На главную{" "}
+        <span class="lg:hidden" aria-hidden="true">
+          &#8599;&#65038;
+        </span>
+      </a>
+    </div>
+  </div>
+</SiteLayout>

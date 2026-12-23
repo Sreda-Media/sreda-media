@@ -1,11 +1,10 @@
-/** Роли PRD §4. `member` — legacy-роль без CMS-доступа (§4, AC-8). */
+/** Роли сотрудников по PRD §4. */
 export type CmsRole =
   | "author"
   | "trusted_author"
   | "editor"
   | "observer"
-  | "admin"
-  | "member";
+  | "admin";
 
 /** Профиль текущего сотрудника (`GET me/`, §5). */
 export interface Me {

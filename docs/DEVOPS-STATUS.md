@@ -10,11 +10,9 @@
 в [Runbook](runbook.md), [Мониторинге](monitoring.md) и
 [DEPLOYMENT](DEPLOYMENT.md).
 
-## Исторические коммиты baseline (#47)
+## Последние коммиты
 
-Таблица ниже описывает фундамент #47, а не текущий HEAD `main`.
-
-| Область | Состояние | Комментарий |
+| Коммит | Тема | Суть |
 | --- | --- | --- |
 | `3b88595` | `fix(ci): install pnpm and Node before building the site in deploy workflow` | `pnpm/action-setup`, Node 22, `pnpm install` перед `just build-site`; иначе CI падал. |
 | `5457e94` | `feat(backup): emit freshness metric and heartbeat from local mode` | `cms_backup.prom` в local-режиме, textfile collector, GitHub dead-man check. |
@@ -26,9 +24,28 @@
 | `6a1f51c` | `chore(devops): add uptime kuma config and ci drills` | `monitors.json`, provision-скрипт, restore-drill, Lighthouse-заготовка, Trivy v0.35.0. |
 | `386faa4` | `ci(devops): automate local API DB and scheduled drills` | Локальный PostgreSQL 18 на `55432`, ночной backup-drill, cosign, ежедневный `docs-check`. |
 
-## Открытые DevOps PR (Zisvit)
+### Что сделано в `3c631b7`
 
-| PR | Ветка | Суть | Статус CI на момент обновления |
+- Кеш `actionlint`/`gitleaks` через `actions/cache@v4.2.0` — быстрее повторные прогоны.
+- Неблокирующий coverage: `scripts/collect_coverage.sh` + workflow `coverage.yml`.
+- Ежедневная проверка ссылок: `scripts/check_links.py` + `docs-links.yml`.
+- Валидация конфигурации Uptime Kuma как кода: `scripts/check_uptime_config.py`, рецепт `check-uptime` внутри `verify`.
+- Локальный `scripts/pre-commit.sh` и сверка артефакта `scripts/verify-artifact.sh`.
+- Памятка [Ротация секретов](SECRET-ROTATION.md).
+
+### Что сделано в `b3651cc`
+
+- `.github/workflows/deploy.yml`: ручной выкладки с `dry_run=true` по умолчанию и guard `ENABLE_DEPLOY=true`.
+- `scripts/smoke-static.sh`: главная `200`, несуществующая страница `404`, маркер контента.
+- `scripts/sign-artifact.sh`: хэш создаётся всегда, cosign-подпись опциональна.
+- `.github/workflows/alert-drill.yml`: еженедельная репетиция правил, алерты остаются выключенными.
+- Docker lint в `supply-chain.yml`: `docker compose config` и hadolint v3.5.0.
+- `.github/workflows/dependency-review.yml`: Dependency Review и OSV, оба неблокирующие.
+- `docs-build` добавлен в `just verify`: MkDocs `--strict` во временном каталоге, без публикации.
+
+## Карта проверок
+
+| Проверка | Где запускается | Блокирует `ci`? | Комментарий |
 | --- | --- | --- | --- |
 | `ci` | `ci.yml`, PR и `push main` | Да | Единственный обязательный статус в ruleset. |
 | `log-schema`, `workflows-lint`, `conventions`, `config-lint`, `secrets`, `ops-checks`, `tests`, `site-build`, `cms-api` | внутри `ci.yml` | Да | Базовые проверки и `ops-checks` идут всегда; компонентные — path-aware, пропуск допустим только если проверка не применима. |
@@ -40,9 +57,7 @@
 | `deploy.yml` | `push main` (`apps/site/**`) + `workflow_dispatch` | Нет | Guard `ENABLE_DEPLOY`; push выкладывает сразу, ручной запуск по умолчанию `dry_run=true`. |
 | `docs-pages.yml` | `workflow_dispatch` + ежедневный `docs-check` | Нет | Публикация только при `ENABLE_DOCS_PAGES=true`. |
 
-Примечание: PR #130 чинит full-history secrets-блокер для PR; после его merge
-остальные DevOps PR нужно перебазировать. OSV остаётся отдельным блокером
-(см. PR #120).
+## Новые проверки готового контура
 
 | Проверка | Запуск | Суть |
 | --- | --- | --- |
@@ -61,7 +76,6 @@
 | `check-image-pins` | `just verify` / CI | Образы зафиксированы по тегу или digest; `latest` запрещён. |
 | `check-ops-policy` | `just verify` / CI | Backup 24ч, ресурсный gate ADR 0006 §4, дефолты логирования. |
 | `release-readiness` | Вручную, вне `verify` и CI | Таблица готовности с вердиктом `READY`/`NO-GO`; ничего не включает. |
-| `deploy-drill` | Отдельно, dispatch + PR paths | Полная локальная репетиция выкладки во временном каталоге, без `/srv` и гейтов. |
 | `check-commits` | Вручную, вне `verify` и CI | Subject, тело и `Refs:` новых коммитов. |
 | `check-issues` | Вручную, вне `verify` и CI | Read-only отчёт о карточках без label/assignee и stale. |
 
@@ -72,17 +86,13 @@
 DX-утилиты и read-only политика реализованы; SBOM загружается как артефакт в
 `supply-chain.yml`.
 
-- чистоту git-дерева и текущий HEAD;
-- наличие артефакта `dist/` (`index.html`, `404.html`, `artifact.tar.gz`, `artifact.sha256`, опционально cosign);
-- значения флагов `ENABLE_DEPLOY`, `ENABLE_DOCS_PAGES`, `ENABLE_PROVENANCE`, `SREDA_SITE_URL` (задан/пусто, без вывода значений);
-- что SLO-алерты выключены (`labels.enabled: "false"`);
-- состояние PR #16;
-- наличие подтверждённых прогонов (`ci`, `deploy`, `docs-pages`) на `main`;
-- наличие обязательных docs;
-- что QA/адреса заданы через переменные/плейсхолдеры, без хардкода.
+## Локальные команды
 
-Ожидаемый текущий вердикт: **NO-GO** (нет production артефакта/флагов/адреса,
-deploy run не подтверждён). Это нормальное состояние до включения.
+```bash
+# Полная проверка чистого checkout (PostgreSQL поднимается отдельно)
+just api-db-up
+just verify
+just api-db-down
 
 # Точечные проверки
 just check-logs          # контракт структурированных логов
@@ -115,11 +125,7 @@ just smoke https://sreda.sielom.ru
 | Демо-адрес и HTTPS | #83 закрыт: `https://sreda.sielom.ru` и `https://cms.sr3da.ru` отвечают по HTTPS, HTTP → 308, сертификаты Let's Encrypt валидны, smoke `200/404`. Production работает на nginx + certbot; вариант с Caddy закрыт как дублирующий. | Ничего |
 | Umami / SITE-14 | #107 закрыт решением: в текущий релиз не входит (PRD SITE-14 — приоритет C, версия «Позже»). Ресурсный gate измерял наблюдаемость, а не Umami + PostgreSQL. | Отдельная задача при подтверждённой редакционной потребности: владелец, доступ, домен, backup, лимит ресурсов, privacy (152-ФЗ / READER-05) |
 
-Открытые DevOps-PR (актуально на 08.12.2026): #138 (обновление статус-доков, #106),
-#136 (Lighthouse, #104), #135 (release readiness, #106). PR #133 (cosign bundle, #105)
-уже смержен в `main`; после merge нужен ручной успешный `workflow_dispatch` Provenance
-на `main` при `ENABLE_PROVENANCE=true` (последние прогоны до merge были неуспешны).
-Проверки PR зелёные; review/merge — по решению владельца.
+По плановым задачам #104/#106 подготовлены PR #135/#136 (review/merge по решению владельца). PR #133 (#105) уже смержен в `main`; для закрытия #105 нужен ручной успешный `workflow_dispatch` Provenance на `main`.
 
 ## Подготовлено, но не включено
 
@@ -128,13 +134,13 @@ just smoke https://sreda.sielom.ru
 | Uptime Kuma мониторы | #103: нет внешнего хоста и `UPTIME_KUMA_URL`/`UPTIME_KUMA_TOKEN`; Kuma на том же VPS не даёт независимую точку | Развернуть на внешнем хосте, применить `scripts/provision-uptime-kuma.sh`, подтвердить down/up-алерты |
 | Umami (SITE-14) | Вне текущего релиза по PRD: приоритет C, версия «Позже» (#107) | Отдельная задача при подтверждённой потребности: владелец, доступ, домен, backup, лимит ресурсов, privacy |
 | Два правила сгорания бюджета | **Включены 08.12.2026** после gate (health: ok, state: inactive) | Ничего |
-| `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён) | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
+| `sreda-backup-stale` | Ждёт первую метрику свежести (textfile уже подключён); структура reduce-правила проверяется `check_alert_rules.py` | Включить после появления `cms_backup_last_success_timestamp_seconds` в Prometheus |
 | Внешняя независимая точка проверки | Один VPS = одна точка отказа | Отдельный провайдер/сервис или ежедневный GitHub-чек (уже добавлен для потери хоста) |
-| Lighthouse | Реальный smoke + аудит готовы в PR #136, ежедневный запуск по `https://sreda.sielom.ru`; ждёт review/merge | После merge подтвердить зелёный прогон и отчёт в Actions |
-| Keyless provenance | `ENABLE_PROVENANCE=true`, PR #133 смержен в `main`: подпись переведена на cosign bundle | Нужен ручной успешный `workflow_dispatch` Provenance на `main` и ссылка на прогон (последние прогоны до merge — failure) |
+| Lighthouse | Smoke + Lighthouse-аудит подготовлены (PR #136), целевой URL — `https://sreda.sielom.ru` | После merge подтвердить зелёный прогон и отчёт в Actions |
+| Keyless provenance | `ENABLE_PROVENANCE=true`, PR #133 смержен в `main` (подпись через cosign bundle) | Нужен ручной успешный `workflow_dispatch` Provenance на `main` и ссылка на прогон |
 | Синтетическая проверка | Без `SREDA_SITE_URL` честно сообщает «проверка не настроена» | Задать `SREDA_SITE_URL` в окружении хоста после Q-1 (это не GitHub variable) |
 | Манифест релиза | Готов как рецепт, но не входит в CI | `just release-manifest dist` после появления артефакта |
-| Отчёт `release-readiness` | PR #135: читает фактические GitHub variables и подтверждённые прогоны | Merge #135; после выкладки пересчитать отчёт |
+| Отчёт `release-readiness` | PR #135: читает фактические GitHub variables и подтверждённые прогоны | После merge пересчитать отчёт |
 | Push-heartbeat бэкапа | Код поддержан, URL не задан | `CMS_BACKUP_PING_URL` в `~/.config/sreda-cms-backup/local.env` (HealthAPI/healthchecks.io/Uptime Kuma) |
 
 Публикация MkDocs Pages уже включена (`ENABLE_DOCS_PAGES=true`): ежедневный `docs-check` идёт, вопрос по адресу и бюджету закрыт.
@@ -142,13 +148,13 @@ just smoke https://sreda.sielom.ru
 Q-1 для витрины закрыт 7 декабря 2026 года. DNS, HTTPS и ручной smoke
 проверены из внешней сети. [Подробности проверки](DEPLOYMENT.md).
 
-### Внешние / серверные
+## Блокирующие зависимости
 
 - **PR #16** — влит, `apps/site` в `main`; `build-site` больше не пропускается.
 - **ENABLE_DEPLOY** — включён (`true`), секреты и переменные environment заданы. `deploy.yml` в `main`, выкладка и smoke проходят.
 - **ADR 0006** — ресурсный gate v2 пройден (`PASS`); `--profile logs` оставлен, `sql` не включаем.
 - **#14** — Telegram-доставка подтверждена, два SLO-правила включены после gate. Независимая внешняя точка остаётся в #103.
-- **#105/#106** — repo-side готово в draft PR #133/#135; нужен review/merge, затем ручной Provenance-прогон.
+- **#105/#106** — repo-side готово; #105 ждёт ручного успешного Provenance-прогона на `main`, #106 закрывается после merge #135 и этого статус-PR.
 
 ## Правила работы
 
