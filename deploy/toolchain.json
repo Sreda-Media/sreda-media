@@ -3,7 +3,7 @@
   "description": "Expected tool pins for DevOps-owned scripts and workflows. Not an application lockfile.",
   "expected_pins": [
     "go install github.com/zricethezav/gitleaks/v8@v8.30.1",
-    "uvx --from mkdocs-material==9.8.2 mkdocs serve",
+    "uvx --with-requirements docs/requirements.txt mkdocs serve",
     "uvx --from mkdocs-material==9.8.2 mkdocs build",
     "go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12",
     "uvx --from zizmor==1.33.1 zizmor",

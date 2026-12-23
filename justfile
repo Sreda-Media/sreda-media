@@ -287,6 +287,23 @@ chaos-drill:
 sre-digest:
     python3 scripts/log_digest.py
 
+# Локальный HTTPS-preview статики (Caddy internal CA, самоподписанный сертификат).
+# Требует Docker и собранный apps/site/dist/ (just build-site).
+serve-https:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    DIST_DIR="${DIST_DIR:-apps/site/dist}"
+    if [ ! -f "$DIST_DIR/index.html" ]; then
+        echo "Нет $DIST_DIR/index.html. Сначала соберите статику: just build-site" >&2
+        exit 1
+    fi
+    echo "HTTPS preview: https://localhost:8443 (сертификат локальный, используйте curl -k)"
+    docker run --rm --name sreda-caddy-local \
+      -p 8443:8443 \
+      -v "$PWD/$DIST_DIR:/srv/sreda/current:ro" \
+      -v "$PWD/deploy/host/Caddyfile.dev:/etc/caddy/Caddyfile:ro" \
+      caddy:2-alpine
+
 # Быстрый read-only набор проверок без установки инструментов из сети.
 # Не замена `verify`: в него входят только скрипты, уже есть в main.
 verify-static:
@@ -296,4 +313,210 @@ verify-static:
     python3 scripts/check_runbook_commands.py
     uv run --with pyyaml==6.0.4 python scripts/check_ops_policy.py
     python3 scripts/audit_workflows.py
+    python3 scripts/check_tool_pins.py
+    python3 scripts/check_replica_templates.py
+    # workflows-lint stays in the author's `verify` and in workflows-lint.yml;
+    # this fast read-only set avoids toolchain writes and network installs.
+    uv run --with pyyaml==6.0.4 python -m unittest discover -s scripts -t scripts -p 'test_*.py'
     bash scripts/docs-build.sh
+
+# Нормализация вывода Astro в корневой dist для подписи и выкладки.
+stage-site:
+    bash scripts/stage-site.sh
+
+# Read-only проверка контракта артефакта; не входит в verify и ci.
+check-site-artifact:
+    python3 scripts/check_site_artifact.py
+
+# Сквозная локальная репетиция выкладки, без прода и гейтов; вне verify и CI.
+deploy-drill:
+    ./scripts/deploy-drill.sh
+
+# Аддитивный машиночитаемый контракт дриля; не входит в verify и CI.
+emit-drill-contract drill-id artifact-sha:
+    python3 scripts/emit_drill_contract.py "{{drill-id}}" --artifact-sha256 "{{artifact-sha}}" --checks "{{drill-id}}-checks.json" --out "{{drill-id}}-contract.json"
+
+verify-drill-contract path:
+    python3 scripts/verify_drill_contract.py "{{path}}"
+
+# Канонический дайджест дерева: стабилен к mtime и порядку обхода.
+canonical-tree-digest path:
+    python3 scripts/canonical_tree_digest.py "{{path}}"
+
+# Read-only защита ретенции: .last и минимальное число наборов не удаляются.
+retention-guard path:
+    python3 scripts/retention_guard.py "{{path}}"
+
+# Self-test аддитивного слоя доказательств; без сети и без прода.
+drill-contract-selftest:
+    python3 scripts/test_drill_contract.py
+
+# Read-only сравнение выданных байтов с ожидаемым SHA-256; вне verify и CI.
+verify-served-bytes url expected-sha:
+    python3 scripts/verify_served_bytes.py --url {{url}} --expected-sha256 {{expected-sha}}
+
+# Read-only аудит закреплённых версий инструментов; вне verify и CI.
+check-tool-pins:
+    python3 scripts/check_tool_pins.py
+
+# Единый аддитивный отчёт по пинам; вне verify и CI.
+audit-pins-report:
+    python3 scripts/audit_pins_report.py
+
+# Read-only ресурсный гейт ADR 0006 §4; без ENABLE_* и без required status.
+resource-gate:
+    python3 scripts/resource_gate.py
+
+# Read-only аудит завершённых backup-наборов; не удаляет и не восстанавливает.
+audit-backups path:
+    python3 scripts/audit_backups.py "{{path}}"
+
+# Синтетическая репетиция restore во временном каталоге, без прода и БД Ильи.
+restore-drill:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    python3 scripts/restore_drill.py --artifact-sha256 "${SREDA_ARTIFACT_SHA256:-$(printf 'a%.0s' {1..64})}"
+
+# Репетиция порядка ADR 0015; CMS-шаги честно помечены SKIP.
+release-rehearsal:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo "SKIP: migrate/seed — зона Ильи, ADR 0013/0015"
+    ./scripts/stage-site.sh
+    python3 scripts/check_site_artifact.py
+    python3 scripts/backup_drill.py 2>/dev/null || echo "SKIP: backup-drill недоступен"
+    ./scripts/deploy-drill.sh
+
+# Report-only агрегатор доказательств дрилей; не входит в verify и ci.
+drill-gate:
+    python3 scripts/aggregate_drill_reports.py --summary --allow-missing
+
+# Сравнение двух локальных деревьев по каноническому digest; только SIMULATED.
+mirror-verify primary standby:
+    python3 scripts/mirror_verify.py "{{primary}}" "{{standby}}"
+
+# Read-only проверка DRAFT-шаблонов топологии; без provisioning и DNS.
+check-replica-templates:
+    python3 scripts/check_replica_templates.py
+
+# Report-only проверка timeout/concurrency вне ci.yml.
+check-workflow-timeouts:
+    uv run --with pyyaml==6.0.4 python scripts/check_workflow_timeouts.py
+
+# Append a report-only failure event; never gates CI and never alerts.
+# Locking is best-effort: on non-POSIX hosts append is not atomic.
+record-failure drill-id reason:
+    python3 scripts/record_failure.py "{{drill-id}}" "{{reason}}"
+
+# Локальный наблюдаемый контур: только 127.0.0.1, без ENABLE_* и без прод-путей.
+obs-up:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if compgen -e | grep -q '^ENABLE_'; then
+        echo 'FAIL: ENABLE_* flags are set; local obs is not allowed' >&2
+        exit 1
+    fi
+    for key in BACKUP_ROOT RESTORE_TARGET SREDA_ROOT PGDATA SREDA_BACKUP_ROOT; do
+        value="${!key:-}"
+        case "$value" in
+            /srv|/srv/*|/etc|/etc/*|/var/lib/postgresql|/var/lib/postgresql/*)
+                echo "FAIL: $key points outside the local sandbox" >&2
+                exit 1
+                ;;
+        esac
+    done
+    : "${GRAFANA_ADMIN_PASSWORD:?set a dev-only GRAFANA_ADMIN_PASSWORD}"
+    COMPOSE_PROJECT_NAME=sreda-dev-obs docker compose -f deploy/dev/docker-compose.yml up -d --wait
+
+# Остановить только локальный проект sreda-dev-obs.
+obs-down:
+    COMPOSE_PROJECT_NAME=sreda-dev-obs docker compose -f deploy/dev/docker-compose.yml down
+
+# Read-only check: DEVOPS-STATUS header must match the current branch.
+check-status-freshness:
+    python3 scripts/check_status_freshness.py
+
+# Локальный CMS-стек (dev): конфиг и запуск без прода.
+dev-stack-up:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    env_file="deploy/dev/.env"
+    if [ ! -f "$env_file" ]; then
+        echo "Сначала: cp deploy/dev/.env.example deploy/dev/.env" >&2
+        exit 1
+    fi
+    docker compose -f deploy/dev/cms-compose.yml up -d --wait
+
+dev-stack-down:
+    docker compose -f deploy/dev/cms-compose.yml down --remove-orphans
+
+dev-stack-logs:
+    docker compose -f deploy/dev/cms-compose.yml logs --follow
+
+# Контракт health/logs CMS API; read-only.
+check-cms-health-contract:
+    python3 scripts/check_cms_health_contract.py
+    python3 scripts/check_log_schema.py
+
+# Read-only проверка гигиены CI-конфигурации.
+check-ci-hygiene:
+    python3 scripts/check_ci_hygiene.py
+
+# Read-only проверка мониторов Uptime Kuma как кода.
+check-uptime-kuma:
+    python3 scripts/check_uptime_kuma.py
+
+# Restic backup/restore/drill; DRY_RUN по умолчанию включён для restore и выключен для backup.
+restic-backup:
+    DRY_RUN="${DRY_RUN:-0}" bash scripts/restic-backup.sh
+
+restic-restore:
+    DRY_RUN="${DRY_RUN:-1}" bash scripts/restic-restore.sh
+
+restic-drill:
+    #!/usr/bin/env bash
+    bash scripts/restic-drill.sh
+    rc=$?
+    if [ "$rc" -eq 3 ]; then
+        exit 0
+    fi
+    exit "$rc"
+
+# k6 smoke: rc=3 означает «k6 недоступен», это не ошибка конфигурации.
+k6-site:
+    #!/usr/bin/env bash
+    DRY_RUN="${DRY_RUN:-0}" bash scripts/run-k6.sh site
+    rc=$?
+    if [ "$rc" -eq 3 ]; then exit 0; fi
+    exit "$rc"
+
+k6-api:
+    #!/usr/bin/env bash
+    DRY_RUN="${DRY_RUN:-0}" bash scripts/run-k6.sh cms-api
+    rc=$?
+    if [ "$rc" -eq 3 ]; then exit 0; fi
+    exit "$rc"
+
+# Профильный наблюдаемый стек и Glitchtip (ошибки) в deploy/observability.
+obs-stack-up:
+    docker compose -f deploy/observability/docker-compose.yml up -d
+
+obs-stack-down:
+    docker compose -f deploy/observability/docker-compose.yml down --remove-orphans
+
+obs-stack-ps:
+    docker compose -f deploy/observability/docker-compose.yml ps
+
+glitchtip-up:
+    docker compose -f deploy/observability/docker-compose.yml --profile errors up -d
+
+glitchtip-down:
+    docker compose -f deploy/observability/docker-compose.yml --profile errors down --remove-orphans
+
+# Uptime Kuma локально.
+uptime-up:
+    docker compose -f deploy/uptime-kuma/docker-compose.yml up -d
+    echo "Uptime Kuma: http://127.0.0.1:3001"
+
+uptime-down:
+    docker compose -f deploy/uptime-kuma/docker-compose.yml down --remove-orphans

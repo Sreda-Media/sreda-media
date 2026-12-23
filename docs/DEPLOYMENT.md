@@ -91,7 +91,7 @@ curl -I http://sreda.example.ru      # должен быть 308/301 на https
 curl -I https://sreda.example.ru     # 200, сертификат Let's Encrypt
 ```
 
-Локальный self-signed preview (без публичного DNS) — отдельный контур: `deploy/host/Caddyfile.dev` + `just serve-https` (см. PR/ветку local HTTPS).
+Локальный self-signed preview (без публичного DNS) — отдельный контур: `deploy/host/Caddyfile.dev` + `just serve-https` (см. раздел ниже).
 
 ## Локальный HTTPS (автоподписывающийся сертификат)
 
