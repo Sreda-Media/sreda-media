@@ -1,0 +1,25 @@
+---
+import { date, href, type Material } from "../materials";
+interface Props {
+  items: Material[];
+}
+const { items } = Astro.props;
+---
+
+<ul class="divide-y divide-divider">
+  {items.map((item) => (
+    <li class="grid gap-2 py-6">
+      <p class="text-sm text-muted">
+        {item.kind === "video" ? "Видео" : "Статья"} ·{" "}
+        <time datetime={item.published_at}>
+          {date.format(new Date(item.published_at))}
+        </time>
+      </p>
+      <h2 class="text-2xl font-semibold">
+        <a class="text-link hover:underline" href={href(item)}>
+          {item.title}
+        </a>
+      </h2>
+    </li>
+  ))}
+</ul>

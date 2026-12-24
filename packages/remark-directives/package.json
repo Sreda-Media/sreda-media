@@ -1,0 +1,11 @@
+{
+  "name": "@sreda/remark-directives",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./index.js",
+  "dependencies": {
+    "remark-directive": "^4.0.0",
+    "unist-util-visit": "^5.0.0"
+  }
+}

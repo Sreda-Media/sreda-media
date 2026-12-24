@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./reading.css";
 
 @font-face {
   font-family: Unbounded;

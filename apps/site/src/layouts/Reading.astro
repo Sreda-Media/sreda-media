@@ -1,0 +1,14 @@
+---
+import SiteLayout from "./SiteLayout.astro";
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+---
+
+<SiteLayout title={title + " — Среда"} description={description ?? title}>
+  <div class="mx-auto grid w-full max-w-[72ch] min-w-0 grid-cols-1 gap-6 px-5 py-10 wrap-anywhere md:py-16">
+    <slot />
+  </div>
+</SiteLayout>

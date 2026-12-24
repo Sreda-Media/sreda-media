@@ -1,0 +1,27 @@
+---
+import Reading from "../../layouts/Reading.astro";
+import MaterialList from "../../components/MaterialList.astro";
+import { rubrics } from "../../catalog";
+import { materials } from "../../materials";
+export async function getStaticPaths() {
+  const entries = await materials();
+  return Object.entries(rubrics).map(([slug, name]) => ({
+    params: { slug },
+    props: {
+      name,
+      items: entries
+        .filter(({ data }) => data.rubric_id === slug)
+        .map((entry) => entry.data),
+    },
+  }));
+}
+const { name, items } = Astro.props;
+---
+
+<Reading title={name}>
+  <a class="text-link underline" href="/rubrics/">
+    Все рубрики
+  </a>
+  <h1 class="text-4xl font-bold">{name}</h1>
+  {items.length ? <MaterialList items={items} /> : <p>Пока нет материалов</p>}
+</Reading>
