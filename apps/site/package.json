@@ -4,13 +4,17 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "astro dev",
+    "test": "node --test tests/*.test.mjs",
     "build": "astro build",
+    "preview": "astro preview",
     "format": "prettier --write src astro.config.mjs package.json tsconfig.json .prettierrc.json README.md",
     "format:check": "prettier --check src astro.config.mjs package.json tsconfig.json .prettierrc.json README.md"
   },
   "author": "NikkiShuRA",
   "type": "module",
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@sreda/remark-directives": "workspace:*",
     "astro": "^7.4.7"
   },
   "devDependencies": {

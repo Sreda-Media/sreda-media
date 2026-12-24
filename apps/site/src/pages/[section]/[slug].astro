@@ -1,0 +1,80 @@
+---
+import { render } from "astro:content";
+import { videoPlayer } from "@sreda/remark-directives";
+import Reading from "../../layouts/Reading.astro";
+import { authors, rubrics } from "../../catalog";
+import { materials, date } from "../../materials";
+export async function getStaticPaths() {
+  return (await materials()).map((entry) => ({
+    params: {
+      section: entry.data.kind === "article" ? "articles" : "videos",
+      slug: entry.data.slug,
+    },
+    props: { entry },
+  }));
+}
+const { entry } = Astro.props;
+const { data } = entry;
+const player = data.kind === "video" ? videoPlayer(data.payload.url) : null;
+const { Content } = await render(entry);
+---
+
+<Reading
+  title={data.title}
+  description={
+    data.kind === "video" ? data.payload.description : data.cover.alt
+  }
+>
+  <article class="grid min-w-0 grid-cols-1 gap-6">
+    <header class="grid gap-4">
+      <a
+        class="w-fit text-link underline"
+        href={"/rubrics/" + data.rubric_id + "/"}
+      >
+        {rubrics[data.rubric_id]}
+      </a>
+      <h1 class="text-[clamp(2rem,5vw,3rem)] leading-tight font-bold text-balance">
+        {data.title}
+      </h1>
+      <p class="text-muted">
+        {data.author_ids.map((id) => authors[id]).join(", ")} ·{" "}
+        <time datetime={data.published_at}>
+          {date.format(new Date(data.published_at))}
+        </time>
+      </p>
+    </header>
+    {data.cover && (
+      <img
+        class="w-full rounded-xl"
+        src={"/" + data.cover.path}
+        alt={data.cover.alt}
+        width="960"
+        height="540"
+        fetchpriority="high"
+      />
+    )}
+    {data.kind === "video" && player ? (
+      <>
+        <iframe
+          class="aspect-video h-auto w-full"
+          src={player.embed}
+          title={data.title}
+          width="960"
+          height="540"
+          loading="lazy"
+          allowfullscreen
+        ></iframe>
+        {player.vkHref && (
+          <a class="w-fit text-link underline" href={player.vkHref}>
+            Открыть в VK Видео
+          </a>
+        )}
+        <p>{data.payload.description}</p>
+      </>
+    ) : (
+      <div class="prose-sreda">
+        <Content />
+      </div>
+    )}
+  </article>
+</Reading>
