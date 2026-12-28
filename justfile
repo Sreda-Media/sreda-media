@@ -204,6 +204,7 @@ build-site: check-content
     test -f docs/adr/0014-cross-stack-content-contract.md
     if [ -d apps/site ]; then
         pnpm --filter site build
+        pnpm --filter site test:dist
         rm -rf dist
         cp -R apps/site/dist dist
     else

@@ -3,6 +3,7 @@ import { render } from "astro:content";
 import { videoPlayer } from "@sreda/remark-directives";
 import Reading from "../../layouts/Reading.astro";
 import { authors, rubrics } from "../../catalog";
+import { materialDescription } from "../../lib/material-description";
 import { materials, date } from "../../materials";
 export async function getStaticPaths() {
   return (await materials()).map((entry) => ({
@@ -21,9 +22,10 @@ const { Content } = await render(entry);
 
 <Reading
   title={data.title}
-  description={
-    data.kind === "video" ? data.payload.description : data.cover.alt
-  }
+  description={materialDescription(entry)}
+  ogType={data.kind === "video" ? "video.other" : "article"}
+  coverPath={data.cover?.path}
+  rubricId={data.rubric_id}
 >
   <article class="grid min-w-0 grid-cols-1 gap-6">
     <header class="grid gap-4">
