@@ -252,7 +252,7 @@ Workflow `Deploy CMS staging` запускается автоматически 
 тестовые секреты в `~/sreda-cms-staging/.env`, снимает логический бэкап
 перед миграциями и выкладывает релизы в отдельных каталогах.
 
-Для стенда `cms.sr3da.ru` используйте `CMS_STAGING_ORIGIN=https://cms.sr3da.ru`
+Для стенда `staging.sreda.sielom.ru` используйте `CMS_STAGING_ORIGIN=https://staging.sreda.sielom.ru`
 и `CMS_STAGING_EDGE=--behind-nginx`. Приватный ключ из Environment должен
 соответствовать отдельному открытому ключу в `authorized_keys` пользователя
 выкладки. В `CMS_STAGING_KNOWN_HOSTS` укажите проверенную строку хост-ключа

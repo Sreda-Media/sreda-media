@@ -125,7 +125,7 @@ Loki для CMS staging работает в Compose-проекте PyBot. Пос
 командой `docker compose -p pybot ps loki` в каталоге PyBot.
 
 Для проверки доставки выполните GET на
-`https://cms.sr3da.ru/api/v1/users/` без учётных данных. Сохраните время,
+`https://staging.sreda.sielom.ru/api/v1/users/` без учётных данных. Сохраните время,
 HTTP-статус и заголовок `X-Request-Id`. Найдите `request_finished` с этим
 ID в stdout CMS и затем в Loki за окно проверки.
 
