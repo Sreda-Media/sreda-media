@@ -1,16 +1,28 @@
 # Uptime Kuma для мониторинга витрины (issue #14, этап 0.1).
 # Секреты и токен Telegram задаются в UI после первого запуска, в репозитории их нет.
+# Образ закреплён на проверенной версии 1.23.16 с digest из Docker Hub.
 services:
   uptime-kuma:
-    image: louislam/uptime-kuma:1
+    image: louislam/uptime-kuma:1.23.16@sha256:431fee3be822b04861cf0e35daf4beef6b7cb37391c5f26c3ad6e12ce280fe18
     container_name: sreda-uptime-kuma
     restart: unless-stopped
     ports:
       - "127.0.0.1:3001:3001"
+    extra_hosts:
+      - "sreda.sielom.ru:host-gateway"
+      - "staging.sreda.sielom.ru:host-gateway"
     volumes:
       - uptime-kuma-data:/app/data
     environment:
       TZ: Asia/Yekaterinburg
+      # Telegram Bot API с хоста недоступен напрямую: Kuma шлёт уведомления
+      # через тот же proxy, что и Grafana. Значения задаются серверным env/override.
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      # Проверки витрины идут напрямую на локальный Caddy/nginx (host-gateway),
+      # иначе HTTPS-проба через proxy упирается в quirks TLS-агента Kuma.
+      NO_PROXY: ${NO_PROXY:-localhost},sreda.sielom.ru,staging.sreda.sielom.ru
+      no_proxy: ${no_proxy:-localhost},sreda.sielom.ru,staging.sreda.sielom.ru
 
 volumes:
   uptime-kuma-data:

@@ -33,6 +33,7 @@ jobs:
       tests_needed: ${{ steps.detect.outputs.tests_needed }}
       cms_api_needed: ${{ steps.detect.outputs.cms_api_needed }}
       log_schema_needed: ${{ steps.detect.outputs.log_schema_needed }}
+      observability_needed: ${{ steps.detect.outputs.observability_needed }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -61,6 +62,7 @@ jobs:
           tests_needed=false
           cms_api_needed=false
           log_schema_needed=false
+          observability_needed=false
           # ADR 0007: общие пакеты и контракт потребляются и site, и cms-web —
           # проверяются все существующие потребители, а не только один.
           shared='^packages/|^docs/adr/0014-cross-stack-content-contract\.md$|^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$|^package\.json$'
@@ -94,11 +96,17 @@ jobs:
           if [ "${FORCE_TESTS:-false}" = "true" ] || grep -Eq "$log_paths" changed.txt; then
             log_schema_needed=true
           fi
+          obs_paths='^deploy/(observability|uptime-kuma)/|^scripts/(.*observability|.*uptime[-_]kuma|check-grafana|render-prometheus|check_alert_rules|check_alert_runbooks|check_slo)\.'
+          obs_paths="$obs_paths"'|^scripts/tests/.*(kuma|observability|check_grafana|render_prometheus)|^\.github/workflows/(ci|ops-checks|observability-deploy)\.yml$|^justfile$'
+          if [ "${FORCE_TESTS:-false}" = "true" ] || grep -Eq "$obs_paths" changed.txt; then
+            observability_needed=true
+          fi
           {
             echo "site_needed=$site_needed"
             echo "tests_needed=$tests_needed"
             echo "cms_api_needed=$cms_api_needed"
             echo "log_schema_needed=$log_schema_needed"
+            echo "observability_needed=$observability_needed"
           } >> "$GITHUB_OUTPUT"
 
   workflows-lint:
@@ -119,7 +127,10 @@ jobs:
 
   ops-checks:
     name: Ops checks
+    needs: changes
     uses: ./.github/workflows/ops-checks.yml # zizmor: ignore[self-repository]
+    with:
+      observability: ${{ needs.changes.outputs.observability_needed == 'true' }}
 
   tests:
     name: CMS Web

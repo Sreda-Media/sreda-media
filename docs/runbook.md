@@ -79,55 +79,125 @@ bash ~/sreda-production/deploy-static.sh verify https://sreda.sielom.ru ~/sreda-
 5. При недоступности VPS целиком — использовать независимую точку проверки (внешний мониторинг); она ещё не настроена, это открытая зависимость этапа 0.1 (#14).
 6. После восстановления записать причину, действие и время восстановления в карточку.
 
-## 7. Мониторинг (этап 0.1, план)
+## 7. Мониторинг и наблюдаемость
 
-Целевой стек: Uptime Kuma для HTTP(S)-проверки витрины и уведомлений в Telegram; Grafana + Alloy + Loki для логов, GlitchTip для исключений (#14). На текущем этапе рабочий сайт/тестовый адрес ещё не зафиксирован, поэтому конкретные URL и порты в этот runbook не вписываются до завершения Q-1.
+Наблюдаемость Sreda — самостоятельный стек:
+Uptime Kuma проверяет доступность витрины (`https://sreda.sielom.ru`,
+staging `https://staging.sreda.sielom.ru`), Grafana + Alloy + Loki собирают
+логи, Prometheus с профилем `logs` выполняет внешнюю пробу
+`sreda-external`, GlitchTip отвечает за исключения (#14).
+Автоматическая доставка конфигураций описана в
+[monitoring.md](monitoring.md#автоматическая-cd-наблюдаемости).
 
 Базовый контур логирования **включён по умолчанию**: Loki + Alloy + Grafana
-поднимаются из `deploy/observability/docker-compose.yml` без дополнительных
-профилей. Alloy собирает Caddy и Docker stdout без сэмплирования; локальная разработка
-и CI этого compose не требуют. Prometheus, node_exporter, PostgreSQL и GlitchTip остаются
-под profiles. Схема SQL — `deploy/observability/schema.sql`, дашборд —
-`deploy/observability/grafana-dashboards/overview.json`, контракт логов проверяется
-через отдельный path-aware job `log-schema` в `ci.yml` (локально — `just check-logs` в составе `just verify`). Решение по Kafka и триггеры
-его возврата описаны в ADR 0005. `serv` не используется. В проде переопределяем
-секреты через env.
+поднимаются из `deploy/observability/docker-compose.yml` (Compose-проект
+`sreda-observability`) без дополнительных профилей. Alloy собирает Caddy и
+Docker stdout без сэмплирования; локальная разработка и CI этого compose не
+требуют. Prometheus, node_exporter, PostgreSQL и GlitchTip остаются под
+profiles. Схема SQL — `deploy/observability/schema.sql`, дашборд —
+`deploy/observability/grafana-dashboards/overview.json`, контракт логов
+проверяется через отдельный path-aware job `log-schema` в `ci.yml`
+(локально — `just check-logs` в составе `just verify`). Решение по Kafka и
+триггеры его возврата описаны в ADR 0005. `serv` не используется.
+
+Серверные секреты хранятся только в `.env` на VPS (права `0600`, владелец
+`root`): для наблюдаемости — `/srv/sreda/observability-cd/shared/observability/.env`
+с `SREDA_SITE_URL`, паролями Grafana/PostgreSQL, Telegram и proxy; для Kuma
+при необходимости — `/srv/sreda/observability-cd/shared/uptime-kuma/.env` с
+теми же proxy-переменными. Пути явно передаются в `docker compose` через
+`--env-file`.
 
 Grafana provisioning лежит строго в подпапках
 `deploy/observability/grafana-provisioning/{datasources,dashboards,alerting}/`.
-После ресурсного gate задайте `SREDA_SITE_URL` в серверном `.env` (права 0600).
-После каждой синхронизации каталога заново отрендерите конфигурацию перед запуском Prometheus.
-В каталоге проекта выполните `(set -a; . ./.env; envsubst '${SREDA_SITE_URL}' < prometheus-external.yml.template > prometheus.yml)` и `docker compose --profile logs config -q`.
-На общем хосте отмените публикацию портов 9090 и 9100 через `!reset []` в override. В `extra_hosts` blackbox-exporter сопоставьте имя из URL с `host-gateway`. Так проверяются TLS и Caddy с хоста.
-Запустите Loki, Grafana и три сервиса профиля logs по именам. При повторном рендере пересоздайте сервис Prometheus, чтобы обновился файловый bind mount.
-Проверьте конфиг командой `docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml`.
-В том же контейнере запросите через `promtool query instant http://127.0.0.1:9090` метрики `up`, `probe_success` и `probe_http_status_code` с селектором `{job="sreda-external"}`. Ожидаются 1, 1 и 200 для выбранного URL. Проверьте панели обоих SLO-дашбордов через datasource Grafana.
+Telegram contact point `sreda-telegram` и политики уже входят в основной
+`deploy/observability/docker-compose.yml`; достаточно заполнить серверный
+`.env` и пересоздать Grafana:
 
-После заполнения двух Telegram-переменных добавьте `docker-compose.telegram.yml` в серверный `COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.telegram.yml`. Проверьте `docker compose config -q` и пересоздайте только Grafana через `docker compose up -d --no-deps --force-recreate grafana`. Секреты передаются только из серверного env.
-Проверьте бота и чат, выполните один тест contact point, затем создайте временное правило с уникальным названием, `vector(1)` и `enabled="true"`. Сверьте Firing в целевом чате, переключите выражение на `vector(0)`, дождитесь Resolved и удалите правило. Проверьте отсутствие дублей за интервал группировки 5 минут. При неопределённом исходе отправки сначала сверьте чат.
-Только после этой проверки включайте два правила сгорания бюджета. Все остальные события попадают в круглосуточно заглушённую ветку.
+```bash
+cd /srv/sreda/observability-cd/current/deploy/observability
+docker compose --env-file /srv/sreda/observability-cd/shared/observability/.env --profile logs config -q
+docker compose --env-file /srv/sreda/observability-cd/shared/observability/.env --profile logs up -d --no-deps --force-recreate grafana
+```
 
-Репетиция канала — `uvx --from rust-just just alert-drill`: тот же статический контроль плюс тестовая запись в Loki и проверка, что она читается запросом. Если локальный Loki не поднят, инъекция честно пропускается, а статическая проверка всё равно обязательна. Правила при этом остаются отключёнными. Здоровье уже поднятого контура проверяется командой `just obs-health` — это только чтение `docker compose ps` и HTTP-эндпоинтов; `DRY_RUN=1` печатает план без обращений.
+При CD конфигурация Prometheus с внешней пробой генерируется приёмником в
+`/srv/sreda/observability-cd/shared/overrides/prometheus.yml` из
+`prometheus.yml` релиза и `prometheus-external.yml.template`, а
+`shared/overrides/observability.yml` монтирует её в контейнер. Приёмник
+также обновляет копии `alloy-config*.alloy` и symlink-каталог
+`shared/overrides/container-logs` и пересоздаёт Alloy/Prometheus после
+применения. Не заменяйте эти файлы вручную без повторного запуска
+deployment. На общем хосте
+отмените публикацию портов 9090 и 9100 через `!reset []` в override; в
+`extra_hosts` blackbox-exporter сопоставьте имя из URL с `host-gateway`,
+чтобы проверялись TLS и Caddy с хоста.
 
-При настройке мониторинга обязательны: дедупликация уведомлений, защита от alert storm, проверка восстановления после недоступности, документирование ограничения при падении VPS и фактические расходы (память/CPU/диск/стоимость).
+Проверьте конфигурацию и мониторинг через `docker compose exec` в проекте
+наблюдаемости:
+
+```bash
+cd /srv/sreda/observability-cd/current/deploy/observability
+docker compose --env-file /srv/sreda/observability-cd/shared/observability/.env --profile logs exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+docker compose --env-file /srv/sreda/observability-cd/shared/observability/.env --profile logs exec -T prometheus promtool query instant http://127.0.0.1:9090 up
+docker compose --env-file /srv/sreda/observability-cd/shared/observability/.env --profile logs ps
+```
+
+Для `sreda-external` ожидаются `up=1`, `probe_success=1` и
+`probe_http_status_code=200` для `https://sreda.sielom.ru/`; проверьте
+панели обоих SLO-дашбордов через datasource Grafana. Grafana health
+доступна по `http://127.0.0.1:3000/api/health`, Kuma — по
+`http://127.0.0.1:3001/`.
+
+Проверьте бота и чат одним тестом contact point, затем временным правилом с
+уникальным названием, `vector(1)` и `enabled="true"` (Firing → `vector(0)` →
+Resolved, без дублей за 5 минут); при неопределённом исходе отправки сначала
+сверьте чат. Автоматический deployment тестовые Telegram-сообщения не
+отправляет. Постоянные уведомления двух burn-rate правил уже включены;
+остальные события попадают в круглосуточно заглушённую ветку.
+
+Репетиция канала — `uvx --from rust-just just alert-drill`: статический
+контроль плюс тестовая запись в Loki (если локальный Loki не поднят,
+инъекция пропускается). Здоровье контура проверяется `just obs-health` —
+только чтение `docker compose ps` и HTTP-эндпоинтов; `DRY_RUN=1` печатает
+план без обращений.
+
+Мониторы Uptime Kuma (`sreda-main` → HTTP 200, `sreda-404` → HTTP 404,
+интервал 60 с, уведомление `telegram-sreda`) синхронизируются из
+`deploy/uptime-kuma/monitors.json` через `provision-uptime-kuma.sh` /
+`sync-uptime-kuma.py`. Ручной план без записи и ручной rollback наблюдаемости
+описаны в [monitoring.md](monitoring.md#ручной-dry-run-и-принудительная-выкладка)
+и [monitoring.md](monitoring.md#диагностика-отказа-и-ручной-rollback).
+Перед включением CD выполните `just check-observability-deploy` и
+`just check-kuma-api`.
+
+При настройке мониторинга обязательны: дедупликация уведомлений, защита от
+alert storm, проверка восстановления после недоступности, документирование
+ограничения при падении VPS и фактические расходы
+(память/CPU/диск/стоимость).
 
 
-### Общий Loki на club-server
+### Loki на club-server
 
-Loki для CMS staging работает в Compose-проекте PyBot. После переименования
-контейнер называется `sreda-loki`. Alloy и Grafana используют сетевой адрес
-`http://loki:3100`, а история хранится в volume `pybot_loki_data_prod`.
+Loki работает в собственном Compose-проекте наблюдаемости Sreda
+(`sreda-observability`). Alloy и Grafana обращаются к `http://loki:3100`,
+история хранится в volume `loki-data` этого проекта. Фактические имена
+проекта и volume сверяются при подключении CD по
+[инструкции наблюдаемости](monitoring.md#первичная-настройка-vps).
 
-Проверка из сети клиента: `docker exec pybot-grafana-1 wget -qO- http://loki:3100/ready`.
-После изменения повторяйте её раз в минуту пять минут. Для ответа `503`
-сохраните UTC-время и тело, проверьте `docker logs --since 10m sreda-loki`,
-состояние контейнера и свободное место. До переименования имя можно получить
-командой `docker compose -p pybot ps loki` в каталоге PyBot.
+Проверяйте `curl --fail http://127.0.0.1:3100/ready` на VPS. После изменения
+повторяйте проверку раз в минуту пять минут. При ответе `503` сохраните
+UTC-время и тело ответа. В проекте наблюдаемости проверьте состояние и
+логи через `docker compose exec`/`logs`:
+
+```bash
+cd /srv/sreda/observability-cd/current/deploy/observability
+docker compose --env-file /srv/sreda/observability-cd/shared/observability/.env --profile logs ps loki
+docker compose --env-file /srv/sreda/observability-cd/shared/observability/.env --profile logs logs --since 10m loki
+```
 
 Для проверки доставки выполните GET на
-`https://staging.sreda.sielom.ru/api/v1/users/` без учётных данных. Сохраните время,
-HTTP-статус и заголовок `X-Request-Id`. Найдите `request_finished` с этим
-ID в stdout CMS и затем в Loki за окно проверки.
+`https://staging.sreda.sielom.ru/api/v1/users/` без учётных данных.
+Сохраните время, HTTP-статус и заголовок `X-Request-Id`. Найдите
+`request_finished` с этим ID в stdout CMS и затем в Loki за окно проверки.
 
 ```logql
 {compose_project="sreda-cms-staging",service="cms-api"}
@@ -236,6 +306,8 @@ CONFIRM=1 just restore-obs <UTC-метка>
 Резервная репетиция `just backup-drill` запускается ночью workflow `backup-drill.yml` (только `DRY_RUN`, вне обязательного статуса). Документация проверяется ежедневно заданием `docs-check` в `docs-pages.yml` через `mkdocs build --strict` без публикации; та же strict-сборка входит в `just verify` через `just docs-build` и работает во временном каталоге.
 
 Выкладка описана кодом в `.github/workflows/deploy.yml`: при push в main с изменениями `apps/site/**` (а также вручную через `workflow_dispatch`) собирается витрина, Environment `sreda-production`, подготовка хэша/подписи (`sign-artifact.sh`), сверка (`verify-artifact.sh`), передача артефакта на сервер по SSH ключом `SREDA_DEPLOY_KEY` в приёмник `ci-deploy.sh` (forced command: ключ может только распаковать артефакт и переключить `current`), затем smoke на `https://sreda.sielom.ru`. Хост закреплён в `SREDA_DEPLOY_KNOWN_HOSTS`. Workflow ничего не публикует без `ENABLE_DEPLOY=true`; ручной запуск по умолчанию dry-run, выкладка — только при явном `dry_run=false`. Smoke отдельно запускается командой `just smoke <url>`: главная ожидает 200, несуществующая страница 404, при заданном `SREDA_SMOKE_MARKER` проверяется маркер контента.
+
+Автоматическая выкладка наблюдаемости и Uptime Kuma — `.github/workflows/observability-deploy.yml`. Push в `main` с изменениями конфигураций проходит валидацию и архивирование, затем после `ENABLE_OBSERVABILITY_DEPLOY=true` передаёт архив по SSH в ограниченный приёмник на VPS с environment `observability-production`; ручной запуск по умолчанию выполняет dry-run без SSH. При ошибке приёмник возвращает предыдущий релиз и завершает deployment ненулевым кодом. Откат вручную, диагностика, расположение серверных `.env`/overrides и отключение автовыкладки описаны в [monitoring.md](monitoring.md#диагностика-отказа-и-ручной-rollback).
 
 Репетиция provisioning алертов по расписанию — `alert-drill.yml` (по понедельникам, `continue-on-error`, проверяет provisioning без изменения маршрутов). Конфигурация Docker Compose и корневого `Dockerfile` проверяется неблокирующими шагами в `supply-chain.yml` (`docker compose config` и hadolint). Dependency review и OSV-сканирование работают в отдельном неблокирующем `dependency-review.yml` и не влияют на обязательный статус `ci`.
 
