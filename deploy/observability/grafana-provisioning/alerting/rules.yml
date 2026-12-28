@@ -40,8 +40,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: OK
@@ -89,8 +88,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: OK
@@ -138,8 +136,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: OK
@@ -187,8 +184,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: OK
@@ -236,8 +232,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: OK
@@ -285,8 +280,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: OK
@@ -334,8 +328,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: OK
@@ -479,8 +472,7 @@ groups:
               expression: A
               intervalMs: 1000
               maxDataPoints: 43200
-              reducer:
-                type: last
+              reducer: last
               refId: B
               type: reduce
         noDataState: NoData

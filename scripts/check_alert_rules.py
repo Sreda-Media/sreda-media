@@ -145,8 +145,8 @@ def check_rules() -> int:
                 fail(f"{uid}: неизвестный тип B {model_type!r}")
             if model_type == "reduce":
                 reducer = model_b.get("reducer")
-                if not isinstance(reducer, dict) or not reducer.get("type"):
-                    fail(f"{uid}: reduce B требует reducer.type")
+                if not isinstance(reducer, str) or not reducer:
+                    fail(f"{uid}: reduce B требует строковый reducer")
             for key in ("title", "annotations"):
                 if not rule.get(key):
                     fail(f"{uid}: нет {key}")
