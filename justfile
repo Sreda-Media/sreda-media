@@ -4,7 +4,7 @@ set shell := ["bash", "-uc"]
 
 # Всё сразу: полный локальный gate. В CI те же рецепты идут отдельными job;
 # часть (check-logs, api-check, build-site, tests) запускается path-aware.
-verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-runbook audit-workflows docs-build install lint-web lint-site types test-web test-site build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
+verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-observability-deploy check-runbook audit-workflows docs-build install lint-web lint-site types test-web test-site build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
     @echo "just verify: все проверки пройдены"
 
 # Зависимости чистого checkout (pnpm workspaces + uv workspace).
@@ -65,6 +65,17 @@ check-alert-runbooks:
 # Конфигурация Uptime Kuma как код: мониторы 200/404, Telegram, интервал >=30.
 check-uptime:
     python3 scripts/check_uptime_config.py
+
+# Проверки приёмника, конфигураций и архива CD без Docker и production-доступа.
+check-observability-deploy:
+    bash scripts/check-observability-deploy.sh
+
+check-observability-compose:
+    docker compose --env-file deploy/observability/.env.example --profile '*' -f deploy/observability/docker-compose.yml config --quiet
+    docker compose --env-file /dev/null --profile '*' -f deploy/uptime-kuma/docker-compose.yml config --quiet
+
+check-kuma-api:
+    bash scripts/tests/test_kuma_integration.sh
 
 # Хостовые шаблоны Caddy/Docker/journald как код.
 check-host-config:

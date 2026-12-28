@@ -116,7 +116,7 @@ CI проверяет сборку образа и конфигурацию Djan
 с реальным BotFather и отсутствие контрольных значений `code`, `state` и
 `error_description` в stdout Caddy и Loki.
 
-Журнальная часть AC-6 прошла на `cms.sr3da.ru` 7 декабря 2026 года.
+Журнальная часть AC-6 прошла на `staging.sreda.sielom.ru` 7 декабря 2026 года.
 Окно поиска на сервере началось в 07:20:49 UTC. Оба синтетических GET
 на `/api/v1/auth/telegram/callback/` вернули `400`. По ответному
 `X-Request-Id` в stdout Caddy и в Loki найдено по одной access-записи:

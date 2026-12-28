@@ -1,0 +1,7 @@
+# Runtime dependencies for the observability receiver helpers on the VPS.
+# Install into /srv/sreda/observability-cd/bin/kuma-venv with root ownership.
+python-socketio==5.20.0
+requests==2.34.2
+certifi==2026.11.20
+idna==3.22
+PyYAML==6.0.4
