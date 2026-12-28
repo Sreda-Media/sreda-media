@@ -27,6 +27,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Setup just
         uses: ./.github/actions/setup-just # zizmor: ignore[self-repository]
+      - name: Test site
+        run: just test-site
       - name: Build site
         run: just build-site
       - name: Check artifact directory

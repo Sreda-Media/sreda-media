@@ -203,6 +203,9 @@ importers:
       '@radix-ui/react-slot':
         specifier: ^1.1.0
         version: 1.5.0(@types/react@18.3.31)(react@18.3.1)
+      '@sreda/remark-directives':
+        specifier: workspace:*
+        version: link:../../packages/remark-directives
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -316,6 +319,9 @@ importers:
       remark-directive:
         specifier: ^4.0.0
         version: 4.0.0
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
       unist-util-visit:
         specifier: ^5.0.0
         version: 5.2.0
