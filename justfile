@@ -4,7 +4,7 @@ set shell := ["bash", "-uc"]
 
 # Всё сразу: полный локальный gate. В CI те же рецепты идут отдельными job;
 # часть (check-logs, api-check, build-site, tests) запускается path-aware.
-verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-runbook audit-workflows docs-build install lint-web types test-web test-site build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
+verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-runbook audit-workflows docs-build install lint-web lint-site types test-web test-site build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
     @echo "just verify: все проверки пройдены"
 
 # Зависимости чистого checkout (pnpm workspaces + uv workspace).
@@ -150,13 +150,17 @@ release-manifest path:
 release-readiness:
     uv run --with pyyaml==6.0.4 python scripts/release_readiness.py
 
-# Линтеры кода: Python (ruff) и JS/TS (Biome).
+# Линтеры кода: Ruff для Python, Biome для CMS Web и ESLint для витрины.
 lint:
     uv run --project apps/cms-api ruff check apps/cms-api
     just lint-web
+    just lint-site
 
 lint-web:
     pnpm --filter @sreda/cms-web check
+
+lint-site:
+    pnpm --filter site lint
 
 # Валидация конфигурационных файлов репозитория.
 config-lint:

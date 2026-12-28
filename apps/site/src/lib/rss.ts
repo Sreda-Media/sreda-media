@@ -4,7 +4,7 @@ import { href } from "../materials";
 import { materialDescription } from "./material-description";
 
 const invalidXmlCharacter =
-  /[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u;
+  /[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u;
 
 function escapeXml(value: string) {
   if (invalidXmlCharacter.test(value)) {
