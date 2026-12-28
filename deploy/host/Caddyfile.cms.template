@@ -96,7 +96,7 @@ import cms-log-redaction.snippet
 	handle /admin {
 		redir /admin/ 308
 	}
-	@djangoAdmin path /admin/* /static/admin/*
+	@djangoAdmin path /admin/* /static/*
 	handle @djangoAdmin {
 		reverse_proxy {{CMS_API_UPSTREAM}} {
 			import cms-django-request
