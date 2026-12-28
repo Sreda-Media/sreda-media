@@ -10,6 +10,7 @@ from dmr.settings import Settings
 
 from .observability import django_logging
 from .runtime import get_settings
+from .unfold import UNFOLD as UNFOLD
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 # settings.py лежит в backend/config/, поэтому BASE_DIR указывает на папку backend/
@@ -39,6 +40,8 @@ INSTALLED_APPS = [
     "apps.accounts",
     # Django-modern-rest (необходим для статики и шаблонов Swagger UI / OpenAPI)
     "dmr",
+    # Тема технической админки (должна идти до django.contrib.admin)
+    "unfold",
     # Стандартные приложения Django
     "django.contrib.admin",
     "django.contrib.auth",
