@@ -4,7 +4,7 @@ set shell := ["bash", "-uc"]
 
 # Всё сразу: полный локальный gate. В CI те же рецепты идут отдельными job;
 # часть (check-logs, api-check, build-site, tests) запускается path-aware.
-verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-runbook audit-workflows docs-build install lint-web types test-web build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
+verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-runbook audit-workflows docs-build install lint-web types test-web test-site build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
     @echo "just verify: все проверки пройдены"
 
 # Зависимости чистого checkout (pnpm workspaces + uv workspace).
@@ -181,12 +181,16 @@ build-web: install
     pnpm --filter @sreda/cms-web build
 
 # Тесты доступных компонентов.
-test: install test-web
+test: install test-web test-site
     # cms-api: тесты из PR #42 пока не в main (stacked PR на chore/27-cms-foundation-base).
     if [ -d apps/cms-api/tests ]; then uv run --project apps/cms-api python -m pytest apps/cms-api/tests -q; else echo "cms-api: тестов пока нет в main (PR #42)"; fi
 
 test-web:
     pnpm --filter @sreda/cms-web test
+
+# Общие remark-плагины и fixtures: тесты витрины (Astro loader + директивы).
+test-site:
+    pnpm --filter site test
 
 # Покрытие: реальный сбор через scripts/collect_coverage.sh, неблокирующе.
 cov: coverage
