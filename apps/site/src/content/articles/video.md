@@ -7,5 +7,5 @@ id: video-001
 rubric_id: history
 author_ids: [guest]
 published_at: "2026-11-12T08:00:00Z"
-payload: { url: "https://youtu.be/abcdefghijk", description: "Демо плеера" }
+payload: { url: "https://www.youtube.com/watch?v=OLmK9RZ_DE0", description: "Демо плеера" }
 ---
