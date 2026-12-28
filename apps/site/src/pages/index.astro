@@ -5,7 +5,11 @@ import { materials } from "../materials";
 const entries = await materials();
 ---
 
-<Reading title="Новые материалы">
+<Reading
+  title="Новые материалы"
+  description="Свежие статьи и видео студенческого медиа «Среда»."
+  ogTitle="Среда"
+>
   <h1 class="text-4xl font-bold">Новые материалы</h1>
   <MaterialList items={entries.map((entry) => entry.data)} />
 </Reading>

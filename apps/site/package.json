@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "test": "node --test tests/*.test.mjs",
+    "test:dist": "node --test tests/dist-check.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "format": "prettier --write src astro.config.mjs package.json tsconfig.json .prettierrc.json README.md",
@@ -15,12 +16,18 @@
   "dependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
     "@sreda/remark-directives": "workspace:*",
-    "astro": "^7.4.7"
+    "astro": "^7.4.7",
+    "remark-directive": "^4.0.0",
+    "remark-parse": "^11.0.0",
+    "sharp": "0.35.6",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "parse5": "8.1.1",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
+    "saxes": "6.0.0",
     "tailwindcss": "^4.3.5"
   }
 }

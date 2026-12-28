@@ -3,7 +3,11 @@ import Reading from "../../layouts/Reading.astro";
 import { rubrics } from "../../catalog";
 ---
 
-<Reading title="Рубрики">
+<Reading
+  title="Рубрики"
+  description="Тематические рубрики медиа «Среда»."
+  ogTitle="Рубрики — Среда"
+>
   <h1 class="text-4xl font-bold">Рубрики</h1>
   <ul class="divide-y divide-divider">
     {Object.entries(rubrics).map(([slug, name]) => (

@@ -23,7 +23,12 @@ const {
 } = Astro.props;
 ---
 
-<SiteLayout title={`${title} · Среда`} bodyClass="site-error-page">
+<SiteLayout
+  title={`${title} · Среда`}
+  description={description}
+  bodyClass="site-error-page"
+  indexable={false}
+>
   <div class="error-page">
     <div class="error-page-content mx-auto w-full max-w-site px-5 lg:px-14">
       <p class="error-page-label font-mono text-link" aria-hidden="true">

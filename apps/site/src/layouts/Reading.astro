@@ -1,13 +1,19 @@
 ---
 import SiteLayout from "./SiteLayout.astro";
-interface Props {
+import type { PageMetadata } from "../lib/open-graph";
+
+interface Props extends PageMetadata {
   title: string;
-  description?: string;
 }
-const { title, description } = Astro.props;
+const { title, description = title, ...metadata } = Astro.props;
 ---
 
-<SiteLayout title={title + " — Среда"} description={description ?? title}>
+<SiteLayout
+  title={title + " — Среда"}
+  description={description}
+  ogTitle={title}
+  {...metadata}
+>
   <div class="mx-auto grid w-full max-w-[72ch] min-w-0 grid-cols-1 gap-6 px-5 py-10 wrap-anywhere md:py-16">
     <slot />
   </div>

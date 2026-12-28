@@ -1,24 +1,32 @@
 ---
+import type { InferGetStaticPropsType } from "astro";
 import Reading from "../../layouts/Reading.astro";
 import MaterialList from "../../components/MaterialList.astro";
 import { rubrics } from "../../catalog";
 import { materials } from "../../materials";
 export async function getStaticPaths() {
   const entries = await materials();
-  return Object.entries(rubrics).map(([slug, name]) => ({
+  const slugs = Object.keys(rubrics) as (keyof typeof rubrics)[];
+  return slugs.map((slug) => ({
     params: { slug },
     props: {
-      name,
+      rubricId: slug,
       items: entries
         .filter(({ data }) => data.rubric_id === slug)
         .map((entry) => entry.data),
     },
   }));
 }
-const { name, items } = Astro.props;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { rubricId, items } = Astro.props;
+const name = rubrics[rubricId];
 ---
 
-<Reading title={name}>
+<Reading
+  title={name}
+  description={`Статьи и видео рубрики «${name}» медиа «Среда».`}
+  rubricId={rubricId}
+>
   <a class="text-link underline" href="/rubrics/">
     Все рубрики
   </a>
