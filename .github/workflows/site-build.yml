@@ -27,6 +27,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Setup just
         uses: ./.github/actions/setup-just # zizmor: ignore[self-repository]
+      - name: Lint site
+        run: just lint-site
       - name: Test site
         run: just test-site
       - name: Build site
