@@ -4,7 +4,6 @@ export interface RubricItem {
   label: string;
   name: string;
   description: string;
-  tag: string;
 }
 
 export interface ArticleItem {
@@ -14,7 +13,7 @@ export interface ArticleItem {
   rubricName: string;
   category: "ЛОНГРИД" | "ВИДЕО" | "СТАТЬЯ" | "ПОДКАСТ";
   date: string;
-  readTime: string;
+  readTime?: string;
   excerpt: string;
   lead: string;
   visual: "git-graph" | "mvp-waves" | "review-diff";
@@ -47,63 +46,6 @@ export interface ContactItem {
   href: string;
   external?: boolean;
 }
-
-export const rubrics: RubricItem[] = [
-  {
-    slug: "programming",
-    count: 12,
-    label: "12 материалов",
-    name: "Программирование",
-    description:
-      "Архитектура, код-ревью, разборы продакшн-кейсов и инженерные практики без воды.",
-    tag: "CODE",
-  },
-  {
-    slug: "career",
-    count: 7,
-    label: "7 материалов",
-    name: "Карьера",
-    description:
-      "Первые стажировки, технические собеседования, рост в команде и честные истории перехода в IT.",
-    tag: "PATH",
-  },
-  {
-    slug: "hardware",
-    count: 5,
-    label: "5 материалов",
-    name: "Железо",
-    description:
-      "Рабочие станции, ноутбуки для разработки, микроконтроллеры и настройка окружения.",
-    tag: "HW",
-  },
-  {
-    slug: "media",
-    count: 4,
-    label: "4 материала",
-    name: "Медиа",
-    description:
-      "Как делать технические тексты, видео и визуальные системы, которые хочется дочитывать.",
-    tag: "EDIT",
-  },
-  {
-    slug: "study",
-    count: 6,
-    label: "6 материалов",
-    name: "Учёба",
-    description:
-      "Пет-проекты, хакатоны, алгоритмы и способы учиться разработке на реальных задачах.",
-    tag: "LAB",
-  },
-  {
-    slug: "podcasts",
-    count: 3,
-    label: "3 материала",
-    name: "Подкасты",
-    description:
-      "Разговоры с разработчиками, дизайнерами и тимлидами о проектах, ошибках и инструментах.",
-    tag: "AUDIO",
-  },
-];
 
 export const articles: ArticleItem[] = [
   {

@@ -1,55 +1,32 @@
 ---
 import ArticleCard from "../../components/ArticleCard.astro";
 import PixelCard from "../../components/PixelCard.astro";
-import { rubrics as catalogRubrics } from "../../catalog";
-import { getCatalogArticles } from "../../data/articles";
-import { rubrics as visualRubrics, type RubricItem } from "../../data/site";
+import {
+  catalogRubrics,
+  getCatalogArticles,
+  materialUnit,
+} from "../../data/articles";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 
-type CatalogId = keyof typeof catalogRubrics;
-
-export function getStaticPaths() {
-  const catalogPaths = (
-    Object.entries(catalogRubrics) as [CatalogId, string][]
-  ).map(([slug, name]) => ({
-    params: { slug },
-    props: {
-      rubric: {
-        slug,
-        count: 0,
-        label: "Материалы рубрики",
-        name,
-        description: `Статьи и видео рубрики «${name}» медиа «Среда».`,
-        tag: "FEED",
-      } satisfies RubricItem,
-      catalogId: slug as CatalogId | undefined,
-    },
-  }));
-
-  const visualPaths = visualRubrics.map((rubric) => ({
+export async function getStaticPaths() {
+  const allArticles = await getCatalogArticles();
+  const allRubrics = catalogRubrics(allArticles);
+  return allRubrics.map((rubric) => ({
     params: { slug: rubric.slug },
-    props: { rubric, catalogId: undefined as CatalogId | undefined },
+    props: { rubric, allArticles, allRubrics },
   }));
-
-  return [...catalogPaths, ...visualPaths];
 }
 
-interface Props {
-  rubric: RubricItem;
-  catalogId?: CatalogId;
-}
-
-const { rubric, catalogId } = Astro.props;
-const allArticles = await getCatalogArticles();
+const { rubric, allArticles, allRubrics } = Astro.props;
 const rubricArticles = allArticles.filter((a) => a.rubricSlug === rubric.slug);
-const otherRubrics = visualRubrics.filter((r) => r.slug !== rubric.slug);
+const otherRubrics = allRubrics.filter((r) => r.slug !== rubric.slug);
 ---
 
 <SiteLayout
   title={`${rubric.name} — Рубрика Среды`}
   description={rubric.description}
   activeNav="rubrics"
-  rubricId={catalogId}
+  rubricId={rubric.slug}
 >
   <section class="border-b border-line pt-[clamp(44px,6vw,76px)] pb-[clamp(28px,4vw,44px)]">
     <div class="site-container flex flex-wrap items-end justify-between gap-6">
@@ -72,7 +49,7 @@ const otherRubrics = visualRubrics.filter((r) => r.slug !== rubric.slug);
           {rubricArticles.length}
         </span>
         <span class="font-mono text-[11px] text-[rgba(214,228,255,0.78)]">
-          {rubric.label}
+          {materialUnit(rubric.count)}
         </span>
       </div>
     </div>

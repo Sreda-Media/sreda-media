@@ -121,7 +121,7 @@ const href = article.href ?? `/articles/${article.slug}/`;
         </div>
         <div class="flex items-center justify-between gap-2.5 font-mono text-[11px] text-sreda-soft group-hover:text-[rgba(214,228,255,0.8)]">
           <span>{article.date}</span>
-          <span>{article.readTime}</span>
+          {article.readTime && <span>{article.readTime}</span>}
         </div>
       </div>
     </a>
@@ -180,7 +180,7 @@ const href = article.href ?? `/articles/${article.slug}/`;
         showRubric ? "gap-3.5 desk:justify-end" : "gap-3 tablet:justify-end",
       ]}
     >
-      <span>{article.readTime}</span>
+      {article.readTime && <span>{article.readTime}</span>}
       <span
         class="text-[18px] transition-transform duration-[240ms] ease-expo group-hover:translate-x-[3px] group-hover:-translate-y-[3px] group-hover:text-accent-blue"
         aria-hidden="true"

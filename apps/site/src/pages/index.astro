@@ -5,8 +5,8 @@ import HeroSection from "../components/HeroSection.astro";
 import MaterialsSection from "../components/MaterialsSection.astro";
 import RubricsSection from "../components/RubricsSection.astro";
 import TeamSection from "../components/TeamSection.astro";
-import { getCatalogArticles } from "../data/articles";
-import { contacts, rubrics, teamMembers } from "../data/site";
+import { getCatalogArticles, catalogRubrics } from "../data/articles";
+import { contacts, teamMembers } from "../data/site";
 import SiteLayout from "../layouts/SiteLayout.astro";
 
 const catalogArticles = await getCatalogArticles();
@@ -38,7 +38,7 @@ const showcaseArticles = catalogArticles.slice(0, 3);
 
   <HeroSection />
   <MaterialsSection articles={showcaseArticles} />
-  <RubricsSection rubrics={rubrics} />
+  <RubricsSection rubrics={catalogRubrics(catalogArticles)} />
   <TeamSection members={teamMembers} />
   <ContactsSection items={contacts} />
 

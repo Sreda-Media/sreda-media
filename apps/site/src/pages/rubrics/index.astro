@@ -1,29 +1,16 @@
 ---
 import ArticleCard from "../../components/ArticleCard.astro";
 import PixelCard from "../../components/PixelCard.astro";
-import { rubrics as catalogRubrics } from "../../catalog";
-import { getCatalogArticles } from "../../data/articles";
-import { rubrics as visualRubrics, type RubricItem } from "../../data/site";
+import {
+  catalogRubrics,
+  getCatalogArticles,
+  materialUnit,
+} from "../../data/articles";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 
 const articles = await getCatalogArticles();
 
-const catalogCards: RubricItem[] = (
-  Object.entries(catalogRubrics) as [keyof typeof catalogRubrics, string][]
-).map(([slug, name]) => {
-  const count = articles.filter((item) => item.rubricSlug === slug).length;
-  return {
-    slug,
-    count,
-    label: `${count} материалов`,
-    name,
-    description: `Материалы рубрики «${name}» медиа «Среда».`,
-    tag: "FEED",
-  };
-});
-
-const allRubrics = [...catalogCards, ...visualRubrics];
-const totalMaterials = visualRubrics.reduce((sum, item) => sum + item.count, 0);
+const allRubrics = catalogRubrics(articles);
 
 const filterChipClass =
   "filter-chip border border-[rgba(36,84,198,0.28)] bg-[rgba(255,255,255,0.72)] px-3.5 py-2 font-mono text-[11px] tracking-[0.05em] text-sreda-muted uppercase transition-[background-color,color,border-color] duration-[220ms] ease-expo hover:border-navy hover:bg-navy hover:text-bg-bright [&.is-active]:border-navy [&.is-active]:bg-navy [&.is-active]:text-bg-bright dark:border-[rgba(140,182,255,0.3)] dark:bg-[rgba(20,34,66,0.82)] dark:text-sreda-muted dark:hover:border-[#6ea0f5] dark:hover:bg-[#2b5cd4] dark:hover:text-[#f6faff] dark:[&.is-active]:border-[#6ea0f5] dark:[&.is-active]:bg-[#2b5cd4] dark:[&.is-active]:text-[#f6faff]";
@@ -47,8 +34,7 @@ const filterChipClass =
           Рубрики
         </h1>
         <p class="max-w-[560px] text-[17px] text-sreda-muted">
-          Шесть направлений клуба: от архитектуры и код-ревью до железа, учёбы и
-          подкастов.
+          Статьи и видео редакции по темам.
         </p>
       </div>
       <div
@@ -56,10 +42,10 @@ const filterChipClass =
         aria-label="Всего материалов"
       >
         <span class="font-display text-[52px] leading-[0.9] font-bold">
-          {totalMaterials}
+          {articles.length}
         </span>
         <span class="font-mono text-[11px] tracking-[0.08em] text-[rgba(214,228,255,0.78)] uppercase">
-          материалов
+          {materialUnit(articles.length)}
         </span>
       </div>
     </div>
@@ -71,7 +57,7 @@ const filterChipClass =
         {allRubrics.map((rubric, index) => (
           <PixelCard
             href={`/rubrics/${rubric.slug}/`}
-            meta={`${rubric.count} · ${rubric.tag}`}
+            meta={rubric.count}
             title={rubric.name}
             description={rubric.description}
             subtitle={rubric.label}

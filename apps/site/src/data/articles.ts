@@ -24,7 +24,7 @@ export async function getCatalogArticles(): Promise<ResolvedArticle[]> {
       rubricName: rubrics[data.rubric_id],
       category: data.kind === "video" ? "ВИДЕО" : "СТАТЬЯ",
       date: date.format(new Date(data.published_at)),
-      readTime: "3 мин чтения",
+
       excerpt: description,
       lead: description,
       visual: "review-diff" as const,
@@ -34,6 +34,33 @@ export async function getCatalogArticles(): Promise<ResolvedArticle[]> {
       sections: [],
       href: href(data),
       source: "collection",
+    };
+  });
+}
+
+const plural = new Intl.PluralRules("ru");
+
+export function materialUnit(count: number) {
+  switch (plural.select(count)) {
+    case "one":
+      return "материал";
+    case "few":
+      return "материала";
+    default:
+      return "материалов";
+  }
+}
+
+export function catalogRubrics(articles: ResolvedArticle[]) {
+  return (Object.keys(rubrics) as (keyof typeof rubrics)[]).map((slug) => {
+    const name = rubrics[slug];
+    const count = articles.filter((item) => item.rubricSlug === slug).length;
+    return {
+      slug,
+      name,
+      count,
+      label: `${count} ${materialUnit(count)}`,
+      description: `Материалы рубрики «${name}» медиа «Среда».`,
     };
   });
 }
