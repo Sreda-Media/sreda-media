@@ -36,10 +36,14 @@ export function initHomePage(): void {
     let scrollRange = 230;
     let ticking = false;
 
+    const isMorphDisabled = () => reducedMotion || window.innerWidth <= 860;
+
     const measure = () => {
-      headerBrand.style.setProperty("--brand-ty", "0px");
-      headerBrand.style.setProperty("--brand-scale", "1");
-      desktopNav.style.setProperty("--nav-tx", "0px");
+      if (isMorphDisabled()) {
+        navCenterOffset = 0;
+        scrollRange = 260;
+        return;
+      }
 
       const scrollY = window.scrollY;
       const heroRect = heroTitle.getBoundingClientRect();
@@ -147,6 +151,11 @@ export function initHomePage(): void {
     }
 
     const syncLayout = () => {
+      if (!isMorphDisabled()) {
+        headerBrand.style.setProperty("--brand-ty", "0px");
+        headerBrand.style.setProperty("--brand-scale", "1");
+        desktopNav.style.setProperty("--nav-tx", "0px");
+      }
       measure();
       updateScrollMorph();
     };
@@ -303,6 +312,29 @@ export function initHomePage(): void {
     let targetY = 0;
     let curX = 0;
     let curY = 0;
+    let stackFrameId = 0;
+
+    const tickStack = () => {
+      curX += (targetX - curX) * 0.08;
+      curY += (targetY - curY) * 0.08;
+      if (Math.abs(targetX - curX) < 0.05 && Math.abs(targetY - curY) < 0.05) {
+        curX = targetX;
+        curY = targetY;
+        codeStack.style.setProperty("--mx", `${curX.toFixed(2)}px`);
+        codeStack.style.setProperty("--my", `${curY.toFixed(2)}px`);
+        stackFrameId = 0;
+        return;
+      }
+      codeStack.style.setProperty("--mx", `${curX.toFixed(2)}px`);
+      codeStack.style.setProperty("--my", `${curY.toFixed(2)}px`);
+      stackFrameId = requestAnimationFrame(tickStack);
+    };
+
+    const scheduleStack = () => {
+      if (!stackFrameId) {
+        stackFrameId = requestAnimationFrame(tickStack);
+      }
+    };
 
     heroStage.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse" || window.innerWidth <= 860) return;
@@ -311,21 +343,15 @@ export function initHomePage(): void {
       const ny = (e.clientY - rect.top) / rect.height - 0.5;
       targetX = nx * 12;
       targetY = ny * 10;
+      scheduleStack();
     });
 
     heroStage.addEventListener("pointerleave", () => {
+      if (curX === 0 && curY === 0 && targetX === 0 && targetY === 0) return;
       targetX = 0;
       targetY = 0;
+      scheduleStack();
     });
-
-    const tickStack = () => {
-      curX += (targetX - curX) * 0.08;
-      curY += (targetY - curY) * 0.08;
-      codeStack.style.setProperty("--mx", `${curX.toFixed(2)}px`);
-      codeStack.style.setProperty("--my", `${curY.toFixed(2)}px`);
-      requestAnimationFrame(tickStack);
-    };
-    requestAnimationFrame(tickStack);
   }
 
   // 4. Interactive Team Marquee with Pause + Manual Prev/Next controls
@@ -338,10 +364,60 @@ export function initHomePage(): void {
   if (teamMarquee && teamPrimarySet) {
     let userPaused = reducedMotion;
     let hoverPaused = false;
+    let isVisible = false;
     let manualCooldownUntil = 0;
     let lastTs = 0;
     let subpixel = 0;
+    let loopW = 0;
+    let marqueeFrameId = 0;
     const speedPxPerSec = 42;
+
+    const measureLoopWidth = () => {
+      loopW = teamPrimarySet.scrollWidth || 0;
+    };
+
+    const shouldRunMarquee = () =>
+      isVisible && !userPaused && !hoverPaused && !document.hidden;
+
+    const tickMarquee = (ts: number) => {
+      if (!shouldRunMarquee()) {
+        marqueeFrameId = 0;
+        lastTs = 0;
+        return;
+      }
+
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (ts > manualCooldownUntil && loopW > 0) {
+        subpixel += speedPxPerSec * dt;
+        if (subpixel >= 1) {
+          const whole = Math.floor(subpixel);
+          subpixel -= whole;
+          teamMarquee.scrollLeft += whole;
+          if (teamMarquee.scrollLeft >= loopW) {
+            teamMarquee.scrollLeft -= loopW;
+          }
+        }
+      }
+
+      marqueeFrameId = requestAnimationFrame(tickMarquee);
+    };
+
+    const syncMarquee = () => {
+      if (shouldRunMarquee()) {
+        if (loopW === 0) measureLoopWidth();
+        if (!marqueeFrameId) {
+          lastTs = 0;
+          marqueeFrameId = requestAnimationFrame(tickMarquee);
+        }
+      } else if (marqueeFrameId) {
+        cancelAnimationFrame(marqueeFrameId);
+        marqueeFrameId = 0;
+        lastTs = 0;
+      }
+    };
 
     const updatePauseUI = () => {
       if (!teamPauseBtn) return;
@@ -359,23 +435,22 @@ export function initHomePage(): void {
       if (label) label.textContent = userPaused ? "Играть" : "Пауза";
     };
 
-    const getLoopWidth = () => teamPrimarySet.scrollWidth || 0;
-
     const stepScroll = (direction: -1 | 1) => {
       const card =
         teamPrimarySet.querySelector<HTMLElement>(".team-photo-slot");
       const step = card ? card.getBoundingClientRect().width + 18 : 240;
-      const loopW = getLoopWidth();
+      const width = loopW || teamPrimarySet.scrollWidth || 0;
+      loopW = width;
       manualCooldownUntil = performance.now() + 900;
 
-      if (direction < 0 && teamMarquee.scrollLeft <= step && loopW > 0) {
-        teamMarquee.scrollLeft += loopW;
+      if (direction < 0 && teamMarquee.scrollLeft <= step && width > 0) {
+        teamMarquee.scrollLeft += width;
       } else if (
         direction > 0 &&
-        loopW > 0 &&
-        teamMarquee.scrollLeft >= loopW
+        width > 0 &&
+        teamMarquee.scrollLeft >= width
       ) {
-        teamMarquee.scrollLeft -= loopW;
+        teamMarquee.scrollLeft -= width;
       }
 
       teamMarquee.scrollBy({
@@ -389,19 +464,24 @@ export function initHomePage(): void {
     teamPauseBtn?.addEventListener("click", () => {
       userPaused = !userPaused;
       updatePauseUI();
+      syncMarquee();
     });
 
     teamMarquee.addEventListener("pointerenter", () => {
       hoverPaused = true;
+      syncMarquee();
     });
     teamMarquee.addEventListener("pointerleave", () => {
       hoverPaused = false;
+      syncMarquee();
     });
     teamMarquee.addEventListener("focusin", () => {
       hoverPaused = true;
+      syncMarquee();
     });
     teamMarquee.addEventListener("focusout", () => {
       hoverPaused = false;
+      syncMarquee();
     });
     teamMarquee.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") {
@@ -412,35 +492,29 @@ export function initHomePage(): void {
         stepScroll(1);
       }
     });
+    document.addEventListener("visibilitychange", syncMarquee);
+
+    if ("ResizeObserver" in window) {
+      const ro = new ResizeObserver(measureLoopWidth);
+      ro.observe(teamPrimarySet);
+    } else {
+      window.addEventListener("resize", measureLoopWidth, { passive: true });
+    }
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries.some((entry) => entry.isIntersecting);
+          syncMarquee();
+        },
+        { rootMargin: "100px 0px" },
+      );
+      io.observe(teamMarquee);
+    } else {
+      isVisible = true;
+      syncMarquee();
+    }
 
     updatePauseUI();
-
-    const tickMarquee = (ts: number) => {
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min(0.05, (ts - lastTs) / 1000);
-      lastTs = ts;
-
-      const loopW = getLoopWidth();
-      if (
-        !userPaused &&
-        !hoverPaused &&
-        ts > manualCooldownUntil &&
-        loopW > 0
-      ) {
-        subpixel += speedPxPerSec * dt;
-        if (subpixel >= 1) {
-          const whole = Math.floor(subpixel);
-          subpixel -= whole;
-          teamMarquee.scrollLeft += whole;
-          if (teamMarquee.scrollLeft >= loopW) {
-            teamMarquee.scrollLeft -= loopW;
-          }
-        }
-      }
-
-      requestAnimationFrame(tickMarquee);
-    };
-
-    requestAnimationFrame(tickMarquee);
   }
 }
