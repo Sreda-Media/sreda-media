@@ -1,0 +1,154 @@
+---
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+
+const ctrlBtnClass =
+  "inline-flex h-[28px] min-w-[30px] shrink-0 items-center justify-center border border-[rgba(175,199,255,0.28)] bg-[rgba(52,75,127,0.4)] px-[7px] font-mono text-[11px] leading-none text-[#eaf2ff] transition-colors duration-[180ms] hover:border-mint hover:bg-[rgba(134,242,209,0.12)] hover:text-mint";
+---
+
+<div class="relative z-2 flex shrink-0 items-center gap-2 border-t border-[rgba(175,199,255,0.16)] bg-[rgba(18,30,58,0.88)] px-3 py-2.5 font-mono text-[11px] dark:border-[rgba(140,182,255,0.2)] dark:bg-[rgba(9,16,34,0.88)]">
+  <button
+    class={ctrlBtnClass}
+    type="button"
+    data-toggle-play
+    aria-label="Воспроизвести или поставить на паузу (Пробел)"
+    title="Пауза / Старт (Пробел)"
+  >
+    ▶
+  </button>
+
+  <div
+    class="px-progress relative h-2 min-w-[48px] flex-1 border border-[rgba(175,199,255,0.2)] bg-[rgba(175,199,255,0.2)]"
+    role="slider"
+    tabindex="0"
+    aria-label="Позиция воспроизведения"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+    data-progress
+  >
+    <div
+      class="absolute inset-y-0 left-0 w-0 bg-[linear-gradient(90deg,#6ea0f5_0%,#86f2d1_100%)]"
+      data-progress-fill
+    ></div>
+    <div
+      class="absolute top-1/2 left-0 h-[14px] w-[10px] -translate-x-1/2 -translate-y-1/2 border border-[#19284d] bg-[#f6faff]"
+      data-progress-knob
+    ></div>
+  </div>
+
+  <span
+    class="shrink-0 whitespace-nowrap text-[rgba(214,228,255,0.82)] max-[520px]:hidden"
+    data-time
+  >
+    00:00 / 00:00
+  </span>
+
+  <div class="inline-flex shrink-0 items-center gap-[7px]" data-volume-group>
+    <button
+      class:list={[ctrlBtnClass, "w-[30px] px-0"]}
+      type="button"
+      data-toggle-mute
+      aria-label="Выключить звук"
+      title="Звук (M)"
+    >
+      <svg
+        class="px-vol-svg icon-vol-high"
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <rect x="1" y="6" width="3" height="4"></rect>
+        <rect x="4" y="4" width="2" height="8"></rect>
+        <rect x="6" y="2" width="2" height="12"></rect>
+        <rect x="10" y="5" width="2" height="6"></rect>
+        <rect x="13" y="3" width="2" height="10"></rect>
+      </svg>
+      <svg
+        class="px-vol-svg icon-vol-low"
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <rect x="1" y="6" width="3" height="4"></rect>
+        <rect x="4" y="4" width="2" height="8"></rect>
+        <rect x="6" y="2" width="2" height="12"></rect>
+        <rect x="10" y="6" width="2" height="4"></rect>
+      </svg>
+      <svg
+        class="px-vol-svg icon-vol-mute"
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <rect x="1" y="6" width="3" height="4"></rect>
+        <rect x="4" y="4" width="2" height="8"></rect>
+        <rect x="6" y="2" width="2" height="12"></rect>
+        <rect x="10" y="5" width="2" height="2"></rect>
+        <rect x="14" y="5" width="2" height="2"></rect>
+        <rect x="12" y="7" width="2" height="2"></rect>
+        <rect x="10" y="9" width="2" height="2"></rect>
+        <rect x="14" y="9" width="2" height="2"></rect>
+      </svg>
+    </button>
+
+    <div
+      class:list={[
+        "px-volume group/vol relative h-2 touch-none border border-[rgba(175,199,255,0.26)] bg-[rgba(175,199,255,0.2)]",
+        compact
+          ? "w-[54px] max-[520px]:w-[44px]"
+          : "w-[72px] max-[520px]:w-[52px]",
+      ]}
+      role="slider"
+      tabindex="0"
+      aria-label="Громкость"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="100"
+      title="Громкость: 100%"
+      data-volume-slider
+    >
+      <div
+        class="absolute inset-y-0 left-0 w-full bg-[linear-gradient(90deg,#6ea0f5_0%,#86f2d1_100%)]"
+        data-volume-fill
+      ></div>
+      <div
+        class="absolute top-1/2 left-full h-[14px] w-2 -translate-x-1/2 -translate-y-1/2 border border-[#19284d] bg-[#f6faff] transition-colors duration-[140ms] group-hover/vol:bg-mint group-[.is-dragging]/vol:bg-mint"
+        data-volume-knob
+      ></div>
+    </div>
+
+    <span
+      class:list={[
+        "px-vol-val min-w-[32px] text-right text-[10px] whitespace-nowrap text-[rgba(214,228,255,0.78)] max-[640px]:hidden",
+        compact && "hidden",
+      ]}
+      data-volume-value
+      aria-hidden="true"
+    >
+      100%
+    </span>
+  </div>
+
+  <button
+    class={ctrlBtnClass}
+    type="button"
+    data-toggle-fs
+    aria-label="На весь экран"
+    title="На весь экран"
+  >
+    [ ]
+  </button>
+</div>

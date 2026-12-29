@@ -1,0 +1,199 @@
+---
+import PixelVideoControls from "./PixelVideoControls.astro";
+
+interface Props {
+  src?: string;
+  poster?: string;
+  posterAlt?: string;
+  title?: string;
+  id?: string;
+  compact?: boolean;
+  showBackBtn?: boolean;
+  externalUrl?: string;
+  externalLabel?: string;
+}
+
+const {
+  src,
+  poster,
+  posterAlt = "Постер видеоматериала Среды",
+  title = "sreda_video",
+  id = "pixel-player",
+  compact = false,
+  showBackBtn = false,
+  externalUrl = "https://youtube.com/@sreda_online_official3",
+  externalLabel = "VK / Rutube / YouTube",
+} = Astro.props;
+
+const hasDirectVideo = Boolean(src && src.trim().length > 0);
+---
+
+<div
+  class:list={[
+    "px-player group/player relative flex w-full flex-col overflow-hidden border border-[rgba(175,199,255,0.24)] bg-[linear-gradient(140deg,#32497c_0%,#243560_56%,#1b294c_100%)] text-[#eaf2ff] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mint dark:border-[rgba(140,182,255,0.3)] dark:bg-[linear-gradient(140deg,#1b2c54_0%,#132040_56%,#0d1730_100%)]",
+    compact && "is-compact",
+    !hasDirectVideo && "is-external-frame",
+  ]}
+  data-pixel-player
+  id={id}
+  tabindex="-1"
+>
+  <div class="relative z-2 flex shrink-0 items-center justify-between gap-3 border-b border-[rgba(175,199,255,0.16)] bg-[rgba(18,30,58,0.72)] px-3.5 py-2.5 dark:border-[rgba(140,182,255,0.2)] dark:bg-[rgba(9,16,34,0.88)]">
+    <div class="inline-flex min-w-0 items-center gap-2.5">
+      <span class="inline-flex shrink-0 gap-[5px]" aria-hidden="true">
+        <i class="block h-1.5 w-1.5 bg-[rgba(215,229,255,0.65)]"></i>
+        <i class="block h-1.5 w-1.5 bg-[rgba(215,229,255,0.65)]"></i>
+        <i class="block h-1.5 w-1.5 bg-[rgba(215,229,255,0.65)]"></i>
+      </span>
+      <span class="truncate font-mono text-[11px] tracking-[0.04em] text-[#c7dafb]">
+        {title}
+      </span>
+    </div>
+    {showBackBtn && (
+      <button
+        class="shrink-0 border border-[rgba(134,242,209,0.45)] bg-[rgba(134,242,209,0.12)] px-2.5 py-1 font-mono text-[11px] tracking-[0.04em] text-mint transition-colors duration-[200ms] hover:bg-mint hover:text-[#19284d]"
+        type="button"
+        data-player-back
+        aria-label="Вернуть окно кода (Esc)"
+        title="Закрыть видео (Esc)"
+      >
+        ← sreda.ts
+      </button>
+    )}
+  </div>
+
+  <!-- Strict 16:9 media frame; controls stay outside this box -->
+  <div class="px-stage relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden bg-[#101b36] dark:bg-[#070e1f]">
+    {hasDirectVideo ? (
+      <>
+        <video
+          class="px-video relative z-1 block h-full w-full translate-z-0 bg-[#0a1226] object-contain"
+          src={src}
+          poster={poster}
+          preload="metadata"
+          playsinline
+          data-video
+        ></video>
+
+        <button
+          class="px-big-play absolute inset-0 z-3 m-auto flex h-[66px] w-[66px] items-center justify-center border-2 border-mint bg-[rgba(25,40,77,0.78)] text-mint shadow-[4px_4px_0_rgba(16,27,54,0.8)] transition-[opacity,transform,background-color] duration-[220ms] hover:scale-[1.06] hover:bg-mint hover:text-[#19284d]"
+          type="button"
+          data-big-play
+          aria-label="Воспроизвести видео"
+        >
+          <span class="ml-[3px] text-[22px] leading-none" aria-hidden="true">
+            ▶
+          </span>
+        </button>
+      </>
+    ) : (
+      <div class="relative flex h-full w-full items-center justify-center overflow-hidden">
+        {poster && (
+          <img
+            class="block h-full w-full object-cover"
+            src={poster}
+            alt={posterAlt}
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+        <div
+          class="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(12,22,46,0.25)_0%,rgba(12,22,46,0.62)_100%)]"
+          aria-hidden="true"
+        ></div>
+        <div class="absolute inset-0 z-2 flex flex-col items-center justify-center gap-3 p-4 text-center">
+          <span class="border border-[rgba(175,199,255,0.35)] bg-[rgba(12,22,46,0.85)] px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] text-[#c7dafb] uppercase">
+            ВНЕШНИЙ ПЛЕЕР · {externalLabel}
+          </span>
+          <a
+            class="inline-flex items-center gap-2.5 border-2 border-mint bg-[rgba(18,30,58,0.9)] px-[18px] py-2.5 font-mono text-[12px] font-medium tracking-[0.04em] text-mint shadow-[4px_4px_0_rgba(10,18,38,0.85)] transition-[transform,background-color,color] duration-[180ms] hover:-translate-x-px hover:-translate-y-px hover:bg-mint hover:text-[#101b36]"
+            href={externalUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span class="text-[11px] leading-none" aria-hidden="true">
+              ▶
+            </span>
+            <span>Смотреть на площадке ↗</span>
+          </a>
+        </div>
+      </div>
+    )}
+  </div>
+
+  {hasDirectVideo ? (
+    <PixelVideoControls compact={compact} />
+  ) : (
+    <div class="relative z-2 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[rgba(175,199,255,0.16)] bg-[rgba(18,30,58,0.88)] px-3 py-2.5 font-mono text-[11px] dark:border-[rgba(140,182,255,0.2)] dark:bg-[rgba(9,16,34,0.88)]">
+      <span class="text-[11px] text-[rgba(214,228,255,0.84)]">
+        Видео размещается на внешней площадке ({externalLabel})
+      </span>
+      <a
+        class="inline-flex items-center border border-[rgba(134,242,209,0.45)] px-2.5 py-[5px] text-[11px] whitespace-nowrap text-mint transition-colors duration-[180ms] hover:bg-mint hover:text-[#101b36]"
+        href={externalUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Открыть ↗
+      </a>
+    </div>
+  )}
+</div>
+
+<script>
+  import { initPixelVideoPlayers } from "../scripts/pixel-video-player";
+
+  initPixelVideoPlayers();
+</script>
+
+<style>
+  .px-player:fullscreen,
+  .px-player.is-fullscreen {
+    width: 100vw;
+    height: 100vh;
+    border: none;
+    clip-path: none;
+    background: #070d1c;
+  }
+
+  .px-player:fullscreen .px-stage,
+  .px-player.is-fullscreen .px-stage {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+    background: #050a16;
+  }
+
+  .px-player.is-playing .px-big-play {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .px-player :global(.px-vol-svg) {
+    display: none;
+  }
+
+  .px-player[data-vol-level="high"] :global(.icon-vol-high),
+  .px-player:not([data-vol-level]) :global(.icon-vol-high) {
+    display: block;
+  }
+
+  .px-player[data-vol-level="low"] :global(.icon-vol-low) {
+    display: block;
+  }
+
+  .px-player[data-vol-level="mute"] :global(.icon-vol-mute) {
+    display: block;
+    color: #ff9b9b;
+  }
+
+  .px-player.is-fullscreen :global(.px-volume),
+  .px-player:fullscreen :global(.px-volume) {
+    width: 92px;
+  }
+
+  .px-player.is-fullscreen :global(.px-vol-val),
+  .px-player:fullscreen :global(.px-vol-val) {
+    display: inline-block;
+  }
+</style>

@@ -1,0 +1,77 @@
+/* Typography rules for Markdown HTML rendered from Astro content collections */
+.markdown-body h2 {
+  margin: 0 0 14px;
+  scroll-margin-top: 96px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.markdown-body h3 {
+  margin: 24px 0 12px;
+  scroll-margin-top: 96px;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+}
+
+.markdown-body p,
+.markdown-body li {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.72;
+  color: var(--ink-muted);
+}
+
+.markdown-body ul {
+  list-style: disc;
+  padding-left: 22px;
+  margin: 0 0 18px;
+}
+
+.markdown-body ol {
+  list-style: decimal;
+  padding-left: 22px;
+  margin: 0 0 18px;
+}
+
+.markdown-body code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 2px 6px;
+  background: rgba(36, 84, 198, 0.1);
+  color: var(--ink);
+}
+
+.markdown-body pre {
+  margin: 20px 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  background: linear-gradient(140deg, #304678 0%, #22335c 100%);
+  color: #86f2d1;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.markdown-body pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.markdown-body table {
+  display: block;
+  overflow-x: auto;
+}
+
+:root[data-theme="dark"] .markdown-body code {
+  background: rgba(140, 182, 255, 0.16);
+  color: #edf4ff;
+}

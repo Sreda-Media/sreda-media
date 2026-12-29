@@ -1,0 +1,307 @@
+/* Error page grid mask, glitch animations, secret states, and syntax tokens (per ADR 0022) */
+.nf-grid {
+  background-image:
+    linear-gradient(to right, rgba(36, 84, 198, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(36, 84, 198, 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(
+    90% 80% at 46% 40%,
+    #000 10%,
+    transparent 80%
+  );
+  mask-image: radial-gradient(90% 80% at 46% 40%, #000 10%, transparent 80%);
+}
+
+:root[data-theme="dark"] .nf-grid {
+  background-image:
+    linear-gradient(to right, rgba(140, 182, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(140, 182, 255, 0.08) 1px, transparent 1px);
+}
+
+.nf-code::before,
+.nf-code::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.nf-code::before {
+  color: #ff4d7d;
+  animation: nf-glitch-a 4.2s steps(1, end) infinite;
+}
+
+.nf-code::after {
+  color: #00c8e8;
+  animation: nf-glitch-b 4.2s steps(1, end) infinite;
+}
+
+.nf.is-secret-active .nf-code {
+  color: var(--accent-blue);
+}
+
+:root[data-theme="dark"] .nf.is-secret-active .nf-code {
+  color: #86f2d1;
+}
+
+.nf.is-secret-active .nf-code::before {
+  color: #86f2d1;
+  animation: nf-secret-glitch 280ms steps(2, end) infinite;
+}
+
+.nf.is-secret-active .nf-code::after {
+  color: #00e5ff;
+  animation: nf-secret-glitch-b 240ms steps(2, end) infinite;
+}
+
+.nf-square {
+  animation: nf-square 2.6s steps(2, end) infinite;
+}
+
+.nf.is-secret-active .nf-square {
+  background: #86f2d1;
+  box-shadow: 0.12em 0.12em 0 #2454c6;
+}
+
+.nf-secret-toast {
+  animation: nf-toast-in 260ms steps(4, end);
+}
+
+.nf.is-secret-active .nf-window {
+  border-color: #86f2d1;
+  box-shadow:
+    0 0 0 2px rgba(134, 242, 209, 0.45),
+    12px 12px 0 rgba(0, 229, 255, 0.36);
+  animation: nf-editor-shake 360ms steps(3, end);
+}
+
+.nf.is-secret-active .nf-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(134, 242, 209, 0.22) 50%,
+    transparent 100%
+  );
+  background-size: 100% 34%;
+  background-repeat: no-repeat;
+  animation: nf-scan-sweep 900ms steps(12, end) 2;
+}
+
+.nf-highlight {
+  scrollbar-width: none;
+}
+
+.nf-highlight::-webkit-scrollbar {
+  display: none;
+}
+
+.nf-code-input {
+  -webkit-text-fill-color: transparent;
+  cursor: text;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(134, 242, 209, 0.35) transparent;
+}
+
+.nf-code-input::selection {
+  background: rgba(110, 160, 245, 0.34);
+  color: transparent;
+}
+
+.nf-highlight .tok-comment {
+  color: #7c97cd;
+  font-style: italic;
+}
+
+.nf-highlight .tok-string {
+  color: #86f2d1;
+}
+
+.nf-highlight .tok-keyword {
+  color: #ff7d9e;
+}
+
+.nf-highlight .tok-builtin {
+  color: #00e5ff;
+}
+
+.nf-highlight .tok-number {
+  color: #ffd17a;
+}
+
+.nf-highlight .tok-punct {
+  color: #9cb8f0;
+}
+
+.nf.is-secret-active .nf-status-lang {
+  color: #86f2d1;
+}
+
+.nf.is-secret-active .nf-chip {
+  background: #86f2d1;
+  color: #10214a;
+  border-color: #86f2d1;
+}
+
+.nf-pixel {
+  position: absolute;
+  transform: translate3d(var(--px-x, 0px), var(--px-y, 0px), 0);
+  transition:
+    transform 500ms var(--ease-out-expo),
+    background-color 240ms ease;
+  animation: nf-drift 7s ease-in-out infinite;
+}
+
+.nf.is-secret-active .nf-pixel {
+  background-color: #86f2d1;
+  animation: nf-pixel-party 420ms steps(3, end) infinite;
+}
+
+@keyframes nf-glitch-a {
+  0%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  89% {
+    transform: translate(-4px, 2px);
+    opacity: 0.55;
+  }
+  91% {
+    transform: translate(3px, -2px);
+    opacity: 0.4;
+  }
+  93% {
+    transform: translate(-2px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes nf-glitch-b {
+  0%,
+  88%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  90% {
+    transform: translate(4px, -2px);
+    opacity: 0.5;
+  }
+  92% {
+    transform: translate(-3px, 3px);
+    opacity: 0.35;
+  }
+  94% {
+    transform: translate(2px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes nf-secret-glitch {
+  0%,
+  100% {
+    transform: translate(-5px, 2px);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate(5px, -3px);
+    opacity: 0.45;
+  }
+}
+
+@keyframes nf-secret-glitch-b {
+  0%,
+  100% {
+    transform: translate(5px, -2px);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate(-4px, 3px);
+    opacity: 0.42;
+  }
+}
+
+@keyframes nf-square {
+  0%,
+  100% {
+    transform: translateY(-0.05em) scale(1);
+  }
+  50% {
+    transform: translateY(-0.05em) scale(0.7);
+  }
+}
+
+@keyframes nf-drift {
+  0%,
+  100% {
+    margin-top: 0;
+  }
+  50% {
+    margin-top: -16px;
+  }
+}
+
+@keyframes nf-pixel-party {
+  0%,
+  100% {
+    transform: translate3d(var(--px-x, 0px), var(--px-y, 0px), 0) scale(1.25);
+  }
+  50% {
+    transform: translate3d(var(--px-x, 0px), calc(var(--px-y, 0px) - 10px), 0)
+      scale(0.85);
+  }
+}
+
+@keyframes nf-editor-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3px, -2px);
+  }
+  50% {
+    transform: translate(3px, 2px);
+  }
+  75% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+@keyframes nf-scan-sweep {
+  0% {
+    background-position: 0 -40%;
+  }
+  100% {
+    background-position: 0 140%;
+  }
+}
+
+@keyframes nf-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-code::before,
+  .nf-code::after,
+  .nf-square,
+  .nf-pixel,
+  .nf.is-secret-active .nf-window,
+  .nf.is-secret-active .nf-window::after,
+  .nf-secret-toast {
+    animation: none !important;
+  }
+}

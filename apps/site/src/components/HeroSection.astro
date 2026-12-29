@@ -1,0 +1,182 @@
+---
+import Button from "./Button.astro";
+import PixelVideoPlayer from "./PixelVideoPlayer.astro";
+
+const codeLines = [
+  { num: "01", kind: "open" },
+  { num: "02", key: "read", val: '"статьи"' },
+  { num: "03", key: "watch", val: '"видео"' },
+  { num: "04", key: "build", val: '"проекты"', active: true },
+  { num: "05", kind: "close" },
+] as const;
+
+const rowClass =
+  "code-row -mx-2.5 flex items-baseline gap-2.5 rounded-[2px] px-2.5 py-px transition-colors duration-[220ms] ease-expo [&.is-active]:bg-[rgba(132,168,236,0.24)] nav:gap-[clamp(12px,1.8vw,22px)]";
+---
+
+<section
+  class="relative overflow-hidden border-b border-[rgba(36,84,198,0.22)] pt-9 pb-12 nav:pt-[clamp(48px,6.5vw,96px)] nav:pb-[clamp(56px,7vw,108px)] dark:border-[rgba(140,182,255,0.18)]"
+  aria-labelledby="hero-title"
+>
+  <div
+    class="hero-glow pointer-events-none absolute inset-0 -z-1"
+    aria-hidden="true"
+  ></div>
+
+  <div class="site-container grid grid-cols-1 items-center gap-[44px] desk:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] desk:gap-[clamp(32px,4.5vw,72px)]">
+    <div class="hero-copy relative max-w-[640px] desk:max-w-[560px]">
+      <h1
+        class="mb-3.5 font-display text-[clamp(68px,21vw,108px)] leading-[0.86] font-bold tracking-[0.02em] text-sreda-ink nav:mb-5 nav:text-[clamp(86px,11.2vw,164px)]"
+        id="hero-title"
+      >
+        <span class="inline-flex origin-left scale-x-[1.15] items-baseline">
+          <span class="inline-block">Среда</span>
+          <span
+            class="ml-[0.08em] inline-block h-[0.19em] w-[0.19em] -translate-y-[0.04em] scale-x-[0.87] bg-accent-blue shadow-[0.1em_0.1em_0_rgba(25,40,77,0.16)] dark:shadow-[0.1em_0.1em_0_rgba(0,0,0,0.48)]"
+            aria-hidden="true"
+          ></span>
+        </span>
+      </h1>
+      <p
+        class="reveal-hero mb-6 max-w-[500px] font-sans text-[16px] leading-[1.55] font-normal text-sreda-muted nav:mb-8 nav:text-[clamp(17px,1.45vw,21px)]"
+        style="--d: 110ms"
+      >
+        Код, проекты и люди за ними. Пишем о разработке и показываем, как всё
+        устроено.
+      </p>
+      <div class="reveal-hero flex items-center gap-4" style="--d: 210ms">
+        <Button href="/articles" variant="frosted">
+          <span class="relative z-1">Читать журнал</span>
+          <span
+            class="relative z-1 inline-block transition-transform duration-[280ms] ease-expo group-hover:translate-x-[3px] group-hover:-translate-y-[3px]"
+            aria-hidden="true"
+          >
+            ↗
+          </span>
+        </Button>
+      </div>
+    </div>
+
+    <div
+      class="hero-stage reveal-hero relative w-full max-w-full justify-self-start py-3 pr-3.5 pl-0 nav:max-w-[640px] nav:py-4 nav:pr-5 desk:max-w-[610px] desk:justify-self-end desk:py-[26px] desk:pr-[22px] desk:pl-2.5"
+      style="--d: 160ms"
+      id="hero-stage"
+      aria-label="Стопка окон редактора кода sreda.ts"
+    >
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        <span class="hp top-2 left-4 h-2.5 w-2.5 bg-accent-blue opacity-40 [animation-delay:0s]"></span>
+        <span class="hp top-6 left-[34px] h-1.5 w-1.5 bg-accent-soft opacity-85 [animation-delay:-1.4s]"></span>
+        <span class="hp top-3.5 right-9 h-2 w-2 bg-navy opacity-30 [animation-delay:-2.8s]"></span>
+        <span class="hp bottom-6 left-0.5 h-3 w-3 bg-[rgba(82,118,180,0.42)] [animation-delay:-4.1s]"></span>
+        <span class="hp bottom-2.5 left-5 h-1.5 w-1.5 bg-bg-bright opacity-90 [animation-delay:-0.9s]"></span>
+        <span class="hp top-[52%] right-0.5 h-2 w-2 bg-[rgba(36,84,198,0.35)] [animation-delay:-3.2s]"></span>
+      </div>
+
+      <div class="code-stack relative w-full" id="code-stack">
+        <div
+          class="code-layer layer-back pixel-cut-lg absolute inset-0 bg-[linear-gradient(145deg,#425a8f_0%,#2a3c6a_100%)] opacity-85 shadow-[0_22px_44px_rgba(25,40,77,0.22)] dark:shadow-[0_22px_46px_rgba(2,6,18,0.55)]"
+          aria-hidden="true"
+        ></div>
+        <div
+          class="code-layer layer-mid pixel-cut-lg absolute inset-0 bg-[linear-gradient(145deg,#3c5387_0%,#273966_100%)] opacity-[0.92] shadow-[0_20px_40px_rgba(25,40,77,0.24)] dark:shadow-[0_22px_46px_rgba(2,6,18,0.55)]"
+          aria-hidden="true"
+        ></div>
+
+        <div
+          class="video-card pixel-cut-lg pointer-events-none absolute inset-0 z-1 opacity-0 shadow-[0_26px_56px_rgba(25,40,77,0.28)] dark:shadow-[0_28px_60px_rgba(2,6,18,0.65),inset_0_0_0_1px_rgba(140,182,255,0.26)]"
+          id="hero-video-card"
+          aria-hidden="true"
+          inert
+        >
+          <PixelVideoPlayer
+            poster="/media/photo-surctf.jpg"
+            posterAlt="Команда Среды на SurCTF 2025"
+            title="sreda_showreel"
+            id="hero-video-player"
+            compact={true}
+            showBackBtn={true}
+            externalUrl="https://youtube.com/@sreda_online_official3"
+            externalLabel="YouTube / VK Видео"
+          />
+        </div>
+
+        <div
+          class="code-card pixel-cut-lg relative z-2 flex h-full w-full flex-col bg-[linear-gradient(140deg,#344b7f_0%,#2a3d6d_54%,#23345d_100%)] px-4 pt-3.5 pb-4 text-[#dbe8ff] shadow-[0_26px_56px_rgba(25,40,77,0.28)] nav:px-[clamp(16px,2.4vw,26px)] nav:pt-[clamp(14px,2vw,22px)] nav:pb-[clamp(12px,1.6vw,18px)] dark:shadow-[0_28px_60px_rgba(2,6,18,0.65),inset_0_0_0_1px_rgba(140,182,255,0.26)]"
+          id="hero-code-card"
+          role="button"
+          tabindex="0"
+          aria-label="Кликни и посмотри видео"
+        >
+          <div class="relative z-1 flex items-center gap-4 border-b border-[rgba(181,217,250,0.16)] pb-3">
+            <span class="inline-flex gap-1.5" aria-hidden="true">
+              <i class="block h-1.5 w-1.5 bg-[rgba(215,229,255,0.65)]"></i>
+              <i class="block h-1.5 w-1.5 bg-[rgba(215,229,255,0.65)]"></i>
+              <i class="block h-1.5 w-1.5 bg-[rgba(215,229,255,0.65)]"></i>
+            </span>
+            <span class="relative font-mono text-[12px] tracking-[0.02em] text-[#c7dafb] after:absolute after:-right-[18px] after:-bottom-[13px] after:left-0 after:h-0.5 after:bg-[#6ea0f5]">
+              sreda.ts
+            </span>
+          </div>
+
+          <div
+            class="relative z-1 flex flex-1 flex-col justify-center pt-2.5 pb-2 font-mono text-[12px] leading-[1.65] nav:py-3.5 nav:text-[clamp(12px,1.3vw,17px)] nav:leading-[1.78]"
+            id="code-body"
+          >
+            {codeLines.map((line) => (
+              <div
+                class:list={[
+                  rowClass,
+                  "active" in line && line.active && "is-active",
+                ]}
+                data-line={line.num}
+              >
+                <span class="min-w-[24px] text-[0.88em] text-[rgba(181,206,245,0.62)] select-none">
+                  {line.num}
+                </span>
+                {"kind" in line && line.kind === "open" && (
+                  <span class="whitespace-nowrap text-[#eaf2ff]">
+                    <span class="text-[#b5d9fa]">export const</span>{" "}
+                    <span class="font-medium text-white">sreda</span> = &#123;
+                  </span>
+                )}
+                {"key" in line && (
+                  <span class="whitespace-nowrap text-[#eaf2ff]">
+                    &nbsp;&nbsp;<span class="text-[#9adfff]">{line.key}</span>:{" "}
+                    <span class="text-mint">{line.val}</span>,
+                  </span>
+                )}
+                {"kind" in line && line.kind === "close" && (
+                  <span class="whitespace-nowrap text-[#eaf2ff]">&#125;;</span>
+                )}
+              </div>
+            ))}
+            <div class="mt-1 pl-[clamp(36px,4vw,48px)]" aria-hidden="true">
+              <span class="code-caret inline-block h-3.5 w-[7px] bg-[#8cb6ff] nav:h-[18px] nav:w-[9px]"></span>
+            </div>
+          </div>
+
+          <div class="relative z-1 flex items-center justify-between border-t border-[rgba(181,217,250,0.14)] pt-2 font-mono text-[10px] text-[rgba(181,210,250,0.72)] nav:pt-2.5 nav:text-[11px]">
+            <span id="code-status-pos">Ln 04, Col 03</span>
+            <span>TypeScript</span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        class="group mx-auto mt-8 inline-flex items-center gap-3 border-[1.5px] border-[rgba(36,84,198,0.32)] bg-[rgba(255,255,255,0.78)] px-[18px] py-3 font-mono text-[14px] font-medium tracking-[0.04em] text-sreda-ink shadow-[3px_3px_0_rgba(36,84,198,0.14)] transition-[background-color,border-color,color,transform,box-shadow] duration-[240ms] ease-expo hover:-translate-y-0.5 hover:border-navy hover:bg-navy hover:text-bg-bright hover:shadow-[4px_4px_0_rgba(25,40,77,0.24)] nav:mt-[clamp(36px,3.6vw,48px)] nav:px-6 nav:py-[13px] nav:text-[clamp(14px,1.25vw,16px)] dark:border-[rgba(140,182,255,0.38)] dark:bg-[rgba(20,34,66,0.86)] dark:text-[#edf4ff] dark:shadow-[3px_3px_0_rgba(110,160,245,0.22)] dark:hover:border-mint dark:hover:bg-mint dark:hover:text-[#0b1222] dark:hover:shadow-[4px_4px_0_rgba(110,160,245,0.35)]"
+        id="hero-video-hint"
+        type="button"
+        aria-expanded="false"
+        aria-controls="hero-video-card"
+      >
+        <span
+          class="text-[13px] text-accent-blue transition-colors duration-[240ms] ease-expo group-hover:text-mint dark:group-hover:text-[#0b1222]"
+          aria-hidden="true"
+        >
+          ▶
+        </span>
+        <span id="hero-video-hint-text">кликни и посмотри видео</span>
+      </button>
+    </div>
+  </div>
+</section>

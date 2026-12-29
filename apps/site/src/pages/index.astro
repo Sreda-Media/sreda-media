@@ -1,15 +1,50 @@
 ---
-import Reading from "../layouts/Reading.astro";
-import MaterialList from "../components/MaterialList.astro";
-import { materials } from "../materials";
-const entries = await materials();
+import "../styles/home.css";
+import ContactsSection from "../components/ContactsSection.astro";
+import HeroSection from "../components/HeroSection.astro";
+import MaterialsSection from "../components/MaterialsSection.astro";
+import RubricsSection from "../components/RubricsSection.astro";
+import TeamSection from "../components/TeamSection.astro";
+import { getCatalogArticles, catalogRubrics } from "../data/articles";
+import { contacts, teamMembers } from "../data/site";
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const catalogArticles = await getCatalogArticles();
+const showcaseArticles = catalogArticles.slice(0, 3);
 ---
 
-<Reading
-  title="Новые материалы"
-  description="Свежие статьи и видео студенческого медиа «Среда»."
-  ogTitle="Среда"
+<SiteLayout
+  title="Среда — код, проекты и люди за ними"
+  description="Среда — онлайн-медиа о разработке. Код, проекты и люди за ними."
+  activeNav="home"
+  isHome={true}
 >
-  <h1 class="text-4xl font-bold">Новые материалы</h1>
-  <MaterialList items={entries.map((entry) => entry.data)} />
-</Reading>
+  <div
+    slot="after-header"
+    class="pointer-events-none fixed top-0 left-0 z-40 m-0 hidden origin-left font-display text-[clamp(86px,11.2vw,164px)] leading-[0.86] font-bold tracking-[0.02em] text-sreda-ink opacity-0 will-change-[transform,opacity] nav:block"
+    id="hero-title-flyer"
+    aria-hidden="true"
+  >
+    <span class="reveal-hero inline-block" style="--d: 0ms">
+      <span class="inline-flex origin-left scale-x-[1.15] items-baseline">
+        <span class="inline-block">Среда</span>
+        <span
+          class="ml-[0.08em] inline-block h-[0.19em] w-[0.19em] -translate-y-[0.04em] scale-x-[0.87] bg-accent-blue shadow-[0.1em_0.1em_0_rgba(25,40,77,0.16)] dark:shadow-[0.1em_0.1em_0_rgba(0,0,0,0.48)]"
+          aria-hidden="true"
+        ></span>
+      </span>
+    </span>
+  </div>
+
+  <HeroSection />
+  <MaterialsSection articles={showcaseArticles} />
+  <RubricsSection rubrics={catalogRubrics(catalogArticles)} />
+  <TeamSection members={teamMembers} />
+  <ContactsSection items={contacts} />
+
+  <script>
+    import { initHomePage } from "../scripts/home-page";
+
+    initHomePage();
+  </script>
+</SiteLayout>

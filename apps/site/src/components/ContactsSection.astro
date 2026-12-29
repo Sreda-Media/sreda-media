@@ -1,0 +1,80 @@
+---
+import type { ContactItem } from "../data/site";
+
+interface Props {
+  items: ContactItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<section
+  class="contacts-band relative scroll-mt-[88px] overflow-hidden bg-[linear-gradient(135deg,#22345f_0%,#1b2b51_48%,#243966_100%)] py-[clamp(56px,7vw,88px)] text-bg-bright dark:bg-[linear-gradient(135deg,#0d162c_0%,#091122_48%,#0f1b36_100%)]"
+  id="contacts"
+  aria-labelledby="contacts-title"
+>
+  <div
+    class="contacts-grid-lines pointer-events-none absolute inset-0"
+    aria-hidden="true"
+  ></div>
+  <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+    <span class="cp absolute right-[21%] bottom-[34%] h-2.5 w-2.5 bg-[rgba(175,199,255,0.22)] [animation-delay:-4s]"></span>
+    <span class="cp absolute right-[8%] bottom-[26%] h-1.5 w-1.5 bg-[rgba(175,199,255,0.22)] [animation-delay:-1.5s]"></span>
+  </div>
+
+  <div class="site-container reveal relative z-2">
+    <div class="max-w-[860px]">
+      <h2
+        class="mb-4 font-display text-[clamp(44px,13vw,60px)] leading-[0.94] font-bold tracking-[0.025em] text-bg-bright nav:text-[clamp(48px,6vw,84px)]"
+        id="contacts-title"
+      >
+        Контакты
+      </h2>
+      <p class="max-w-[560px] font-sans text-[15px] leading-[1.55] text-[rgba(214,228,255,0.78)] nav:text-[16px]">
+        Пишите по идеям, публикациям и коллаборациям.
+      </p>
+    </div>
+
+    <div
+      class="mt-[clamp(28px,3.8vw,44px)] grid grid-cols-1 gap-px border border-[rgba(175,199,255,0.16)] bg-[rgba(175,199,255,0.16)] compact:grid-cols-2 wide:grid-cols-3"
+      aria-label="Наши контакты"
+    >
+      {items.map((item) => (
+        <a
+          class="contact-link group relative flex min-w-0 flex-col justify-between gap-3.5 bg-[rgba(27,43,81,0.9)] p-[18px] text-[rgba(228,237,255,0.86)] transition-[color,background-color] duration-[240ms] ease-expo hover:bg-[rgba(45,72,132,0.94)] hover:text-white focus-visible:bg-[rgba(45,72,132,0.94)] focus-visible:text-white compact:gap-[18px] compact:px-6 compact:py-[22px] wide:last:col-span-2 dark:bg-[rgba(14,24,48,0.92)] dark:hover:bg-[rgba(28,48,92,0.95)] dark:focus-visible:bg-[rgba(28,48,92,0.95)]"
+          href={item.href}
+          target={item.external ? "_blank" : undefined}
+          rel={item.external ? "noreferrer" : undefined}
+        >
+          <span class="flex min-w-0 items-center justify-between gap-3">
+            <span class="font-mono text-[11px] tracking-[0.12em] text-[rgba(175,199,255,0.58)] transition-colors duration-[240ms] ease-expo group-hover:text-mint group-focus-visible:text-mint">
+              {item.index}
+            </span>
+            <span class="inline-flex shrink-0 items-center gap-2.5">
+              <span class="border border-[rgba(134,242,209,0.34)] px-[7px] py-[3px] font-mono text-[10px] tracking-[0.1em] whitespace-nowrap text-[rgba(134,242,209,0.85)] transition-[background-color,color,border-color] duration-[220ms] ease-expo group-hover:border-mint group-hover:bg-[rgba(134,242,209,0.16)] group-hover:text-mint group-focus-visible:border-mint group-focus-visible:bg-[rgba(134,242,209,0.16)] group-focus-visible:text-mint">
+                {item.tag}
+              </span>
+              <span
+                class="text-[20px] leading-none opacity-65 transition-[transform,color,opacity] duration-[260ms] ease-expo group-hover:translate-x-[3px] group-hover:-translate-y-[3px] group-hover:text-mint group-hover:opacity-100 group-focus-visible:translate-x-[3px] group-focus-visible:-translate-y-[3px] group-focus-visible:text-mint group-focus-visible:opacity-100"
+                aria-hidden="true"
+              >
+                ↗
+              </span>
+            </span>
+          </span>
+          <span class="flex min-w-0 flex-col gap-1.5">
+            <span
+              class="contact-name relative font-display text-[clamp(26px,8vw,34px)] leading-[1.04] font-bold tracking-[0.025em] [overflow-wrap:anywhere] compact:text-[clamp(28px,2.5vw,36px)]"
+              data-text={item.name}
+            >
+              {item.name}
+            </span>
+            <span class="font-mono text-[12px] tracking-[0.03em] [overflow-wrap:anywhere] text-[rgba(175,199,255,0.68)] transition-colors duration-[240ms] ease-expo group-hover:text-[rgba(214,232,255,0.94)] group-focus-visible:text-[rgba(214,232,255,0.94)]">
+              {item.handle}
+            </span>
+          </span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>

@@ -1,35 +1,109 @@
 ---
-import type { InferGetStaticPropsType } from "astro";
-import Reading from "../../layouts/Reading.astro";
-import MaterialList from "../../components/MaterialList.astro";
-import { rubrics } from "../../catalog";
-import { materials } from "../../materials";
+import ArticleCard from "../../components/ArticleCard.astro";
+import PixelCard from "../../components/PixelCard.astro";
+import {
+  catalogRubrics,
+  getCatalogArticles,
+  materialUnit,
+} from "../../data/articles";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+
 export async function getStaticPaths() {
-  const entries = await materials();
-  const slugs = Object.keys(rubrics) as (keyof typeof rubrics)[];
-  return slugs.map((slug) => ({
-    params: { slug },
-    props: {
-      rubricId: slug,
-      items: entries
-        .filter(({ data }) => data.rubric_id === slug)
-        .map((entry) => entry.data),
-    },
+  const allArticles = await getCatalogArticles();
+  const allRubrics = catalogRubrics(allArticles);
+  return allRubrics.map((rubric) => ({
+    params: { slug: rubric.slug },
+    props: { rubric, allArticles, allRubrics },
   }));
 }
-type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { rubricId, items } = Astro.props;
-const name = rubrics[rubricId];
+
+const { rubric, allArticles, allRubrics } = Astro.props;
+const rubricArticles = allArticles.filter((a) => a.rubricSlug === rubric.slug);
+const otherRubrics = allRubrics.filter((r) => r.slug !== rubric.slug);
 ---
 
-<Reading
-  title={name}
-  description={`Статьи и видео рубрики «${name}» медиа «Среда».`}
-  rubricId={rubricId}
+<SiteLayout
+  title={`${rubric.name} — Рубрика Среды`}
+  description={rubric.description}
+  activeNav="rubrics"
+  rubricId={rubric.slug}
 >
-  <a class="text-link underline" href="/rubrics/">
-    Все рубрики
-  </a>
-  <h1 class="text-4xl font-bold">{name}</h1>
-  {items.length ? <MaterialList items={items} /> : <p>Пока нет материалов</p>}
-</Reading>
+  <section class="border-b border-line pt-[clamp(44px,6vw,76px)] pb-[clamp(28px,4vw,44px)]">
+    <div class="site-container flex flex-wrap items-end justify-between gap-6">
+      <div class="min-w-0 max-w-full flex-[1_1_280px]">
+        <a
+          class="mb-3.5 inline-block font-mono text-[12px] tracking-[0.06em] text-sreda-soft uppercase transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+          href="/rubrics/"
+        >
+          ← Все рубрики
+        </a>
+        <h1 class="mb-3 max-w-full font-display text-[clamp(32px,7.6vw,96px)] leading-[0.94] font-bold tracking-[0.015em] break-words text-sreda-ink">
+          {rubric.name}
+        </h1>
+        <p class="max-w-[600px] text-[18px] text-sreda-muted">
+          {rubric.description}
+        </p>
+      </div>
+      <div class="pixel-cut-md flex min-w-[150px] flex-col justify-center bg-[linear-gradient(145deg,#344b7f_0%,#23345d_100%)] px-6 py-[18px] text-bg-bright dark:bg-[linear-gradient(145deg,#254799_0%,#162957_100%)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.3)]">
+        <span class="font-display text-[52px] leading-[0.9] font-bold">
+          {rubricArticles.length}
+        </span>
+        <span class="font-mono text-[11px] text-[rgba(214,228,255,0.78)]">
+          {materialUnit(rubric.count)}
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-line py-[clamp(36px,5vw,64px)]">
+    <div class="site-container">
+      <div class="mb-6 flex items-baseline justify-between gap-4">
+        <h2 class="font-display text-[clamp(34px,3.4vw,46px)] leading-[0.98] font-bold tracking-[0.02em]">
+          Материалы рубрики
+        </h2>
+        <a
+          class="font-mono text-[12px] text-sreda-soft transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
+          href="/articles/"
+        >
+          Все статьи ↗
+        </a>
+      </div>
+
+      {rubricArticles.length ? (
+        <div class="border-t border-line">
+          {rubricArticles.map((article, idx) => (
+            <ArticleCard
+              article={article}
+              variant="row"
+              staggerMs={idx * 60}
+              showRubric={false}
+            />
+          ))}
+        </div>
+      ) : (
+        <p class="text-[17px] text-sreda-muted">
+          Материалы этой рубрики скоро появятся.
+        </p>
+      )}
+    </div>
+  </section>
+
+  <section class="py-[clamp(40px,5vw,68px)]">
+    <div class="site-container">
+      <h2 class="mb-6 font-display text-[clamp(34px,3.4vw,46px)] leading-[0.98] font-bold tracking-[0.02em]">
+        Другие рубрики
+      </h2>
+      <div class="grid grid-cols-1 gap-[18px] compact:grid-cols-2 wide:grid-cols-3">
+        {otherRubrics.map((item, idx) => (
+          <PixelCard
+            href={`/rubrics/${item.slug}/`}
+            meta={item.count}
+            title={item.name}
+            subtitle={item.label}
+            staggerMs={idx * 50}
+          />
+        ))}
+      </div>
+    </div>
+  </section>
+</SiteLayout>
