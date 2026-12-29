@@ -46,21 +46,64 @@ for name in GLITCHTIP_DB_PASSWORD GLITCHTIP_SECRET_KEY CMS_THROTTLE_REDIS_PASSWO
   fi
 done
 
+export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
+KEEP_RELEASES=${KEEP_RELEASES:-5}
+
 export SREDA_SITE_HOST=${origin#https://}
-export SITE_ROOT="$release_dir/staging-assets/site"
-export CMS_WEB_ROOT="$release_dir/staging-assets/cms"
-export CMS_API_IMAGE="sreda-cms-api:$(basename "$release_dir")"
 RELEASE=$(basename "$release_dir")
+export CMS_API_IMAGE="sreda-cms-api:$RELEASE"
 export CMS_API_ENV_FILE="$stage_dir/$RELEASE.env"
 (
   umask 077
   grep -v '^RELEASE=' "$env_file"
   printf 'RELEASE=%s\n' "$RELEASE"
 ) > "$CMS_API_ENV_FILE"
-[[ -s "$SITE_ROOT/index.html" && -s "$CMS_WEB_ROOT/index.html" ]]
+
+[[ -s "$release_dir/staging-assets/site/index.html" && -s "$release_dir/staging-assets/cms/index.html" ]]
 
 host_dir="$release_dir/deploy/host"
+caddy_dir="$stage_dir/caddy"
+site_dir="$stage_dir/web/site"
+cms_dir="$stage_dir/web/cms"
+mkdir -p "$caddy_dir" "$site_dir/releases" "$cms_dir/releases"
+
+# Копируем статику в стабильные родительские каталоги и готовим относительные
+# symlink `current`, чтобы Caddy не пересоздавался из-за смены путей bind-mount.
+swap_assets() {
+  local src=$1 base=$2 target="$2/releases/$RELEASE"
+  rm -rf "$target"
+  cp -a "$src" "$target"
+  ln -sfn "releases/$RELEASE" "$base/.current.tmp"
+  mv -Tf "$base/.current.tmp" "$base/current"
+}
+
+export SITE_ROOT="$site_dir/current"
+export CMS_WEB_ROOT="$cms_dir/current"
+export SITE_MOUNT="$site_dir"
+export SITE_MOUNT_TARGET="/srv/sreda"
+export CMS_WEB_MOUNT="$cms_dir"
+export CMS_WEB_MOUNT_TARGET="/srv/cms"
+
+caddy_changed=0
 python3 "$host_dir/render-cms-caddy.py" "$edge" "$origin" > "$host_dir/Caddyfile.cms"
+export CADDYFILE_PATH="$caddy_dir/Caddyfile.cms"
+export CADDY_SNIPPET_PATH="$caddy_dir/cms-log-redaction.snippet"
+for pair in \
+  "$host_dir/Caddyfile.cms:$CADDYFILE_PATH" \
+  "$host_dir/cms-log-redaction.snippet:$CADDY_SNIPPET_PATH"; do
+  src=${pair%%:*}
+  dst=${pair#*:}
+  if [[ ! -f "$dst" ]]; then
+    install -m 0644 "$src" "$dst"
+    caddy_changed=1
+  elif ! cmp -s "$src" "$dst"; then
+    # Пишем поверх существующего файла, чтобы сохранить inode у single-file bind-mount.
+    cat "$src" > "$dst"
+    caddy_changed=1
+  fi
+done
+
 compose=(docker compose --env-file "$env_file" -p sreda-cms-staging
   -f "$host_dir/docker-compose.prod.yaml" -f "$host_dir/docker-compose.nginx.yaml")
 
@@ -73,13 +116,41 @@ compose=(docker compose --env-file "$env_file" -p sreda-cms-staging
     > "$stage_dir/backups/$RELEASE.dump"
 )
 "${compose[@]}" run --rm cms-api python manage.py migrate --noinput
-"${compose[@]}" up -d --no-build cms-api caddy
+"${compose[@]}" up -d --no-build --wait --wait-timeout 90 cms-api
+swap_assets "$release_dir/staging-assets/site" "$site_dir"
+swap_assets "$release_dir/staging-assets/cms" "$cms_dir"
+"${compose[@]}" up -d --no-build caddy
+if [[ "$caddy_changed" -eq 1 ]]; then
+  "${compose[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
+fi
+
+cleanup_old() {
+  # Оставляем текущий релиз и последние KEEP_RELEASES-1 предыдущих.
+  local keep=$((KEEP_RELEASES - 1))
+  if (( keep < 0 )); then keep=0; fi
+  local dir
+  for dir in "$stage_dir/releases" "$site_dir/releases" "$cms_dir/releases"; do
+    [[ -d "$dir" ]] || continue
+    find "$dir" -mindepth 1 -maxdepth 1 -type d ! -name "$RELEASE" -printf '%T@ %p\n' \
+      | sort -rn | tail -n +"$((keep + 1))" | cut -d' ' -f2- \
+      | xargs -r rm -rf || true
+  done
+  find "$stage_dir" -mindepth 1 -maxdepth 1 -type f -name '*.env' ! -name '.env' ! -name "$RELEASE.env" -printf '%T@ %p\n' \
+    | sort -rn | tail -n +"$((keep + 1))" | cut -d' ' -f2- \
+    | xargs -r rm -f || true
+  docker image ls --format '{{.Repository}}:{{.Tag}}' sreda-cms-api \
+    | awk -v current="$CMS_API_IMAGE" '$0 != current && $0 != "sreda-cms-api:<none>"' \
+    | tail -n +"$((keep + 1))" \
+    | xargs -r docker image rm || true
+}
+
 headers=(-H "Host: $SREDA_SITE_HOST" -H 'X-Forwarded-Proto: https')
 for _ in {1..30}; do
   if curl -fsS "${headers[@]}" http://127.0.0.1:18080/readyz \
       | python3 -c 'import json, sys; sys.exit(json.load(sys.stdin)["status"] != "ok")'; then
     curl -fsS "${headers[@]}" http://127.0.0.1:18080/cms/login >/dev/null
     curl -fsS "${headers[@]}" http://127.0.0.1:18080/ >/dev/null
+    cleanup_old
     printf 'Staging ready at %s\n' "$origin"
     exit 0
   fi

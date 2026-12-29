@@ -140,6 +140,9 @@ services:
     profiles: ["sql"]
     restart: unless-stopped
     environment:
+      # У официального postgres:18 PGDATA=/var/lib/postgresql/18/docker.
+      # Фиксируем PGDATA на смонтированный каталог, как у glitchtip-db.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: observability
       POSTGRES_USER: observability
       POSTGRES_PASSWORD: ${POSTGRES_OBSERVABILITY_PASSWORD:-change-me}
