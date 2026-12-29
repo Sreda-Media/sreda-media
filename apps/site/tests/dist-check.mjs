@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdir } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -59,6 +59,7 @@ async function checkMetadata(pathname, type, rubric) {
   const ogTitle = ogValue(tags, "title");
   if (type !== "website") assert.deepEqual(page.headings, [ogTitle], pathname);
 
+  assert.equal(ogValue(tags, "site_name"), "Среда", pathname);
   const image = new URL(ogValue(tags, "image"));
   assert.equal(image.origin, origin, pathname);
   assert.match(image.pathname, /\.(png|jpe?g)$/i, pathname);
@@ -66,6 +67,19 @@ async function checkMetadata(pathname, type, rubric) {
     join(dist, decodeURIComponent(image.pathname)),
   ).metadata();
   assert.ok(format === "png" || format === "jpeg", image.href);
+  assert.equal(ogValue(tags, "image:type"), `image/${format}`, pathname);
+  assert.equal(ogValue(tags, "image:width"), String(width), pathname);
+  assert.equal(ogValue(tags, "image:height"), String(height), pathname);
+  assert.equal(
+    oneValue(
+      tags,
+      ({ tagName, attrs }) => tagName === "meta" && attrs.name === "twitter:card",
+      "content",
+      "twitter:card",
+    ),
+    "summary_large_image",
+    pathname,
+  );
   if (image.pathname === "/images/og-default.png") {
     assert.deepEqual([width, height], [1200, 630], image.href);
   }
@@ -154,5 +168,16 @@ test("general RSS lists every material once and rubric RSS filters the general f
       feed.items,
       general.items.filter(({ category }) => category === name),
     );
+  }
+});
+
+test("site ships favicons and apple touch icons", async () => {
+  for (const icon of [
+    "favicon.ico",
+    "favicon.svg",
+    "apple-touch-icon.png",
+    "apple-touch-icon-precomposed.png",
+  ]) {
+    await access(join(dist, icon));
   }
 });
