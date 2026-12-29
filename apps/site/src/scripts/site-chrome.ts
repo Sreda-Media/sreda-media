@@ -129,6 +129,16 @@ export function initSiteChrome(options: SiteChromeOptions = {}): void {
       const ease = reducedMotion ? 1 : 0.72;
       cursorX += (targetX - cursorX) * ease;
       cursorY += (targetY - cursorY) * ease;
+      if (
+        Math.abs(targetX - cursorX) < 0.1 &&
+        Math.abs(targetY - cursorY) < 0.1
+      ) {
+        cursorX = targetX;
+        cursorY = targetY;
+        siteCursor.style.transform = `translate3d(${cursorX.toFixed(2)}px, ${cursorY.toFixed(2)}px, 0)`;
+        rafId = 0;
+        return;
+      }
       siteCursor.style.transform = `translate3d(${cursorX.toFixed(2)}px, ${cursorY.toFixed(2)}px, 0)`;
       rafId = requestAnimationFrame(renderCursor);
     };
@@ -338,8 +348,9 @@ export function initSiteChrome(options: SiteChromeOptions = {}): void {
 
   let width = 0;
   let height = 0;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   let particles: Particle[] = [];
+  let fieldFrameId = 0;
   const trails: TrailPixel[] = [];
   const pointer = {
     x: -9999,
@@ -349,20 +360,107 @@ export function initSiteChrome(options: SiteChromeOptions = {}): void {
     active: false,
   };
   const gridStep = 10;
+  const isMobileViewport = () => window.innerWidth <= 860;
+
+  const renderFrame = (time: number) => {
+    ctx.clearRect(0, 0, width, height);
+    const pal =
+      document.documentElement.dataset.theme === "dark"
+        ? paletteDark
+        : paletteLight;
+    const animateParticles = !isMobileViewport();
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      let boost = 0;
+      if (animateParticles) {
+        const tx = p.baseX + Math.sin(time * p.speed + p.phase) * p.driftX;
+        const ty =
+          p.baseY + Math.cos(time * p.speed * 0.85 + p.phase) * p.driftY;
+        p.vx += (tx - p.x) * 0.018;
+        p.vy += (ty - p.y) * 0.018;
+
+        if (pointer.active) {
+          const dx = p.x - pointer.x;
+          const dy = p.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 145 && dist > 1) {
+            const f = (1 - dist / 145) * 1.1;
+            p.vx += (dx / dist) * f;
+            p.vy += (dy / dist) * f;
+            boost = 1 - dist / 145;
+          }
+        }
+        p.vx *= 0.88;
+        p.vy *= 0.88;
+        p.x += p.vx;
+        p.y += p.vy;
+      }
+
+      const breathe = animateParticles
+        ? 0.65 + 0.35 * Math.sin(time * 0.0014 + p.phase)
+        : 0.85;
+      ctx.globalAlpha = Math.min(1, p.alphaBase * breathe + boost * 0.4);
+      ctx.fillStyle = pal[p.colorIdx];
+      const s = Math.round(p.size + boost * 2.5);
+      ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
+    }
+
+    for (let i = trails.length - 1; i >= 0; i--) {
+      const t = trails[i];
+      t.life += 1;
+      if (t.life >= t.maxLife) {
+        trails.splice(i, 1);
+        continue;
+      }
+      const progress = t.life / t.maxLife;
+      const envelope = Math.sin(progress * Math.PI);
+      ctx.globalAlpha = envelope * 0.65;
+      ctx.fillStyle = t.color;
+      ctx.fillRect(t.x, t.y - progress * 8, t.size, t.size);
+    }
+
+    ctx.globalAlpha = 1;
+  };
+
+  const draw = (time: number) => {
+    if (isMobileViewport() || document.hidden) {
+      fieldFrameId = 0;
+      return;
+    }
+    renderFrame(time);
+    fieldFrameId = requestAnimationFrame(draw);
+  };
+
+  const syncFieldLoop = () => {
+    if (isMobileViewport() || document.hidden) {
+      if (fieldFrameId) {
+        cancelAnimationFrame(fieldFrameId);
+        fieldFrameId = 0;
+      }
+      if (isMobileViewport() && !document.hidden) {
+        renderFrame(0);
+      }
+      return;
+    }
+    if (!fieldFrameId) {
+      fieldFrameId = requestAnimationFrame(draw);
+    }
+  };
 
   const resize = () => {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    const maxCount = isMobileViewport() ? 18 : 48;
     const count = Math.max(
-      18,
-      Math.min(48, Math.floor((width * height) / 30000)),
+      14,
+      Math.min(maxCount, Math.floor((width * height) / 30000)),
     );
     particles = Array.from({ length: count }, (_, i) => {
       const bx = Math.round((Math.random() * width) / gridStep) * gridStep;
@@ -383,10 +481,12 @@ export function initSiteChrome(options: SiteChromeOptions = {}): void {
         alphaBase: 0.34 + Math.random() * 0.46,
       };
     });
+    syncFieldLoop();
   };
 
   resize();
   window.addEventListener("resize", resize, { passive: true });
+  document.addEventListener("visibilitychange", syncFieldLoop);
   window.addEventListener(
     "pointermove",
     (e) => {
@@ -436,6 +536,10 @@ export function initSiteChrome(options: SiteChromeOptions = {}): void {
   window.addEventListener("sreda-theme-wave", (event) => {
     const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
     if (!detail) return;
+    if (isMobileViewport()) {
+      window.requestAnimationFrame(() => renderFrame(0));
+      return;
+    }
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const dx = p.x - detail.x;
@@ -446,63 +550,4 @@ export function initSiteChrome(options: SiteChromeOptions = {}): void {
       p.vy += (dy / dist) * kick;
     }
   });
-
-  const draw = (time: number) => {
-    ctx.clearRect(0, 0, width, height);
-    const pal =
-      document.documentElement.dataset.theme === "dark"
-        ? paletteDark
-        : paletteLight;
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      const tx = p.baseX + Math.sin(time * p.speed + p.phase) * p.driftX;
-      const ty = p.baseY + Math.cos(time * p.speed * 0.85 + p.phase) * p.driftY;
-      p.vx += (tx - p.x) * 0.018;
-      p.vy += (ty - p.y) * 0.018;
-
-      let boost = 0;
-      if (pointer.active) {
-        const dx = p.x - pointer.x;
-        const dy = p.y - pointer.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 145 && dist > 1) {
-          const f = (1 - dist / 145) * 1.1;
-          p.vx += (dx / dist) * f;
-          p.vy += (dy / dist) * f;
-          boost = 1 - dist / 145;
-        }
-      }
-      p.vx *= 0.88;
-      p.vy *= 0.88;
-      p.x += p.vx;
-      p.y += p.vy;
-
-      const breathe = 0.65 + 0.35 * Math.sin(time * 0.0014 + p.phase);
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, p.alphaBase * breathe + boost * 0.4);
-      ctx.fillStyle = pal[p.colorIdx];
-      const s = Math.round(p.size + boost * 2.5);
-      ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
-      ctx.restore();
-    }
-
-    for (let i = trails.length - 1; i >= 0; i--) {
-      const t = trails[i];
-      t.life += 1;
-      if (t.life >= t.maxLife) {
-        trails.splice(i, 1);
-        continue;
-      }
-      const progress = t.life / t.maxLife;
-      const envelope = Math.sin(progress * Math.PI);
-      ctx.save();
-      ctx.globalAlpha = envelope * 0.65;
-      ctx.fillStyle = t.color;
-      ctx.fillRect(t.x, t.y - progress * 8, t.size, t.size);
-      ctx.restore();
-    }
-
-    requestAnimationFrame(draw);
-  };
-  requestAnimationFrame(draw);
 }
