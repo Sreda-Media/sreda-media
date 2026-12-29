@@ -48,6 +48,9 @@ const ogImage = ogImageMeta ? new URL(ogImageMeta.path, site) : undefined;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#e8f0fc" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
     {canonical && ogImage && ogImageMeta ? (
       <>

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdir } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -168,5 +168,16 @@ test("general RSS lists every material once and rubric RSS filters the general f
       feed.items,
       general.items.filter(({ category }) => category === name),
     );
+  }
+});
+
+test("site ships favicons and apple touch icons", async () => {
+  for (const icon of [
+    "favicon.ico",
+    "favicon.svg",
+    "apple-touch-icon.png",
+    "apple-touch-icon-precomposed.png",
+  ]) {
+    await access(join(dist, icon));
   }
 });
