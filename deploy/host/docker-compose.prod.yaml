@@ -141,6 +141,18 @@ services:
       CMS_THROTTLE_REDIS_URL: redis://:${CMS_THROTTLE_REDIS_PASSWORD:?}@valkey:6379/0
     expose:
       - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; req = urllib.request.Request('http://127.0.0.1:8000/readyz', headers={'Host': 'cms-api', 'X-Forwarded-Proto': 'https'}); urllib.request.urlopen(req, timeout=5)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     depends_on:
       postgres:
         condition: service_healthy
@@ -150,23 +162,27 @@ services:
     logging: *default-logging
 
   caddy:
-    image: caddy:2
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
       # Caddyfile.cms создаёт render-cms-caddy.py.
-      - ./Caddyfile.cms:/etc/caddy/Caddyfile:ro
+      - ${CADDYFILE_PATH:-./Caddyfile.cms}:/etc/caddy/Caddyfile:ro
       # `import cms-log-redaction.snippet` резолвится относительно Caddyfile.
-      - ./cms-log-redaction.snippet:/etc/caddy/cms-log-redaction.snippet:ro
-      - ${SITE_ROOT:?}:/srv/sreda/current:ro
-      - ${CMS_WEB_ROOT:?}:/srv/cms/current:ro
+      - ${CADDY_SNIPPET_PATH:-./cms-log-redaction.snippet}:/etc/caddy/cms-log-redaction.snippet:ro
+      # По умолчанию монтируются каталоги SITE_ROOT/CMS_WEB_ROOT прямо в .../current.
+      # Если заданы SITE_MOUNT/CMS_WEB_MOUNT (родительские каталоги с относительным
+      # symlink `current`), релизы переключаются атомарно без пересоздания Caddy.
+      - ${SITE_MOUNT:-${SITE_ROOT:?}}:${SITE_MOUNT_TARGET:-/srv/sreda/current}:ro
+      - ${CMS_WEB_MOUNT:-${CMS_WEB_ROOT:?}}:${CMS_WEB_MOUNT_TARGET:-/srv/cms/current}:ro
       - /var/log/caddy:/var/log/caddy
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      - cms-api
+      cms-api:
+        condition: service_healthy
     logging: *default-logging
 
 networks:

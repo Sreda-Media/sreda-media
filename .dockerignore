@@ -1,0 +1,18 @@
+# Защитный denylist для legacy-билдера (DOCKER_BUILDKIT=0).
+# Под BuildKit для apps/cms-api/Dockerfile действует строгий allowlist
+# apps/cms-api/Dockerfile.dockerignore.
+.git
+.github
+node_modules
+.venv
+.pnpm-store
+dist
+build
+coverage-reports
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+apps/cms-api/static
+apps/cms-api/.env
+apps/cms-api/openapi.json.tmp
