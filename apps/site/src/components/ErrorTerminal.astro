@@ -68,7 +68,7 @@ const initialLines = Array.from({ length: lineCount }, (_, i) => i + 1);
         ><code class="block min-h-full font-mono text-inherit leading-inherit" id="nf-highlight-code">{initialCode}</code></pre>
         <textarea
           id="nf-code-input"
-          class="nf-code-input absolute inset-0 m-0 h-full w-full resize-none overflow-auto border-0 bg-transparent py-4 pr-4 pl-3.5 font-mono text-[12px] leading-[1.72] tracking-normal whitespace-pre text-transparent caret-mint outline-none [tab-size:2] nav:text-[13px]"
+          class="nf-code-input absolute inset-0 m-0 h-full w-full resize-none overflow-auto border-0 bg-transparent py-4 pr-4 pl-3.5 font-mono text-[12px] leading-[1.72] tracking-normal whitespace-pre text-transparent caret-mint outline-none [tab-size:2] focus-visible:ring-2 focus-visible:ring-mint/80 focus-visible:ring-inset nav:text-[13px]"
           aria-label={`Редактор кода ${filename}`}
           spellcheck="false"
           autocapitalize="off"
@@ -89,7 +89,7 @@ const initialLines = Array.from({ length: lineCount }, (_, i) => i + 1);
       </span>
       <button
         type="button"
-        class="ml-auto cursor-pointer border border-[rgba(175,199,255,0.28)] bg-[rgba(36,84,198,0.22)] px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-[#dce8ff] uppercase transition-colors duration-[180ms] hover:border-mint hover:bg-[rgba(134,242,209,0.16)] hover:text-white [&[hidden]]:hidden"
+        class="ml-auto cursor-pointer border border-[rgba(175,199,255,0.28)] bg-[rgba(36,84,198,0.22)] px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-[#dce8ff] uppercase transition-colors duration-[180ms] hover:border-mint hover:bg-[rgba(134,242,209,0.16)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint [&[hidden]]:hidden"
         id="nf-reset-btn"
         hidden
       >

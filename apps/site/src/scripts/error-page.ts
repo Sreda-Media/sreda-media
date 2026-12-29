@@ -410,29 +410,6 @@ export function initErrorPage(): void {
   textarea.addEventListener("select", updateCursorPos);
 
   textarea.addEventListener("keydown", (event) => {
-    if (event.key === "Tab") {
-      event.preventDefault();
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const val = textarea.value;
-
-      if (event.shiftKey) {
-        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
-        if (val.slice(lineStart, lineStart + 2) === "  ") {
-          textarea.value = val.slice(0, lineStart) + val.slice(lineStart + 2);
-          textarea.selectionStart = Math.max(lineStart, start - 2);
-          textarea.selectionEnd = Math.max(lineStart, end - 2);
-          syncAll(true);
-        }
-      } else {
-        textarea.value = `${val.slice(0, start)}  ${val.slice(end)}`;
-        textarea.selectionStart = start + 2;
-        textarea.selectionEnd = start + 2;
-        syncAll(true);
-      }
-      return;
-    }
-
     if (event.key === "Enter") {
       const pos = textarea.selectionStart;
       const val = textarea.value;
