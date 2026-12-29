@@ -1,6 +1,16 @@
 {{SREDA_SITE_URL}} {
     root * /srv/sreda/current
     encode gzip zstd
+
+    @immutable path /_astro/*
+    header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+    @fonts path /fonts/*
+    header @fonts Cache-Control "public, max-age=2592000"
+
+    @media path /media/*
+    header @media Cache-Control "public, max-age=604800"
+
     file_server
 
     handle_errors {
