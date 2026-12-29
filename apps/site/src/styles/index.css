@@ -412,7 +412,6 @@
     transition: filter 340ms var(--ease-out-expo);
   }
 
-  .rubric-slot:hover,
   .rubric-slot:focus-within {
     filter: drop-shadow(0 20px 36px rgba(25, 40, 77, 0.28));
   }
@@ -422,9 +421,18 @@
       drop-shadow(0 1px 0 rgba(140, 182, 255, 0.24));
   }
 
-  :root[data-theme="dark"] .rubric-slot:hover,
   :root[data-theme="dark"] .rubric-slot:focus-within {
     filter: drop-shadow(0 20px 38px rgba(4, 10, 28, 0.72));
+  }
+
+  @media (hover: hover) {
+    .rubric-slot:hover {
+      filter: drop-shadow(0 20px 36px rgba(25, 40, 77, 0.28));
+    }
+
+    :root[data-theme="dark"] .rubric-slot:hover {
+      filter: drop-shadow(0 20px 38px rgba(4, 10, 28, 0.72));
+    }
   }
 
   .rubric-card {
@@ -485,21 +493,34 @@
     transition: opacity 340ms var(--ease-out-expo);
   }
 
-  .rubric-card:hover,
   .rubric-card:focus-visible {
     transform: translateY(-5px);
     color: var(--bg-bright);
     box-shadow: inset 0 0 0 1px rgba(175, 199, 255, 0.24);
   }
 
-  .rubric-card:hover::before,
   .rubric-card:focus-visible::before {
     opacity: 0;
   }
 
-  .rubric-card:hover::after,
   .rubric-card:focus-visible::after {
     opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .rubric-card:hover {
+      transform: translateY(-5px);
+      color: var(--bg-bright);
+      box-shadow: inset 0 0 0 1px rgba(175, 199, 255, 0.24);
+    }
+
+    .rubric-card:hover::before {
+      opacity: 0;
+    }
+
+    .rubric-card:hover::after {
+      opacity: 1;
+    }
   }
 
   :root[data-theme="dark"] .rubric-card {
@@ -529,10 +550,16 @@
       linear-gradient(145deg, #2d58be 0%, #1f3e8c 55%, #18306e 100%);
   }
 
-  :root[data-theme="dark"] .rubric-card:hover,
   :root[data-theme="dark"] .rubric-card:focus-visible {
     color: #f6faff;
     box-shadow: inset 0 0 0 1.5px rgba(134, 242, 209, 0.45);
+  }
+
+  @media (hover: hover) {
+    :root[data-theme="dark"] .rubric-card:hover {
+      color: #f6faff;
+      box-shadow: inset 0 0 0 1.5px rgba(134, 242, 209, 0.45);
+    }
   }
 
   /* Shared article catalog banner grain & frosted card backgrounds */
@@ -557,8 +584,10 @@
       );
   }
 
-  .article-card:hover {
-    background: linear-gradient(145deg, #3c5488 0%, #23345d 100%);
+  @media (hover: hover) {
+    .article-card:hover {
+      background: linear-gradient(145deg, #3c5488 0%, #23345d 100%);
+    }
   }
 
   :root[data-theme="dark"] .article-card {
@@ -572,8 +601,10 @@
       );
   }
 
-  :root[data-theme="dark"] .article-card:hover {
-    background: linear-gradient(145deg, #2d58be 0%, #18306e 100%);
+  @media (hover: hover) {
+    :root[data-theme="dark"] .article-card:hover {
+      background: linear-gradient(145deg, #2d58be 0%, #18306e 100%);
+    }
   }
 
   /* Progressive reveal: visible by default without JS, animates only when .js is set */
@@ -614,6 +645,30 @@
     margin-inline-start: 0.06em;
     background-color: var(--wordmark-accent);
     content: "";
+  }
+}
+
+@media (max-width: 860px) {
+  .site-header,
+  .rubric-card,
+  .frosted-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .site-header,
+  .site-header.is-home-header {
+    background: rgba(242, 247, 254, 0.94);
+  }
+
+  :root[data-theme="dark"] .site-header,
+  :root[data-theme="dark"] .site-header.is-home-header {
+    background: rgba(11, 18, 34, 0.94);
+  }
+
+  .rubric-slot,
+  .article-slot {
+    transition: none;
   }
 }
 
