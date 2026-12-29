@@ -1,16 +1,19 @@
 ---
-import "../styles/index.css";
-import "../styles/theme-wave.css";
+import { rubrics } from "../catalog";
+import { ogImagePath, type PageMetadata } from "../lib/open-graph";
 import SiteCursor from "../components/SiteCursor.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import "../styles/index.css";
+import "../styles/theme-wave.css";
 
-interface Props {
+interface Props extends PageMetadata {
   title: string;
   description?: string;
   activeNav?: "home" | "rubrics" | "articles" | "team" | "contacts";
   bodyClass?: string;
   isHome?: boolean;
+  indexable?: boolean;
 }
 
 const {
@@ -19,11 +22,22 @@ const {
   activeNav = "home",
   bodyClass = "",
   isHome = false,
+  indexable = true,
+  ogTitle = title,
+  ogType = "website",
+  coverPath,
+  rubricId,
 } = Astro.props;
 
 const homeHref = isHome ? "#home" : "/";
 const topAnchor = isHome ? "home" : "top";
 const topHref = isHome ? "#home" : "#top";
+const site = Astro.site;
+const pathname = Astro.url.pathname;
+const canonical = indexable
+  ? new URL(pathname.endsWith("/") ? pathname : pathname + "/", site)
+  : undefined;
+const ogImage = indexable ? new URL(ogImagePath(coverPath), site) : undefined;
 ---
 
 <!doctype html>
@@ -34,6 +48,32 @@ const topHref = isHome ? "#home" : "#top";
     <meta name="description" content={description} />
     <meta name="theme-color" content="#e8f0fc" />
     <title>{title}</title>
+    {canonical && ogImage ? (
+      <>
+        <link rel="canonical" href={canonical.href} />
+        <meta property="og:title" content={ogTitle} />
+        <meta property="og:description" content={description} />
+        <meta property="og:type" content={ogType} />
+        <meta property="og:url" content={canonical.href} />
+        <meta property="og:image" content={ogImage.href} />
+      </>
+    ) : (
+      <meta name="robots" content="noindex" />
+    )}
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Среда — RSS"
+      href={new URL("/rss.xml", site).href}
+    />
+    {rubricId && (
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        title={`${rubrics[rubricId]} — RSS`}
+        href={new URL(`/rubrics/${rubricId}/rss.xml`, site).href}
+      />
+    )}
     <script is:inline>
       (() => {
         document.documentElement.classList.add("js");
@@ -55,7 +95,9 @@ const topHref = isHome ? "#home" : "#top";
               theme === "dark" ? "#0b1222" : "#e8f0fc",
             );
           }
-        } catch {}
+        } catch {
+          // Хранилище недоступно: тема определяется системной настройкой.
+        }
       })();
     </script>
     <link

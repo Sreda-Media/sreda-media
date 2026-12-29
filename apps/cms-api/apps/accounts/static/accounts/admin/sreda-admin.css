@@ -1,0 +1,187 @@
+/* Минимальные стили технической админки «Среда · Администрирование».
+ * Дополняют предкомпилированный Tailwind CSS из django-unfold только для
+ * семантических бейджей ролей, warning-состояния KPI и списка событий аудита.
+ */
+
+.sreda-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    border-radius: var(--border-radius, 0.375rem);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* Роль: Администратор — фирменный янтарно-золотой акцент */
+.sreda-badge--admin {
+    background-color: #fef3c7;
+    color: #78350f;
+}
+html.dark .sreda-badge--admin {
+    background-color: rgba(229, 186, 65, 0.18);
+    color: #f2ca52;
+}
+
+/* Роль: Редактор — спокойный фиолетовый/индиго */
+.sreda-badge--editor {
+    background-color: #ede9fe;
+    color: #5b21b6;
+}
+html.dark .sreda-badge--editor {
+    background-color: rgba(139, 92, 246, 0.2);
+    color: #c4b5fd;
+}
+
+/* Роль: Доверенный автор — бирюзовый */
+.sreda-badge--trusted-author {
+    background-color: #ccfbf1;
+    color: #115e59;
+}
+html.dark .sreda-badge--trusted-author {
+    background-color: rgba(20, 184, 166, 0.2);
+    color: #5eead4;
+}
+
+/* Роль: Автор — нейтральный */
+.sreda-badge--author {
+    background-color: #f1f5f9;
+    color: #334155;
+}
+html.dark .sreda-badge--author {
+    background-color: rgba(148, 163, 184, 0.18);
+    color: #cbd5e1;
+}
+
+/* Роль: Наблюдатель — приглушённый серый */
+.sreda-badge--observer {
+    background-color: #f4f4f5;
+    color: #52525b;
+}
+html.dark .sreda-badge--observer {
+    background-color: rgba(113, 113, 122, 0.22);
+    color: #a1a1aa;
+}
+
+/* Warning-акцент карточки «Отказы во входе» при значении > 0 */
+.sreda-kpi-warning {
+    border-color: #fdba74 !important;
+}
+html.dark .sreda-kpi-warning {
+    border-color: rgba(251, 146, 60, 0.45) !important;
+}
+
+.sreda-kpi-warning .sreda-kpi-icon {
+    background-color: #ffedd5;
+    color: #9a3412;
+}
+html.dark .sreda-kpi-warning .sreda-kpi-icon {
+    background-color: rgba(249, 115, 22, 0.2);
+    color: #fdba74;
+}
+
+.sreda-kpi-warning .sreda-kpi-value {
+    color: #9a3412;
+}
+html.dark .sreda-kpi-warning .sreda-kpi-value {
+    color: #fdba74;
+}
+
+/* Иконка KPI-карточки по умолчанию */
+.sreda-kpi-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--border-radius, 0.375rem);
+    background-color: var(--color-base-100);
+    color: var(--color-base-600);
+    flex-shrink: 0;
+}
+html.dark .sreda-kpi-icon {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--color-base-300);
+}
+
+/* Виджет последних событий аудита */
+.sreda-events-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sreda-event-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+    border-top: 1px solid var(--color-base-200);
+    transition: background-color 150ms ease;
+    text-decoration: none;
+}
+
+.sreda-event-row:first-child {
+    border-top: 0;
+}
+
+.sreda-event-row:hover {
+    background-color: var(--color-base-50);
+}
+
+html.dark .sreda-event-row {
+    border-top-color: var(--color-base-800);
+}
+
+html.dark .sreda-event-row:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+@media (min-width: 768px) {
+    .sreda-event-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+}
+
+.sreda-event-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--border-radius, 0.375rem);
+    background-color: var(--color-base-100);
+    color: var(--color-base-600);
+    flex-shrink: 0;
+}
+html.dark .sreda-event-icon {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--color-base-300);
+}
+
+.sreda-event-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+}
+
+/* Тёмная тема: мягкий графит Notion Dark без чистого чёрного #000000 */
+html.dark body {
+    background-color: #191919;
+}
+html.dark #main {
+    background-color: #191919;
+}
+html.dark #nav-sidebar,
+html.dark #nav-sidebar-inner {
+    background-color: #202020;
+}

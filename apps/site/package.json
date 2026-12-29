@@ -4,19 +4,38 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "astro dev",
+    "lint": "eslint .",
+    "test": "node --test tests/*.test.mjs",
+    "test:dist": "node --test tests/dist-check.mjs",
     "build": "astro build",
-    "format": "prettier --write src astro.config.mjs package.json tsconfig.json .prettierrc.json README.md",
-    "format:check": "prettier --check src astro.config.mjs package.json tsconfig.json .prettierrc.json README.md"
+    "preview": "astro preview",
+    "format": "prettier --write src astro.config.mjs eslint.config.mjs package.json tsconfig.json .prettierrc.json README.md",
+    "format:check": "prettier --check src astro.config.mjs eslint.config.mjs package.json tsconfig.json .prettierrc.json README.md"
   },
   "author": "NikkiShuRA",
   "type": "module",
   "dependencies": {
-    "astro": "^7.4.7"
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@sreda/remark-directives": "workspace:*",
+    "astro": "^7.4.7",
+    "remark-directive": "^4.0.0",
+    "remark-parse": "^11.0.0",
+    "sharp": "0.35.6",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@tailwindcss/vite": "^4.3.5",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-astro": "3.2.3",
+    "globals": "17.15.1",
+    "parse5": "8.1.1",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
-    "tailwindcss": "^4.3.5"
+    "saxes": "6.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0"
   }
 }

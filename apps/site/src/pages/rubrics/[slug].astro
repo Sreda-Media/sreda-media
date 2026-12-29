@@ -1,38 +1,62 @@
 ---
 import ArticleCard from "../../components/ArticleCard.astro";
 import PixelCard from "../../components/PixelCard.astro";
+import { rubrics as catalogRubrics } from "../../catalog";
 import { getCatalogArticles } from "../../data/articles";
-import { rubrics, type RubricItem } from "../../data/site";
+import { rubrics as visualRubrics, type RubricItem } from "../../data/site";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 
+type CatalogId = keyof typeof catalogRubrics;
+
 export function getStaticPaths() {
-  return rubrics.map((rubric) => ({
-    params: { slug: rubric.slug },
-    props: { rubric },
+  const catalogPaths = (
+    Object.entries(catalogRubrics) as [CatalogId, string][]
+  ).map(([slug, name]) => ({
+    params: { slug },
+    props: {
+      rubric: {
+        slug,
+        count: 0,
+        label: "Материалы рубрики",
+        name,
+        description: `Статьи и видео рубрики «${name}» медиа «Среда».`,
+        tag: "FEED",
+      } satisfies RubricItem,
+      catalogId: slug as CatalogId | undefined,
+    },
   }));
+
+  const visualPaths = visualRubrics.map((rubric) => ({
+    params: { slug: rubric.slug },
+    props: { rubric, catalogId: undefined as CatalogId | undefined },
+  }));
+
+  return [...catalogPaths, ...visualPaths];
 }
 
 interface Props {
   rubric: RubricItem;
+  catalogId?: CatalogId;
 }
 
-const { rubric } = Astro.props;
+const { rubric, catalogId } = Astro.props;
 const allArticles = await getCatalogArticles();
 const rubricArticles = allArticles.filter((a) => a.rubricSlug === rubric.slug);
-const otherRubrics = rubrics.filter((r) => r.slug !== rubric.slug);
+const otherRubrics = visualRubrics.filter((r) => r.slug !== rubric.slug);
 ---
 
 <SiteLayout
   title={`${rubric.name} — Рубрика Среды`}
   description={rubric.description}
   activeNav="rubrics"
+  rubricId={catalogId}
 >
   <section class="border-b border-line pt-[clamp(44px,6vw,76px)] pb-[clamp(28px,4vw,44px)]">
     <div class="site-container flex flex-wrap items-end justify-between gap-6">
       <div class="min-w-0 max-w-full flex-[1_1_280px]">
         <a
           class="mb-3.5 inline-block font-mono text-[12px] tracking-[0.06em] text-sreda-soft uppercase transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
-          href="/rubrics"
+          href="/rubrics/"
         >
           ← Все рубрики
         </a>
@@ -45,7 +69,7 @@ const otherRubrics = rubrics.filter((r) => r.slug !== rubric.slug);
       </div>
       <div class="pixel-cut-md flex min-w-[150px] flex-col justify-center bg-[linear-gradient(145deg,#344b7f_0%,#23345d_100%)] px-6 py-[18px] text-bg-bright dark:bg-[linear-gradient(145deg,#254799_0%,#162957_100%)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.3)]">
         <span class="font-display text-[52px] leading-[0.9] font-bold">
-          {rubric.count}
+          {rubricArticles.length}
         </span>
         <span class="font-mono text-[11px] text-[rgba(214,228,255,0.78)]">
           {rubric.label}
@@ -62,22 +86,28 @@ const otherRubrics = rubrics.filter((r) => r.slug !== rubric.slug);
         </h2>
         <a
           class="font-mono text-[12px] text-sreda-soft transition-colors duration-[200ms] ease-expo hover:text-accent-blue"
-          href="/articles"
+          href="/articles/"
         >
           Все статьи ↗
         </a>
       </div>
 
-      <div class="border-t border-line">
-        {rubricArticles.map((article, idx) => (
-          <ArticleCard
-            article={article}
-            variant="row"
-            staggerMs={idx * 60}
-            showRubric={false}
-          />
-        ))}
-      </div>
+      {rubricArticles.length ? (
+        <div class="border-t border-line">
+          {rubricArticles.map((article, idx) => (
+            <ArticleCard
+              article={article}
+              variant="row"
+              staggerMs={idx * 60}
+              showRubric={false}
+            />
+          ))}
+        </div>
+      ) : (
+        <p class="text-[17px] text-sreda-muted">
+          Материалы этой рубрики скоро появятся.
+        </p>
+      )}
     </div>
   </section>
 
@@ -89,7 +119,7 @@ const otherRubrics = rubrics.filter((r) => r.slug !== rubric.slug);
       <div class="grid grid-cols-1 gap-[18px] compact:grid-cols-2 wide:grid-cols-3">
         {otherRubrics.map((item, idx) => (
           <PixelCard
-            href={`/rubrics/${item.slug}`}
+            href={`/rubrics/${item.slug}/`}
             meta={item.count}
             title={item.name}
             subtitle={item.label}

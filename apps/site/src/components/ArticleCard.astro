@@ -17,7 +17,7 @@ const {
   showRubric = true,
 } = Astro.props;
 
-const href = `/articles/${article.slug}`;
+const href = article.href ?? `/articles/${article.slug}/`;
 ---
 
 {variant === "featured" && (

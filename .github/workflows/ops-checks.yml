@@ -1,9 +1,14 @@
 name: Ops checks
 
-# Репозиторные политики инфраструктуры: всегда в обязательном статусе ci.
-# Те же рецепты доступны локально через `just verify`.
+# Дополнительные проверки инфраструктурных артефактов: отчёт о влиянии на
+# обязательный итоговый статус ci. Те же рецепты доступны локально через
+# `just verify`.
 on:
   workflow_call:
+    inputs:
+      observability:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,3 +36,13 @@ jobs:
         run: just check-uptime
       - name: Ops policy
         run: just check-ops-policy
+      - name: Observability deployment checks
+        run: just check-observability-deploy
+      - name: Observability Compose checks
+        if: inputs.observability
+        run: |
+          just check-observability-compose
+          just check-alerts check-alert-runbooks check-slo
+      - name: Kuma monitor API integration
+        if: inputs.observability
+        run: just check-kuma-api

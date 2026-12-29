@@ -4,7 +4,7 @@ set shell := ["bash", "-uc"]
 
 # Всё сразу: полный локальный gate. В CI те же рецепты идут отдельными job;
 # часть (check-logs, api-check, build-site, tests) запускается path-aware.
-verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-runbook audit-workflows docs-build install lint-web types test-web build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
+verify: check check-logs check-alerts check-alert-runbooks check-uptime check-host-config check-slo check-observability-deploy check-runbook audit-workflows docs-build install lint-web lint-site types test-web test-site build-web api-check config-lint check-env-contract check-ports check-image-pins check-ops-policy workflows-lint audit-hardening secrets build-site
     @echo "just verify: все проверки пройдены"
 
 # Зависимости чистого checkout (pnpm workspaces + uv workspace).
@@ -65,6 +65,17 @@ check-alert-runbooks:
 # Конфигурация Uptime Kuma как код: мониторы 200/404, Telegram, интервал >=30.
 check-uptime:
     python3 scripts/check_uptime_config.py
+
+# Проверки приёмника, конфигураций и архива CD без Docker и production-доступа.
+check-observability-deploy:
+    bash scripts/check-observability-deploy.sh
+
+check-observability-compose:
+    docker compose --env-file deploy/observability/.env.example --profile '*' -f deploy/observability/docker-compose.yml config --quiet
+    docker compose --env-file /dev/null --profile '*' -f deploy/uptime-kuma/docker-compose.yml config --quiet
+
+check-kuma-api:
+    bash scripts/tests/test_kuma_integration.sh
 
 # Хостовые шаблоны Caddy/Docker/journald как код.
 check-host-config:
@@ -150,13 +161,17 @@ release-manifest path:
 release-readiness:
     uv run --with pyyaml==6.0.4 python scripts/release_readiness.py
 
-# Линтеры кода: Python (ruff) и JS/TS (Biome).
+# Линтеры кода: Ruff для Python, Biome для CMS Web и ESLint для витрины.
 lint:
     uv run --project apps/cms-api ruff check apps/cms-api
     just lint-web
+    just lint-site
 
 lint-web:
     pnpm --filter @sreda/cms-web check
+
+lint-site:
+    pnpm --filter site lint
 
 # Валидация конфигурационных файлов репозитория.
 config-lint:
@@ -181,12 +196,16 @@ build-web: install
     pnpm --filter @sreda/cms-web build
 
 # Тесты доступных компонентов.
-test: install test-web
+test: install test-web test-site
     # cms-api: тесты из PR #42 пока не в main (stacked PR на chore/27-cms-foundation-base).
     if [ -d apps/cms-api/tests ]; then uv run --project apps/cms-api python -m pytest apps/cms-api/tests -q; else echo "cms-api: тестов пока нет в main (PR #42)"; fi
 
 test-web:
     pnpm --filter @sreda/cms-web test
+
+# Общие remark-плагины и fixtures: тесты витрины (Astro loader + директивы).
+test-site:
+    pnpm --filter site test
 
 # Покрытие: реальный сбор через scripts/collect_coverage.sh, неблокирующе.
 cov: coverage
@@ -204,6 +223,7 @@ build-site: check-content
     test -f docs/adr/0014-cross-stack-content-contract.md
     if [ -d apps/site ]; then
         pnpm --filter site build
+        pnpm --filter site test:dist
         rm -rf dist
         cp -R apps/site/dist dist
     else

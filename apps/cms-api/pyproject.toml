@@ -6,7 +6,8 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     # Явные зависимости: используются напрямую, а не только транзитивно (dhr-transfer.md §6).
-    "django>=6.1.2",
+    "django>=6.1.4",
+    "django-unfold>=0.113.0",
     "daphne>=4.2.3",
     "dishka>=1.10.1",
     "django-modern-rest[jwt,msgspec,openapi,pydantic]>=0.16.0",

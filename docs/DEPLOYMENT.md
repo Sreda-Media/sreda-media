@@ -116,7 +116,7 @@ CI проверяет сборку образа и конфигурацию Djan
 с реальным BotFather и отсутствие контрольных значений `code`, `state` и
 `error_description` в stdout Caddy и Loki.
 
-Журнальная часть AC-6 прошла на `cms.sr3da.ru` 7 декабря 2026 года.
+Журнальная часть AC-6 прошла на `staging.sreda.sielom.ru` 7 декабря 2026 года.
 Окно поиска на сервере началось в 07:20:49 UTC. Оба синтетических GET
 на `/api/v1/auth/telegram/callback/` вернули `400`. По ответному
 `X-Request-Id` в stdout Caddy и в Loki найдено по одной access-записи:
@@ -252,7 +252,7 @@ Workflow `Deploy CMS staging` запускается автоматически 
 тестовые секреты в `~/sreda-cms-staging/.env`, снимает логический бэкап
 перед миграциями и выкладывает релизы в отдельных каталогах.
 
-Для стенда `cms.sr3da.ru` используйте `CMS_STAGING_ORIGIN=https://cms.sr3da.ru`
+Для стенда `staging.sreda.sielom.ru` используйте `CMS_STAGING_ORIGIN=https://staging.sreda.sielom.ru`
 и `CMS_STAGING_EDGE=--behind-nginx`. Приватный ключ из Environment должен
 соответствовать отдельному открытому ключу в `authorized_keys` пользователя
 выкладки. В `CMS_STAGING_KNOWN_HOSTS` укажите проверенную строку хост-ключа

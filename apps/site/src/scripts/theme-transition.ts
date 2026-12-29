@@ -113,7 +113,9 @@ export function initThemeToggle() {
     if (persist) {
       try {
         localStorage.setItem("sreda-theme", theme);
-      } catch {}
+      } catch {
+        // Хранилище недоступно: тема действует только в этой вкладке.
+      }
     }
   };
 
@@ -137,10 +139,14 @@ export function initThemeToggle() {
       cancelAnimationFrame(activeRun.rafId);
       try {
         activeRun.clipAnim?.cancel();
-      } catch {}
+      } catch {
+        // Анимация уже завершилась.
+      }
       try {
         activeRun.transition?.skipTransition?.();
-      } catch {}
+      } catch {
+        // Переход уже завершён.
+      }
       activeRun = null;
     }
 
@@ -469,7 +475,9 @@ export function initThemeToggle() {
           cancelAnimationFrame(runState.rafId);
           try {
             runState.clipAnim?.cancel();
-          } catch {}
+          } catch {
+            // Анимация уже завершилась.
+          }
           if (!runState.cancelled) {
             cleanupWave(canvas);
             if (activeRun === runState) activeRun = null;

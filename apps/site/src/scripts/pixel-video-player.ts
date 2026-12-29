@@ -16,14 +16,18 @@ const loadSavedVolume = () => {
         return parsed;
       }
     }
-  } catch {}
+  } catch {
+    // Хранилище недоступно: используем громкость по умолчанию.
+  }
   return 1;
 };
 
 const saveVolume = (vol: number) => {
   try {
     localStorage.setItem(VOL_STORAGE_KEY, vol.toFixed(2));
-  } catch {}
+  } catch {
+    // Хранилище недоступно: громкость не сохраняется между визитами.
+  }
 };
 
 interface PlayerController {

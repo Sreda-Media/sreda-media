@@ -1,0 +1,150 @@
+name: Deploy observability
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "deploy/observability/**"
+      - "deploy/uptime-kuma/**"
+      - "scripts/deploy-observability.sh"
+      - "scripts/observability_release.py"
+      - "scripts/sync-uptime-kuma.py"
+      - "scripts/provision-uptime-kuma.sh"
+      - "scripts/package-observability.sh"
+      - "scripts/check-observability-deploy.sh"
+      - "scripts/check-grafana.py"
+      - "scripts/render-prometheus-config.py"
+      - "scripts/requirements-observability-sync.txt"
+      - "scripts/tests/test_observability_release.py"
+      - "scripts/tests/test_sync_uptime_kuma.py"
+      - "scripts/tests/test_check_grafana.py"
+      - "scripts/tests/test_render_prometheus.py"
+      - "scripts/tests/kuma_integration.py"
+      - "scripts/tests/test_kuma_integration.sh"
+      - ".github/workflows/observability-deploy.yml"
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Проверить и упаковать конфигурации без подключения к VPS'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: observability-production
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate observability release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - name: Setup just
+        uses: ./.github/actions/setup-just # zizmor: ignore[self-repository]
+      - name: Validate configuration and package release
+        run: |
+          mkdir -p "$RUNNER_TEMP/observability"
+          just check-observability-compose
+          just check-alerts check-alert-runbooks check-slo check-uptime
+          OBSERVABILITY_ARCHIVE="$RUNNER_TEMP/observability/observability.tar.gz" just check-observability-deploy
+          (
+            cd "$RUNNER_TEMP/observability"
+            sha256sum observability.tar.gz > observability.tar.gz.sha256
+            cat observability.tar.gz.sha256 >> "$GITHUB_STEP_SUMMARY"
+          )
+      - name: Check monitor synchronization against Kuma
+        run: just check-kuma-api
+      - name: Upload validated release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: observability-${{ github.sha }}
+          path: ${{ runner.temp }}/observability/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Report validation-only run
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) || github.ref != 'refs/heads/main' || vars.ENABLE_OBSERVABILITY_DEPLOY != 'true' }}
+        run: echo "Конфигурации проверены. Выкладка на VPS пропущена." >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Apply observability release
+    needs: validate
+    if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_OBSERVABILITY_DEPLOY == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: observability-production
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Skip superseded releases
+        id: freshness
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
+          if git diff --quiet "$GITHUB_SHA" HEAD -- \
+            deploy/observability deploy/uptime-kuma \
+            scripts/deploy-observability.sh scripts/observability_release.py \
+            scripts/sync-uptime-kuma.py scripts/provision-uptime-kuma.sh \
+            scripts/package-observability.sh scripts/check-observability-deploy.sh \
+            scripts/check-grafana.py scripts/render-prometheus-config.py \
+            scripts/requirements-observability-sync.txt \
+            scripts/tests/test_observability_release.py \
+            scripts/tests/test_sync_uptime_kuma.py \
+            scripts/tests/test_check_grafana.py \
+            scripts/tests/test_render_prometheus.py \
+            scripts/tests/kuma_integration.py \
+            scripts/tests/test_kuma_integration.sh \
+            .github/workflows/observability-deploy.yml; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            result=$?
+            if [[ "$result" != 1 ]]; then exit "$result"; fi
+            echo "На main появился более свежий релиз наблюдаемости." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Download validated release
+        if: steps.freshness.outputs.current == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: observability-${{ github.sha }}
+          path: ${{ runner.temp }}/observability/
+      - name: Deploy through SSH forced command
+        if: steps.freshness.outputs.current == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.OBSERVABILITY_DEPLOY_SSH_KEY }}
+          DEPLOY_TARGET: ${{ secrets.OBSERVABILITY_DEPLOY_SSH_TARGET }}
+          KNOWN_HOSTS: ${{ secrets.OBSERVABILITY_DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$DEPLOY_TARGET" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9][a-zA-Z0-9.-]*$ ||
+            -z "$DEPLOY_KEY" || -z "$KNOWN_HOSTS" ]]; then
+            echo 'Заполните SSH-секреты окружения observability-production.' >&2
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/observability"
+          sha256sum --strict -c observability.tar.gz.sha256
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/known_hosts"
+          timeout 10m ssh -T -F /dev/null -i "$ssh_dir/key" -o BatchMode=yes \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ClearAllForwardings=yes \
+            -- "$DEPLOY_TARGET" < observability.tar.gz

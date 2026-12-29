@@ -103,7 +103,7 @@ services:
     logging: *default-logging
 
   grafana:
-    # Telegram-контакт и политики смонтированы всегда, без отдельного Compose-файла.
+    # Telegram-контакт и политики смонтированы всегда в основном Compose-файле.
     # Само уведомление включено только env + активными правилами (labels.enabled=true).
     image: grafana/grafana:12.3.0
     restart: unless-stopped

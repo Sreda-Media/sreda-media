@@ -1,0 +1,93 @@
+{% extends 'admin/base.html' %}
+
+{% load i18n unfold %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <div class="flex flex-col gap-1">
+            <h2 class="font-semibold text-2xl text-important tracking-tight">
+                {{ title }}
+            </h2>
+            {% if subtitle %}
+                <p class="text-sm text-subtle">
+                    {{ subtitle }}
+                </p>
+            {% endif %}
+        </div>
+
+        {% if dashboard_cards %}
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                {% for card in dashboard_cards %}
+                    {% component "unfold/components/card.html" with href=card.href class=card.warning|yesno:"sreda-kpi-warning," %}
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-xs font-medium text-subtle truncate">
+                                    {{ card.title }}
+                                </div>
+                                <div class="sreda-kpi-value mt-1 font-semibold text-3xl text-important tabular-nums">
+                                    {{ card.value }}
+                                </div>
+                            </div>
+                            <span class="sreda-kpi-icon">
+                                <span class="material-symbols-outlined md-18">{{ card.icon }}</span>
+                            </span>
+                        </div>
+                        <div class="mt-3 text-xs text-subtle truncate">
+                            {{ card.detail }}
+                        </div>
+                    {% endcomponent %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% capture as events_action silent %}
+            <a href="{{ dashboard_audit_list_url }}" class="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap">
+                Все события
+            </a>
+        {% endcapture %}
+
+        {% component "unfold/components/card.html" with title="Последние события" action=events_action %}
+            <div class="-mx-6 -my-6">
+                {% if dashboard_recent_events %}
+                    <ul class="sreda-events-list">
+                        {% for event in dashboard_recent_events %}
+                            <li>
+                                <a href="{{ event.detail_url }}" class="sreda-event-row">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="sreda-event-icon">
+                                            <span class="material-symbols-outlined md-18">{{ event.category_icon }}</span>
+                                        </span>
+                                        <div class="sreda-event-meta">
+                                            {% include "unfold/helpers/label.html" with text=event.category_label type=event.category_variant size="md" %}
+                                            <span class="text-xs text-subtle truncate">
+                                                Инициатор: <span class="font-medium text-important">{{ event.actor_display }}</span>
+                                            </span>
+                                            {% if event.subject_display != "—" %}
+                                                <span class="text-xs text-subtle truncate">
+                                                    Пользователь: <span class="font-medium text-important">{{ event.subject_display }}</span>
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="text-xs text-subtle whitespace-nowrap tabular-nums">
+                                        {{ event.created_at|date:"d.m.Y H:i" }}
+                                    </div>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="px-6 py-8 text-center text-sm text-subtle">
+                        Событий аудита пока нет
+                    </div>
+                {% endif %}
+            </div>
+        {% endcomponent %}
+    </div>
+{% endblock %}

@@ -1,0 +1,42 @@
+.prose-sreda {
+  @apply grid grid-cols-1 gap-5 text-[clamp(1.05rem,2vw,1.2rem)] leading-relaxed text-pretty;
+  & :is(h2, h3, h4, h5, h6) {
+    @apply scroll-mt-6 text-xl font-bold text-balance;
+  }
+  & h2 {
+    @apply text-2xl;
+  }
+  & a {
+    @apply text-link underline;
+  }
+  & :is(aside, details, blockquote) {
+    @apply rounded-lg border-s-4 border-link bg-chrome p-5;
+  }
+  & .warning {
+    @apply border-amber-500;
+  }
+  & summary {
+    @apply cursor-pointer font-semibold;
+  }
+  & ul {
+    @apply list-disc ps-6;
+  }
+  & ol {
+    @apply list-decimal ps-6;
+  }
+  & :is(pre, table) {
+    @apply block max-w-full overflow-x-auto;
+  }
+  & :is(pre, td, th) {
+    @apply p-3;
+  }
+  & iframe {
+    @apply aspect-video h-auto w-full;
+  }
+  & audio {
+    @apply max-w-full;
+  }
+  & figcaption {
+    @apply text-sm text-muted;
+  }
+}

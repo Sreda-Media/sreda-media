@@ -27,7 +27,7 @@ const {
 } = Astro.props;
 ---
 
-<SiteLayout title={title} description={pageDescription}>
+<SiteLayout title={title} description={pageDescription} indexable={false}>
   <section
     class="nf relative flex min-h-[calc(100dvh-76px)] items-center overflow-hidden py-[clamp(64px,9vw,120px)]"
     id="nf-section"
@@ -83,7 +83,7 @@ const {
             <span data-scramble="На главную">На главную</span>
             <span aria-hidden="true">↗</span>
           </Button>
-          <Button href="/articles" variant="secondary">
+          <Button href="/articles/" variant="secondary">
             <span data-scramble="Читать журнал">Читать журнал</span>
             <span aria-hidden="true">→</span>
           </Button>

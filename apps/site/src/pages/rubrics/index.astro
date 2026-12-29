@@ -1,12 +1,29 @@
 ---
 import ArticleCard from "../../components/ArticleCard.astro";
 import PixelCard from "../../components/PixelCard.astro";
+import { rubrics as catalogRubrics } from "../../catalog";
 import { getCatalogArticles } from "../../data/articles";
-import { rubrics } from "../../data/site";
+import { rubrics as visualRubrics, type RubricItem } from "../../data/site";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 
 const articles = await getCatalogArticles();
-const totalMaterials = rubrics.reduce((sum, item) => sum + item.count, 0);
+
+const catalogCards: RubricItem[] = (
+  Object.entries(catalogRubrics) as [keyof typeof catalogRubrics, string][]
+).map(([slug, name]) => {
+  const count = articles.filter((item) => item.rubricSlug === slug).length;
+  return {
+    slug,
+    count,
+    label: `${count} материалов`,
+    name,
+    description: `Материалы рубрики «${name}» медиа «Среда».`,
+    tag: "FEED",
+  };
+});
+
+const allRubrics = [...catalogCards, ...visualRubrics];
+const totalMaterials = visualRubrics.reduce((sum, item) => sum + item.count, 0);
 
 const filterChipClass =
   "filter-chip border border-[rgba(36,84,198,0.28)] bg-[rgba(255,255,255,0.72)] px-3.5 py-2 font-mono text-[11px] tracking-[0.05em] text-sreda-muted uppercase transition-[background-color,color,border-color] duration-[220ms] ease-expo hover:border-navy hover:bg-navy hover:text-bg-bright [&.is-active]:border-navy [&.is-active]:bg-navy [&.is-active]:text-bg-bright dark:border-[rgba(140,182,255,0.3)] dark:bg-[rgba(20,34,66,0.82)] dark:text-sreda-muted dark:hover:border-[#6ea0f5] dark:hover:bg-[#2b5cd4] dark:hover:text-[#f6faff] dark:[&.is-active]:border-[#6ea0f5] dark:[&.is-active]:bg-[#2b5cd4] dark:[&.is-active]:text-[#f6faff]";
@@ -51,9 +68,9 @@ const filterChipClass =
   <section class="border-b border-line py-[clamp(36px,5vw,60px)]">
     <div class="site-container">
       <div class="grid grid-cols-1 gap-[clamp(14px,1.8vw,22px)] compact:grid-cols-2 wide:grid-cols-3">
-        {rubrics.map((rubric, index) => (
+        {allRubrics.map((rubric, index) => (
           <PixelCard
-            href={`/rubrics/${rubric.slug}`}
+            href={`/rubrics/${rubric.slug}/`}
             meta={`${rubric.count} · ${rubric.tag}`}
             title={rubric.name}
             description={rubric.description}
@@ -88,7 +105,7 @@ const filterChipClass =
           >
             Все
           </button>
-          {rubrics.map((r) => (
+          {allRubrics.map((r) => (
             <button
               class={filterChipClass}
               type="button"

@@ -56,7 +56,7 @@ const filterChipClass =
       {featured && (
         <a
           class="featured-banner pixel-cut-lg reveal group relative mb-[clamp(28px,4vw,44px)] grid grid-cols-1 gap-[clamp(24px,3vw,44px)] overflow-hidden bg-[linear-gradient(140deg,#344b7f_0%,#243560_58%,#1d2c52_100%)] p-[clamp(24px,3.2vw,40px)] text-bg-bright transition-transform duration-[320ms] ease-expo hover:-translate-y-1 [&[hidden]]:hidden desk:grid-cols-[minmax(220px,0.72fr)_minmax(0,1.28fr)] dark:bg-[linear-gradient(140deg,#1d3366_0%,#132245_58%,#0d1730_100%)] dark:shadow-[inset_0_0_0_1px_rgba(140,182,255,0.28)]"
-          href={`/articles/${featured.slug}`}
+          href={featured.href}
           data-cat={featured.category}
         >
           <div class="relative z-1 flex min-h-[240px] flex-col justify-end overflow-hidden border border-[rgba(175,199,255,0.22)] bg-[#101c38]">

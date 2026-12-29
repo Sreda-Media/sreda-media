@@ -4,8 +4,12 @@
 Проверяет материалы исходного вида .md с frontmatter до сборки Astro:
 - обязательные поля schema_version/title/kind/slug и уникальность slug;
 - путь медиа существует, не содержит path traversal и имеет checksum в manifest;
-- отсутствие raw HTML и пользовательского JS в теле статьи;
 - ссылки на локальные материалы.
+
+Markdown-тело (raw HTML, директивы, безопасные URL) проверяется общей
+JS-реализацией `@sreda/remark-directives` при сборке Astro и в превью CMS
+(ADR 0014 §5). Python-валидатор намеренно не содержит второго regex-парсера
+Markdown и отвечает только за metadata и медиа.
 
 Скрипт намеренно использует только stdlib: его можно вызвать на чистом
 checkout любой ОС одной командой `just check-content`.
@@ -28,7 +32,6 @@ FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.S)
 KEY_VALUE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*?)\s*$")
 MEDIA_LINK = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
 LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
-RAW_HTML = re.compile(r"<(script|iframe|style|object|embed|link|meta)\b", re.I)
 
 # Минимальный MVP 0.1 (PR #16) объявляет только title в Zod-схеме Astro.
 # Полный контракт ADR 0014 включается, когда материал объявляет schema_version.
@@ -92,8 +95,6 @@ def main() -> int:
                 slugs.add(slug)
                 if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug):
                     errors.append(f"{rel}: slug должен быть латиницей в kebab-case")
-            if RAW_HTML.search(body) or re.search(r"</?[A-Za-z][A-Za-z0-9-]*\b[^>]*>", body):
-                errors.append(f"{rel}: raw HTML запрещён ADR 0014")
             for target in MEDIA_LINK.findall(body):
                 if target.startswith(("http://", "https://", "//")):
                     continue

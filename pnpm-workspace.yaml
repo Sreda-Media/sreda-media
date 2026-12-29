@@ -16,4 +16,6 @@ allowBuilds:
 # Fixed versions for transitive dependencies pinned by typography and Vite.
 overrides:
   "@tailwindcss/typography>postcss-selector-parser": "^6.1.6"
+  "css-what": ">=8.1.0"
   "esbuild@0.27.7": "0.28.1"
+  "svgo>css-select": "^7.0.0"
