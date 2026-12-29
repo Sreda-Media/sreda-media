@@ -6,7 +6,7 @@
     x-data="{ copied: false }"
     x-init="document.querySelector('#dialog button[type=submit]')?.setAttribute('hidden', 'hidden')"
 >
-    <div class="rounded-default border border-green-200 bg-green-50 p-3 text-sm text-green-800 dark:border-green-800/50 dark:bg-green-950/30 dark:text-green-300">
+    <div class="sreda-alert-success rounded-default p-3 text-sm">
         <div class="font-semibold">Приглашение создано</div>
         <div class="mt-1 text-xs">
             Роль: <span class="font-medium">{{ role_label }}</span> · Срок действия: <span class="font-medium">{{ ttl_seconds }} сек.</span>
