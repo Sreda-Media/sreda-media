@@ -52,24 +52,70 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p reports
-          npx --yes lighthouse@12.8.2 "$TARGET_URL" \
-            --output=json \
-            --output=html \
-            --output-path=reports/lighthouse \
-            --only-categories=performance,accessibility,best-practices,seo \
-            --chrome-flags="--headless --no-sandbox --disable-gpu" \
-            --quiet
-          json=$(find reports -maxdepth 1 -name '*.json' -print -quit)
-          test -n "$json"
+
+          # Audit homepage plus up to one article and one video from RSS (NFR-PERF-01).
+          mapfile -t urls < <(python3 - "$TARGET_URL" <<'PY'
+          import sys
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from urllib.parse import urlparse
+
+          base = sys.argv[1].rstrip("/")
+          base_parsed = urlparse(base)
+          selected = [base + "/"]
+
+          try:
+              with urllib.request.urlopen(base + "/rss.xml", timeout=15) as resp:
+                  root = ET.fromstring(resp.read())
+          except Exception as exc:
+              print(f"::warning::Could not read {base}/rss.xml: {exc}", file=sys.stderr)
+              print("\n".join(selected))
+              sys.exit(0)
+
+          found = {}
+          for item in root.findall("./channel/item"):
+              link = (item.findtext("link") or "").strip()
+              parsed = urlparse(link)
+              if parsed.scheme not in ("http", "https") or parsed.netloc != base_parsed.netloc:
+                  continue
+              for section in ("/articles/", "/videos/"):
+                  if parsed.path.startswith(section) and section not in found:
+                      found[section] = link
+                      selected.append(link)
+
+          for url in selected:
+              print(url)
+          PY
+          )
+
           {
-            echo "### Lighthouse"
+            echo "### Lighthouse (mobile, NFR-PERF-01: Performance ≥ 90)"
             echo ""
-            echo "- URL: $TARGET_URL"
-            echo ""
-            echo "| Категория | Оценка |"
-            echo "| --- | --- |"
-            jq -r '.categories | to_entries[] | "| \(.key) | \((.value.score * 100) | round) |"' "$json"
+            echo "| URL | Performance | Accessibility | Best Practices | SEO |"
+            echo "| --- | --- | --- | --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+          idx=0
+          for url in "${urls[@]}"; do
+            idx=$((idx + 1))
+            slug=$(python3 -c 'import re, sys; from urllib.parse import urlparse; p = urlparse(sys.argv[1]).path.strip("/"); print(re.sub(r"[^a-zA-Z0-9_-]+", "-", p) or "home")' "$url")
+            out_base="reports/${idx}-${slug}"
+            npx --yes lighthouse@12.8.2 "$url" \
+              --output=json \
+              --output=html \
+              --output-path="$out_base" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --chrome-flags="--headless --no-sandbox --disable-gpu" \
+              --quiet
+            json="${out_base}.report.json"
+            test -f "$json"
+            row=$(jq -r --arg url "$url" '
+              def pct(k): ((.categories[k].score // 0) * 100 | round);
+              def perf: pct("performance") | if . < 90 then "\(.) ⚠️" else "\(.)" end;
+              "| \($url) | \(perf) | \(pct("accessibility")) | \(pct("best-practices")) | \(pct("seo")) |"
+            ' "$json")
+            echo "$row" >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: Upload Lighthouse report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
