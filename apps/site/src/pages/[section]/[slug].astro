@@ -17,6 +17,14 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { data } = entry;
 const player = data.kind === "video" ? videoPlayer(data.payload.url) : null;
+const embedHost = player ? new URL(player.embed).hostname : "";
+const platformLabel = embedHost.includes("youtube")
+  ? "YouTube"
+  : embedHost.includes("vk")
+    ? "VK Видео"
+    : embedHost.includes("rutube")
+      ? "Rutube"
+      : "Видео";
 const { Content } = await render(entry);
 ---
 
@@ -45,7 +53,7 @@ const { Content } = await render(entry);
         </time>
       </p>
     </header>
-    {data.cover && (
+    {data.kind !== "video" && data.cover && (
       <img
         class="w-full rounded-xl"
         src={"/" + data.cover.path}
@@ -57,21 +65,85 @@ const { Content } = await render(entry);
     )}
     {data.kind === "video" && player ? (
       <>
-        <iframe
-          class="aspect-video h-auto w-full"
-          src={player.embed}
-          title={data.title}
-          width="960"
-          height="540"
-          loading="lazy"
-          allowfullscreen
-        ></iframe>
+        <div
+          class="video-facade relative aspect-video w-full overflow-hidden rounded-xl border border-line bg-[linear-gradient(140deg,#32497c_0%,#243560_56%,#1b294c_100%)] text-[#eaf2ff]"
+          data-video-embed={player.embed}
+          data-video-title={data.title}
+        >
+          {data.cover && (
+            <img
+              class="absolute inset-0 block h-full w-full object-cover"
+              src={"/" + data.cover.path}
+              alt={data.cover.alt}
+              width="960"
+              height="540"
+              fetchpriority="high"
+            />
+          )}
+          <button
+            class="group absolute inset-0 flex h-full w-full cursor-pointer flex-col items-center justify-center gap-3 bg-[linear-gradient(180deg,rgba(12,22,46,0.28)_0%,rgba(12,22,46,0.68)_100%)] p-4 text-center outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mint"
+            type="button"
+            data-video-play
+            aria-label={`Смотреть видео: ${data.title}`}
+          >
+            <span class="border border-[rgba(175,199,255,0.38)] bg-[rgba(12,22,46,0.82)] px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-[#c7dafb] uppercase">
+              {platformLabel}
+            </span>
+            <span class="inline-flex items-center gap-2.5 border-2 border-mint bg-[rgba(18,30,58,0.9)] px-5 py-3 font-mono text-[13px] font-medium tracking-[0.04em] text-mint shadow-[4px_4px_0_rgba(10,18,38,0.85)] transition-[transform,background-color,color] duration-[180ms] group-hover:-translate-x-px group-hover:-translate-y-px group-hover:bg-mint group-hover:text-[#101b36]">
+              <span class="text-[12px] leading-none" aria-hidden="true">
+                ▶
+              </span>
+              <span>Смотреть видео</span>
+            </span>
+          </button>
+          <noscript>
+            <a
+              class="absolute right-4 bottom-4 rounded bg-[rgba(12,22,46,0.9)] px-3 py-1.5 font-mono text-[12px] text-mint underline"
+              href={data.payload.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Открыть на площадке ↗
+            </a>
+          </noscript>
+        </div>
         {player.vkHref && (
           <a class="w-fit text-link underline" href={player.vkHref}>
             Открыть в VK Видео
           </a>
         )}
         <p>{data.payload.description}</p>
+        <script>
+          document
+            .querySelectorAll<HTMLElement>(".video-facade[data-video-embed]")
+            .forEach((facade) => {
+              const btn =
+                facade.querySelector<HTMLButtonElement>("[data-video-play]");
+              const rawEmbed = facade.dataset.videoEmbed;
+              if (!btn || !rawEmbed) return;
+              btn.addEventListener(
+                "click",
+                () => {
+                  const url = new URL(rawEmbed);
+                  if (url.hostname === "www.youtube-nocookie.com") {
+                    url.searchParams.set("autoplay", "1");
+                    url.searchParams.set("rel", "0");
+                  }
+                  const iframe = document.createElement("iframe");
+                  iframe.className = "block h-full w-full border-0";
+                  iframe.src = url.href;
+                  iframe.title = facade.dataset.videoTitle || "Видео";
+                  iframe.width = "960";
+                  iframe.height = "540";
+                  iframe.allow =
+                    "autoplay; encrypted-media; picture-in-picture; fullscreen";
+                  iframe.allowFullscreen = true;
+                  facade.replaceChildren(iframe);
+                },
+                { once: true },
+              );
+            });
+        </script>
       </>
     ) : (
       <div class="prose-sreda">
