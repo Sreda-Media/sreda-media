@@ -1,7 +1,8 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { resolve } from "node:path";
-import sharp from "sharp";
-import { coverNeedsRasterizing } from "../../../lib/open-graph";
+import {
+  coverNeedsRasterizing,
+  rasterizeOgImage,
+} from "../../../lib/open-graph";
 import { materials } from "../../../materials";
 
 export const getStaticPaths = (async () => {
@@ -18,17 +19,8 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 export const GET: APIRoute = async ({ props }) => {
-  const image = await sharp(resolve("public", props.source))
-    .rotate()
-    .resize({
-      width: 1200,
-      height: 630,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .png()
-    .toBuffer();
-  return new Response(new Uint8Array(image), {
+  const { data } = await rasterizeOgImage(props.source);
+  return new Response(new Uint8Array(data), {
     headers: { "Content-Type": "image/png" },
   });
 };

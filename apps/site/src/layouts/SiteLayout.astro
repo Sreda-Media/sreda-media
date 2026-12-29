@@ -1,6 +1,6 @@
 ---
 import { rubrics } from "../catalog";
-import { ogImagePath, type PageMetadata } from "../lib/open-graph";
+import { ogImageMetadata, type PageMetadata } from "../lib/open-graph";
 import SiteCursor from "../components/SiteCursor.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
@@ -37,7 +37,8 @@ const pathname = Astro.url.pathname;
 const canonical = indexable
   ? new URL(pathname.endsWith("/") ? pathname : pathname + "/", site)
   : undefined;
-const ogImage = indexable ? new URL(ogImagePath(coverPath), site) : undefined;
+const ogImageMeta = indexable ? await ogImageMetadata(coverPath) : undefined;
+const ogImage = ogImageMeta ? new URL(ogImageMeta.path, site) : undefined;
 ---
 
 <!doctype html>
@@ -48,14 +49,19 @@ const ogImage = indexable ? new URL(ogImagePath(coverPath), site) : undefined;
     <meta name="description" content={description} />
     <meta name="theme-color" content="#e8f0fc" />
     <title>{title}</title>
-    {canonical && ogImage ? (
+    {canonical && ogImage && ogImageMeta ? (
       <>
         <link rel="canonical" href={canonical.href} />
+        <meta property="og:site_name" content="Среда" />
         <meta property="og:title" content={ogTitle} />
         <meta property="og:description" content={description} />
         <meta property="og:type" content={ogType} />
         <meta property="og:url" content={canonical.href} />
         <meta property="og:image" content={ogImage.href} />
+        <meta property="og:image:type" content={ogImageMeta.type} />
+        <meta property="og:image:width" content={String(ogImageMeta.width)} />
+        <meta property="og:image:height" content={String(ogImageMeta.height)} />
+        <meta name="twitter:card" content="summary_large_image" />
       </>
     ) : (
       <meta name="robots" content="noindex" />
