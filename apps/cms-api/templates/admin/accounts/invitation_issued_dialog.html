@@ -1,0 +1,51 @@
+{% load unfold %}
+
+<div
+    id="dialog-form"
+    class="flex flex-col gap-4 p-4 overflow-y-auto scrollbar-default"
+    x-data="{ copied: false }"
+    x-init="document.querySelector('#dialog button[type=submit]')?.setAttribute('hidden', 'hidden')"
+>
+    <div class="rounded-default border border-green-200 bg-green-50 p-3 text-sm text-green-800 dark:border-green-800/50 dark:bg-green-950/30 dark:text-green-300">
+        <div class="font-semibold">Приглашение создано</div>
+        <div class="mt-1 text-xs">
+            Роль: <span class="font-medium">{{ role_label }}</span> · Срок действия: <span class="font-medium">{{ ttl_seconds }} сек.</span>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+        <label for="issued-invite-url" class="text-xs font-semibold text-important">
+            Одноразовая ссылка для входа
+        </label>
+        <div class="flex flex-row gap-2 items-center">
+            <input
+                id="issued-invite-url"
+                type="text"
+                readonly
+                value="{{ invite_url }}"
+                class="border border-base-200 bg-base-50 font-mono px-3 py-2 rounded-default text-xs text-important w-full dark:border-base-700 dark:bg-base-900"
+                x-on:focus="$el.select()"
+            />
+            <button
+                type="button"
+                class="border border-base-200 bg-white cursor-pointer font-medium px-3 py-2 rounded-default text-xs text-important whitespace-nowrap hover:bg-base-50 dark:border-base-700 dark:bg-base-800 dark:hover:bg-base-700"
+                x-on:click="navigator.clipboard?.writeText('{{ invite_url|escapejs }}'); copied = true; setTimeout(() => copied = false, 2000)"
+                x-text="copied ? 'Скопировано' : 'Копировать'"
+            >
+                Копировать
+            </button>
+        </div>
+        <p class="text-xs text-subtle">
+            Ссылка отображается только один раз и не сохраняется на сервере в открытом виде.
+        </p>
+    </div>
+
+    <div class="flex justify-end pt-2">
+        <a
+            href="{{ changelist_url }}"
+            class="bg-primary-600 font-medium px-4 py-2 rounded-default text-xs text-white hover:bg-primary-700"
+        >
+            Готово и обновить список
+        </a>
+    </div>
+</div>
