@@ -367,3 +367,56 @@ def test_environment_callback_uses_runtime_config(env_name, expected):
     request = RequestFactory().get("/admin/")
     with patch("apps.accounts.admin_dashboard.get_settings", return_value=SimpleNamespace(environment=env_name)):
         assert environment_callback(request) == expected
+
+
+@pytest.mark.django_db
+def test_issue_invitation_dialog_uses_service_and_audits(client):
+    admin = _login_admin(client)
+    action_url = reverse("cms_admin:accounts_invitation_issue_invitation")
+
+    get_resp = client.get(action_url)
+    assert get_resp.status_code == 200
+    assert "Новое приглашение" in get_resp.content.decode()
+
+    post_resp = client.post(
+        action_url,
+        {
+            "_form_submitted": "1",
+            "role": CustomUser.Role.EDITOR,
+            "ttl_preset": "86400",
+            "custom_ttl_seconds": "7200",
+        },
+    )
+    assert post_resp.status_code == 200
+    assert "no-store" in post_resp["Cache-Control"]
+    body = post_resp.content.decode()
+    assert "#invite=" in body
+    assert "Редактор" in body
+    assert "7200 сек." in body
+
+    invitation = Invitation.objects.get(role=CustomUser.Role.EDITOR, issued_by=admin)
+    assert AuditEvent.objects.filter(
+        category=AuditEvent.Category.INVITE_ISSUED,
+        actor=admin,
+        invitation=invitation,
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_issue_invitation_dialog_denies_non_admin_and_invalid_ttl(client):
+    editor = _user("dialog-editor", CustomUser.Role.EDITOR, is_staff=True, is_superuser=True)
+    client.force_login(editor)
+    _assert_redirects_to_oidc_login(client, reverse("cms_admin:accounts_invitation_issue_invitation"))
+
+    _login_admin(client)
+    bad_ttl = client.post(
+        reverse("cms_admin:accounts_invitation_issue_invitation"),
+        {
+            "_form_submitted": "1",
+            "role": CustomUser.Role.AUTHOR,
+            "ttl_preset": "604800",
+            "custom_ttl_seconds": "10",
+        },
+    )
+    assert bad_ttl.status_code == 200
+    assert Invitation.objects.count() == 0

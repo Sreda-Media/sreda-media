@@ -3,13 +3,20 @@
 from datetime import timedelta
 from typing import Any, cast
 
+from django import forms
 from django.contrib import admin
 from django.db.models import QuerySet
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
+from django.template.response import TemplateResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.safestring import SafeString
 from unfold.admin import ModelAdmin as UnfoldModelAdmin
-from unfold.decorators import display
+from unfold.dataclasses import ActionDialog
+from unfold.decorators import action, display
+from unfold.enums import ActionVariant
+from unfold.forms import BaseDialogForm
+from unfold.widgets import INPUT_CLASSES, SELECT_CLASSES
 
 from apps.accounts.admin_dashboard import (
     AUDIT_CATEGORY_DISPLAY,
@@ -19,7 +26,7 @@ from apps.accounts.admin_dashboard import (
 )
 from apps.accounts.admin_site import cms_admin_site
 from apps.accounts.models import AuditEvent, Invitation, ProviderIdentity
-from apps.accounts.policy import can_manage_accounts
+from apps.accounts.policy import INVITABLE_ROLES, can_manage_accounts
 from apps.accounts.ports import SystemClock
 from apps.accounts.services import InvitationService
 from apps.users.models import CustomUser
@@ -102,9 +109,64 @@ class _ReadOnlyCMSAdmin(UnfoldModelAdmin):  # type: ignore[misc]
         return False
 
 
+class IssueInvitationDialogForm(BaseDialogForm):
+    """Форма диалога выдачи одноразового приглашения через InvitationService."""
+
+    _TTL_PRESETS = (
+        ("604800", "7 дней (по умолчанию)"),
+        ("86400", "24 часа"),
+        ("3600", "1 час"),
+        ("2592000", "30 дней"),
+    )
+
+    role = forms.ChoiceField(
+        label="Роль сотрудника",
+        widget=forms.Select(attrs={"class": " ".join(SELECT_CLASSES)}),
+    )
+    ttl_preset = forms.ChoiceField(
+        label="Срок действия",
+        choices=_TTL_PRESETS,
+        initial="604800",
+        widget=forms.Select(attrs={"class": " ".join(SELECT_CLASSES)}),
+    )
+    custom_ttl_seconds = forms.IntegerField(
+        label="Точный срок (сек.)",
+        required=False,
+        min_value=60,
+        max_value=2_592_000,
+        help_text="Опционально: от 60 до 2 592 000 сек. (30 дней). Перекрывает выбранный пресет.",
+        widget=forms.NumberInput(
+            attrs={
+                "class": " ".join(INPUT_CLASSES),
+                "placeholder": "Например, 7200",
+            }
+        ),
+    )
+
+    def __init__(
+        self,
+        request: HttpRequest,
+        object_id: int | str | None = None,
+        *args: Any,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(request, object_id, *args, **kwargs)
+        actor = cast("CustomUser", request.user)
+        allowed = INVITABLE_ROLES.get(getattr(actor, "role", ""), frozenset())
+        role_field = cast("forms.ChoiceField", self.fields["role"])
+        role_field.choices = [(str(val), str(lbl)) for val, lbl in CustomUser.Role.choices if str(val) in allowed]
+
+    def resolve_ttl_seconds(self) -> int:
+        """Вернуть итоговый TTL приглашения в секундах."""
+        custom = self.cleaned_data.get("custom_ttl_seconds")
+        if custom is not None:
+            return int(custom)
+        return int(self.cleaned_data["ttl_preset"])
+
+
 @admin.register(Invitation, site=cms_admin_site)
 class InvitationAdmin(_ReadOnlyCMSAdmin):
-    """Приглашения: только просмотр и отзыв через application service."""
+    """Приглашения: просмотр, создание и отзыв через application service."""
 
     list_display = ("id", "display_role", "display_status", "issued_by", "issued_by_system", "expires_at", "created_at")
     list_filter = (InvitationStatusFilter, "role", "issued_by_system")
@@ -122,6 +184,42 @@ class InvitationAdmin(_ReadOnlyCMSAdmin):
         "created_at",
     )
     actions = ("revoke_selected",)
+    actions_list = ("issue_invitation",)
+
+    @action(
+        description="Создать приглашение",
+        icon="person_add",
+        variant=ActionVariant.PRIMARY,
+        permissions=["view"],
+        dialog=ActionDialog(
+            title="Новое приглашение",
+            description="Одноразовая ссылка создаётся через InvitationService и привязывается к выбранной роли.",
+            form_class=IssueInvitationDialogForm,
+            form_submit_text="Создать приглашение",
+        ),
+    )
+    def issue_invitation(self, request: HttpRequest, form: IssueInvitationDialogForm) -> HttpResponse:
+        """Создать приглашение через InvitationService и показать одноразовую ссылку."""
+        actor = cast("CustomUser", request.user)
+        role = str(form.cleaned_data["role"])
+        ttl_seconds = form.resolve_ttl_seconds()
+        invite_url = InvitationService(_settings(), SystemClock()).issue(
+            actor,
+            role,
+            ttl_seconds=ttl_seconds,
+        )
+        response = TemplateResponse(
+            request,
+            "admin/accounts/invitation_issued_dialog.html",
+            {
+                "invite_url": invite_url,
+                "role_label": ROLE_DISPLAY.get(role) or role,
+                "ttl_seconds": ttl_seconds,
+                "changelist_url": reverse("cms_admin:accounts_invitation_changelist"),
+            },
+        )
+        response["Cache-Control"] = "no-store"
+        return response
 
     @display(description="Роль", ordering="role")
     def display_role(self, obj: Invitation) -> SafeString:
